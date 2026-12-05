@@ -1,0 +1,1272 @@
+{
+  "POST /applications": {
+    "response201": {
+      "data": {
+        "id": "000000000000000000000001",
+        "schemeCode": "NOS",
+        "cycleId": "NOS-2026-27",
+        "schemeVersion": "demo-v1",
+        "status": "DRAFT",
+        "revision": 1,
+        "openDeficiencies": 0,
+        "createdAt": "2026-12-06T10:00:01.000Z",
+        "updatedAt": "2026-12-06T10:00:01.000Z",
+        "submittedAt": null,
+        "declaredData": {
+          "profile": {},
+          "academics": {},
+          "admission": {}
+        },
+        "evaluation": null,
+        "documents": [],
+        "deficiencies": [],
+        "timeline": [
+          {
+            "at": "2026-12-06T10:00:01.000Z",
+            "from": null,
+            "to": "DRAFT",
+            "actorRole": "APPLICANT",
+            "revision": 1
+          }
+        ],
+        "requirements": {
+          "demoLabel": "Demo configuration — official notification prevails.",
+          "fields": [
+            "profile.category",
+            "profile.familyIncome",
+            "academics.qualifyingPercent",
+            "admission.programLevel",
+            "profile.dateOfBirth",
+            "admission.institutionQsRank"
+          ],
+          "documents": [
+            {
+              "type": "PHOTO",
+              "label": "Recent passport-size photograph",
+              "required": true,
+              "documentId": null,
+              "currentVersion": null,
+              "verificationStatus": null
+            },
+            {
+              "type": "DOB_PROOF",
+              "label": "Date of birth evidence",
+              "required": true,
+              "documentId": null,
+              "currentVersion": null,
+              "verificationStatus": null
+            },
+            {
+              "type": "CATEGORY_CERTIFICATE",
+              "label": "Scheduled Tribe / PVTG certificate",
+              "required": true,
+              "documentId": null,
+              "currentVersion": null,
+              "verificationStatus": null
+            },
+            {
+              "type": "MARKSHEET",
+              "label": "Qualifying examination marksheet",
+              "required": true,
+              "documentId": null,
+              "currentVersion": null,
+              "verificationStatus": null
+            },
+            {
+              "type": "INCOME_CERTIFICATE",
+              "label": "Family income certificate",
+              "required": true,
+              "documentId": null,
+              "currentVersion": null,
+              "verificationStatus": null
+            },
+            {
+              "type": "ADMISSION_LETTER",
+              "label": "Overseas Master's/Ph.D. admission letter",
+              "required": true,
+              "documentId": null,
+              "currentVersion": null,
+              "verificationStatus": null
+            }
+          ]
+        },
+        "editableFields": [
+          "profile.category",
+          "profile.dateOfBirth",
+          "profile.familyIncome",
+          "academics.qualificationLevel",
+          "academics.qualifyingPercent",
+          "academics.pgPercent",
+          "admission.programLevel",
+          "admission.mode",
+          "admission.institutionQsRank"
+        ]
+      },
+      "meta": {
+        "requestId": "mock-request-id"
+      }
+    },
+    "response409": {
+      "error": {
+        "code": "CONFLICT",
+        "message": "You already have an application for this scheme and cycle."
+      },
+      "meta": {
+        "requestId": "mock-request-id"
+      }
+    }
+  },
+  "GET /applications/my": {
+    "response200": {
+      "data": [
+        {
+          "id": "000000000000000000000002",
+          "schemeCode": "NFST",
+          "cycleId": "NFST-2026-27",
+          "schemeVersion": "demo-v1",
+          "status": "NEEDS_CORRECTION",
+          "revision": 11,
+          "openDeficiencies": 0,
+          "createdAt": "2026-12-06T10:00:02.000Z",
+          "updatedAt": "2026-12-06T10:00:12.000Z",
+          "submittedAt": "2026-12-06T10:00:09.000Z"
+        },
+        {
+          "id": "000000000000000000000001",
+          "schemeCode": "NOS",
+          "cycleId": "NOS-2026-27",
+          "schemeVersion": "demo-v1",
+          "status": "DRAFT",
+          "revision": 1,
+          "openDeficiencies": 0,
+          "createdAt": "2026-12-06T10:00:01.000Z",
+          "updatedAt": "2026-12-06T10:00:01.000Z",
+          "submittedAt": null
+        }
+      ],
+      "meta": {
+        "requestId": "mock-request-id"
+      }
+    }
+  },
+  "GET /applications/:id": {
+    "draftComplete": {
+      "data": {
+        "id": "000000000000000000000002",
+        "schemeCode": "NFST",
+        "cycleId": "NFST-2026-27",
+        "schemeVersion": "demo-v1",
+        "status": "DRAFT",
+        "revision": 7,
+        "openDeficiencies": 0,
+        "createdAt": "2026-12-06T10:00:02.000Z",
+        "updatedAt": "2026-12-06T10:00:08.000Z",
+        "submittedAt": null,
+        "declaredData": {
+          "profile": {
+            "category": "ST",
+            "dateOfBirth": "1998-01-20"
+          },
+          "academics": {
+            "qualificationLevel": "PG",
+            "pgPercent": 78
+          },
+          "admission": {
+            "programLevel": "PHD",
+            "mode": "FULL_TIME"
+          }
+        },
+        "evaluation": null,
+        "documents": [
+          {
+            "id": "000000000000000000000003",
+            "type": "PHOTO",
+            "currentVersion": 1,
+            "versions": [
+              {
+                "version": 1,
+                "isCurrent": true,
+                "mediaType": "image/png",
+                "sizeBytes": 16,
+                "uploadedAt": "2026-12-06T10:00:04.000Z",
+                "verificationStatus": "PENDING_REVIEW"
+              }
+            ],
+            "createdAt": "2026-12-06T10:00:04.000Z",
+            "updatedAt": "2026-12-06T10:00:04.000Z"
+          },
+          {
+            "id": "000000000000000000000004",
+            "type": "DOB_PROOF",
+            "currentVersion": 1,
+            "versions": [
+              {
+                "version": 1,
+                "isCurrent": true,
+                "mediaType": "image/png",
+                "sizeBytes": 20,
+                "uploadedAt": "2026-12-06T10:00:05.000Z",
+                "verificationStatus": "PENDING_REVIEW"
+              }
+            ],
+            "createdAt": "2026-12-06T10:00:05.000Z",
+            "updatedAt": "2026-12-06T10:00:05.000Z"
+          },
+          {
+            "id": "000000000000000000000005",
+            "type": "CATEGORY_CERTIFICATE",
+            "currentVersion": 1,
+            "versions": [
+              {
+                "version": 1,
+                "isCurrent": true,
+                "mediaType": "image/png",
+                "sizeBytes": 31,
+                "uploadedAt": "2026-12-06T10:00:06.000Z",
+                "verificationStatus": "PENDING_REVIEW"
+              }
+            ],
+            "createdAt": "2026-12-06T10:00:06.000Z",
+            "updatedAt": "2026-12-06T10:00:06.000Z"
+          },
+          {
+            "id": "000000000000000000000006",
+            "type": "MARKSHEET",
+            "currentVersion": 1,
+            "versions": [
+              {
+                "version": 1,
+                "isCurrent": true,
+                "mediaType": "image/png",
+                "sizeBytes": 20,
+                "uploadedAt": "2026-12-06T10:00:07.000Z",
+                "verificationStatus": "PENDING_REVIEW"
+              }
+            ],
+            "createdAt": "2026-12-06T10:00:07.000Z",
+            "updatedAt": "2026-12-06T10:00:07.000Z"
+          },
+          {
+            "id": "000000000000000000000007",
+            "type": "ADMISSION_LETTER",
+            "currentVersion": 1,
+            "versions": [
+              {
+                "version": 1,
+                "isCurrent": true,
+                "mediaType": "image/png",
+                "sizeBytes": 27,
+                "uploadedAt": "2026-12-06T10:00:08.000Z",
+                "verificationStatus": "PENDING_REVIEW"
+              }
+            ],
+            "createdAt": "2026-12-06T10:00:08.000Z",
+            "updatedAt": "2026-12-06T10:00:08.000Z"
+          }
+        ],
+        "deficiencies": [],
+        "timeline": [
+          {
+            "at": "2026-12-06T10:00:02.000Z",
+            "from": null,
+            "to": "DRAFT",
+            "actorRole": "APPLICANT",
+            "revision": 1
+          }
+        ],
+        "requirements": {
+          "demoLabel": "Demo configuration — official notification prevails.",
+          "fields": [
+            "profile.category",
+            "academics.qualificationLevel",
+            "admission.programLevel",
+            "admission.mode",
+            "academics.pgPercent"
+          ],
+          "documents": [
+            {
+              "type": "PHOTO",
+              "label": "Recent passport-size photograph",
+              "required": true,
+              "documentId": "000000000000000000000003",
+              "currentVersion": 1,
+              "verificationStatus": "PENDING_REVIEW"
+            },
+            {
+              "type": "DOB_PROOF",
+              "label": "Date of birth evidence",
+              "required": true,
+              "documentId": "000000000000000000000004",
+              "currentVersion": 1,
+              "verificationStatus": "PENDING_REVIEW"
+            },
+            {
+              "type": "CATEGORY_CERTIFICATE",
+              "label": "Scheduled Tribe certificate",
+              "required": true,
+              "documentId": "000000000000000000000005",
+              "currentVersion": 1,
+              "verificationStatus": "PENDING_REVIEW"
+            },
+            {
+              "type": "MARKSHEET",
+              "label": "Postgraduate marksheet",
+              "required": true,
+              "documentId": "000000000000000000000006",
+              "currentVersion": 1,
+              "verificationStatus": "PENDING_REVIEW"
+            },
+            {
+              "type": "ADMISSION_LETTER",
+              "label": "Full-time M.Phil./Ph.D. admission letter",
+              "required": true,
+              "documentId": "000000000000000000000007",
+              "currentVersion": 1,
+              "verificationStatus": "PENDING_REVIEW"
+            }
+          ]
+        },
+        "editableFields": [
+          "profile.category",
+          "profile.dateOfBirth",
+          "profile.familyIncome",
+          "academics.qualificationLevel",
+          "academics.qualifyingPercent",
+          "academics.pgPercent",
+          "admission.programLevel",
+          "admission.mode",
+          "admission.institutionQsRank"
+        ]
+      },
+      "meta": {
+        "requestId": "mock-request-id"
+      }
+    },
+    "submitted": {
+      "data": {
+        "id": "000000000000000000000002",
+        "schemeCode": "NFST",
+        "cycleId": "NFST-2026-27",
+        "schemeVersion": "demo-v1",
+        "status": "SUBMITTED",
+        "revision": 8,
+        "openDeficiencies": 0,
+        "createdAt": "2026-12-06T10:00:02.000Z",
+        "updatedAt": "2026-12-06T10:00:09.000Z",
+        "submittedAt": "2026-12-06T10:00:09.000Z",
+        "declaredData": {
+          "profile": {
+            "category": "ST",
+            "dateOfBirth": "1998-01-20"
+          },
+          "academics": {
+            "qualificationLevel": "PG",
+            "pgPercent": 78
+          },
+          "admission": {
+            "programLevel": "PHD",
+            "mode": "FULL_TIME"
+          }
+        },
+        "evaluation": {
+          "outcome": "PASS",
+          "inputSource": "DECLARED",
+          "schemeVersion": "demo-v1",
+          "evaluatedAt": "2026-12-06T10:00:00.000Z"
+        },
+        "documents": [
+          {
+            "id": "000000000000000000000003",
+            "type": "PHOTO",
+            "currentVersion": 1,
+            "versions": [
+              {
+                "version": 1,
+                "isCurrent": true,
+                "mediaType": "image/png",
+                "sizeBytes": 16,
+                "uploadedAt": "2026-12-06T10:00:04.000Z",
+                "verificationStatus": "PENDING_REVIEW"
+              }
+            ],
+            "createdAt": "2026-12-06T10:00:04.000Z",
+            "updatedAt": "2026-12-06T10:00:04.000Z"
+          },
+          {
+            "id": "000000000000000000000004",
+            "type": "DOB_PROOF",
+            "currentVersion": 1,
+            "versions": [
+              {
+                "version": 1,
+                "isCurrent": true,
+                "mediaType": "image/png",
+                "sizeBytes": 20,
+                "uploadedAt": "2026-12-06T10:00:05.000Z",
+                "verificationStatus": "PENDING_REVIEW"
+              }
+            ],
+            "createdAt": "2026-12-06T10:00:05.000Z",
+            "updatedAt": "2026-12-06T10:00:05.000Z"
+          },
+          {
+            "id": "000000000000000000000005",
+            "type": "CATEGORY_CERTIFICATE",
+            "currentVersion": 1,
+            "versions": [
+              {
+                "version": 1,
+                "isCurrent": true,
+                "mediaType": "image/png",
+                "sizeBytes": 31,
+                "uploadedAt": "2026-12-06T10:00:06.000Z",
+                "verificationStatus": "PENDING_REVIEW"
+              }
+            ],
+            "createdAt": "2026-12-06T10:00:06.000Z",
+            "updatedAt": "2026-12-06T10:00:06.000Z"
+          },
+          {
+            "id": "000000000000000000000006",
+            "type": "MARKSHEET",
+            "currentVersion": 1,
+            "versions": [
+              {
+                "version": 1,
+                "isCurrent": true,
+                "mediaType": "image/png",
+                "sizeBytes": 20,
+                "uploadedAt": "2026-12-06T10:00:07.000Z",
+                "verificationStatus": "PENDING_REVIEW"
+              }
+            ],
+            "createdAt": "2026-12-06T10:00:07.000Z",
+            "updatedAt": "2026-12-06T10:00:07.000Z"
+          },
+          {
+            "id": "000000000000000000000007",
+            "type": "ADMISSION_LETTER",
+            "currentVersion": 1,
+            "versions": [
+              {
+                "version": 1,
+                "isCurrent": true,
+                "mediaType": "image/png",
+                "sizeBytes": 27,
+                "uploadedAt": "2026-12-06T10:00:08.000Z",
+                "verificationStatus": "PENDING_REVIEW"
+              }
+            ],
+            "createdAt": "2026-12-06T10:00:08.000Z",
+            "updatedAt": "2026-12-06T10:00:08.000Z"
+          }
+        ],
+        "deficiencies": [],
+        "timeline": [
+          {
+            "at": "2026-12-06T10:00:02.000Z",
+            "from": null,
+            "to": "DRAFT",
+            "actorRole": "APPLICANT",
+            "revision": 1
+          },
+          {
+            "at": "2026-12-06T10:00:09.000Z",
+            "from": "DRAFT",
+            "to": "SUBMITTED",
+            "actorRole": "APPLICANT",
+            "revision": 8
+          }
+        ],
+        "requirements": {
+          "demoLabel": "Demo configuration — official notification prevails.",
+          "fields": [
+            "profile.category",
+            "academics.qualificationLevel",
+            "admission.programLevel",
+            "admission.mode",
+            "academics.pgPercent"
+          ],
+          "documents": [
+            {
+              "type": "PHOTO",
+              "label": "Recent passport-size photograph",
+              "required": true,
+              "documentId": "000000000000000000000003",
+              "currentVersion": 1,
+              "verificationStatus": "PENDING_REVIEW"
+            },
+            {
+              "type": "DOB_PROOF",
+              "label": "Date of birth evidence",
+              "required": true,
+              "documentId": "000000000000000000000004",
+              "currentVersion": 1,
+              "verificationStatus": "PENDING_REVIEW"
+            },
+            {
+              "type": "CATEGORY_CERTIFICATE",
+              "label": "Scheduled Tribe certificate",
+              "required": true,
+              "documentId": "000000000000000000000005",
+              "currentVersion": 1,
+              "verificationStatus": "PENDING_REVIEW"
+            },
+            {
+              "type": "MARKSHEET",
+              "label": "Postgraduate marksheet",
+              "required": true,
+              "documentId": "000000000000000000000006",
+              "currentVersion": 1,
+              "verificationStatus": "PENDING_REVIEW"
+            },
+            {
+              "type": "ADMISSION_LETTER",
+              "label": "Full-time M.Phil./Ph.D. admission letter",
+              "required": true,
+              "documentId": "000000000000000000000007",
+              "currentVersion": 1,
+              "verificationStatus": "PENDING_REVIEW"
+            }
+          ]
+        },
+        "editableFields": []
+      },
+      "meta": {
+        "requestId": "mock-request-id"
+      }
+    },
+    "needsCorrection": {
+      "data": {
+        "id": "000000000000000000000002",
+        "schemeCode": "NFST",
+        "cycleId": "NFST-2026-27",
+        "schemeVersion": "demo-v1",
+        "status": "NEEDS_CORRECTION",
+        "revision": 10,
+        "openDeficiencies": 1,
+        "createdAt": "2026-12-06T10:00:02.000Z",
+        "updatedAt": "2026-12-06T10:00:11.000Z",
+        "submittedAt": "2026-12-06T10:00:09.000Z",
+        "declaredData": {
+          "profile": {
+            "category": "ST",
+            "dateOfBirth": "1998-01-20"
+          },
+          "academics": {
+            "qualificationLevel": "PG",
+            "pgPercent": 78
+          },
+          "admission": {
+            "programLevel": "PHD",
+            "mode": "FULL_TIME"
+          }
+        },
+        "evaluation": {
+          "outcome": "PASS",
+          "inputSource": "DECLARED",
+          "schemeVersion": "demo-v1",
+          "evaluatedAt": "2026-12-06T10:00:00.000Z"
+        },
+        "documents": [
+          {
+            "id": "000000000000000000000003",
+            "type": "PHOTO",
+            "currentVersion": 1,
+            "versions": [
+              {
+                "version": 1,
+                "isCurrent": true,
+                "mediaType": "image/png",
+                "sizeBytes": 16,
+                "uploadedAt": "2026-12-06T10:00:04.000Z",
+                "verificationStatus": "PENDING_REVIEW"
+              }
+            ],
+            "createdAt": "2026-12-06T10:00:04.000Z",
+            "updatedAt": "2026-12-06T10:00:04.000Z"
+          },
+          {
+            "id": "000000000000000000000004",
+            "type": "DOB_PROOF",
+            "currentVersion": 1,
+            "versions": [
+              {
+                "version": 1,
+                "isCurrent": true,
+                "mediaType": "image/png",
+                "sizeBytes": 20,
+                "uploadedAt": "2026-12-06T10:00:05.000Z",
+                "verificationStatus": "PENDING_REVIEW"
+              }
+            ],
+            "createdAt": "2026-12-06T10:00:05.000Z",
+            "updatedAt": "2026-12-06T10:00:05.000Z"
+          },
+          {
+            "id": "000000000000000000000005",
+            "type": "CATEGORY_CERTIFICATE",
+            "currentVersion": 1,
+            "versions": [
+              {
+                "version": 1,
+                "isCurrent": true,
+                "mediaType": "image/png",
+                "sizeBytes": 31,
+                "uploadedAt": "2026-12-06T10:00:06.000Z",
+                "verificationStatus": "PENDING_REVIEW"
+              }
+            ],
+            "createdAt": "2026-12-06T10:00:06.000Z",
+            "updatedAt": "2026-12-06T10:00:06.000Z"
+          },
+          {
+            "id": "000000000000000000000006",
+            "type": "MARKSHEET",
+            "currentVersion": 1,
+            "versions": [
+              {
+                "version": 1,
+                "isCurrent": true,
+                "mediaType": "image/png",
+                "sizeBytes": 20,
+                "uploadedAt": "2026-12-06T10:00:07.000Z",
+                "verificationStatus": "PENDING_REVIEW"
+              }
+            ],
+            "createdAt": "2026-12-06T10:00:07.000Z",
+            "updatedAt": "2026-12-06T10:00:07.000Z"
+          },
+          {
+            "id": "000000000000000000000007",
+            "type": "ADMISSION_LETTER",
+            "currentVersion": 1,
+            "versions": [
+              {
+                "version": 1,
+                "isCurrent": true,
+                "mediaType": "image/png",
+                "sizeBytes": 27,
+                "uploadedAt": "2026-12-06T10:00:08.000Z",
+                "verificationStatus": "PENDING_REVIEW"
+              }
+            ],
+            "createdAt": "2026-12-06T10:00:08.000Z",
+            "updatedAt": "2026-12-06T10:00:08.000Z"
+          }
+        ],
+        "deficiencies": [
+          {
+            "id": "000000000000000000000008",
+            "status": "OPEN",
+            "target": {
+              "field": "academics.pgPercent",
+              "documentId": "000000000000000000000006",
+              "documentVersion": 1
+            },
+            "reason": "The declared percentage differs from the marksheet.",
+            "expectedAction": "Upload a clear marksheet and confirm the percentage.",
+            "response": null,
+            "createdAt": "2026-12-06T10:00:11.000Z",
+            "resolvedAt": null
+          }
+        ],
+        "timeline": [
+          {
+            "at": "2026-12-06T10:00:02.000Z",
+            "from": null,
+            "to": "DRAFT",
+            "actorRole": "APPLICANT",
+            "revision": 1
+          },
+          {
+            "at": "2026-12-06T10:00:09.000Z",
+            "from": "DRAFT",
+            "to": "SUBMITTED",
+            "actorRole": "APPLICANT",
+            "revision": 8
+          },
+          {
+            "at": "2026-12-06T10:00:10.000Z",
+            "from": "SUBMITTED",
+            "to": "UNDER_REVIEW",
+            "actorRole": "OFFICER",
+            "revision": 9
+          },
+          {
+            "at": "2026-12-06T10:00:11.000Z",
+            "from": "UNDER_REVIEW",
+            "to": "NEEDS_CORRECTION",
+            "actorRole": "OFFICER",
+            "revision": 10
+          }
+        ],
+        "requirements": {
+          "demoLabel": "Demo configuration — official notification prevails.",
+          "fields": [
+            "profile.category",
+            "academics.qualificationLevel",
+            "admission.programLevel",
+            "admission.mode",
+            "academics.pgPercent"
+          ],
+          "documents": [
+            {
+              "type": "PHOTO",
+              "label": "Recent passport-size photograph",
+              "required": true,
+              "documentId": "000000000000000000000003",
+              "currentVersion": 1,
+              "verificationStatus": "PENDING_REVIEW"
+            },
+            {
+              "type": "DOB_PROOF",
+              "label": "Date of birth evidence",
+              "required": true,
+              "documentId": "000000000000000000000004",
+              "currentVersion": 1,
+              "verificationStatus": "PENDING_REVIEW"
+            },
+            {
+              "type": "CATEGORY_CERTIFICATE",
+              "label": "Scheduled Tribe certificate",
+              "required": true,
+              "documentId": "000000000000000000000005",
+              "currentVersion": 1,
+              "verificationStatus": "PENDING_REVIEW"
+            },
+            {
+              "type": "MARKSHEET",
+              "label": "Postgraduate marksheet",
+              "required": true,
+              "documentId": "000000000000000000000006",
+              "currentVersion": 1,
+              "verificationStatus": "PENDING_REVIEW"
+            },
+            {
+              "type": "ADMISSION_LETTER",
+              "label": "Full-time M.Phil./Ph.D. admission letter",
+              "required": true,
+              "documentId": "000000000000000000000007",
+              "currentVersion": 1,
+              "verificationStatus": "PENDING_REVIEW"
+            }
+          ]
+        },
+        "editableFields": [
+          "academics.pgPercent"
+        ]
+      },
+      "meta": {
+        "requestId": "mock-request-id"
+      }
+    },
+    "responded": {
+      "data": {
+        "id": "000000000000000000000002",
+        "schemeCode": "NFST",
+        "cycleId": "NFST-2026-27",
+        "schemeVersion": "demo-v1",
+        "status": "NEEDS_CORRECTION",
+        "revision": 11,
+        "openDeficiencies": 0,
+        "createdAt": "2026-12-06T10:00:02.000Z",
+        "updatedAt": "2026-12-06T10:00:12.000Z",
+        "submittedAt": "2026-12-06T10:00:09.000Z",
+        "declaredData": {
+          "profile": {
+            "category": "ST",
+            "dateOfBirth": "1998-01-20"
+          },
+          "academics": {
+            "qualificationLevel": "PG",
+            "pgPercent": 78
+          },
+          "admission": {
+            "programLevel": "PHD",
+            "mode": "FULL_TIME"
+          }
+        },
+        "evaluation": {
+          "outcome": "PASS",
+          "inputSource": "DECLARED",
+          "schemeVersion": "demo-v1",
+          "evaluatedAt": "2026-12-06T10:00:00.000Z"
+        },
+        "documents": [
+          {
+            "id": "000000000000000000000003",
+            "type": "PHOTO",
+            "currentVersion": 1,
+            "versions": [
+              {
+                "version": 1,
+                "isCurrent": true,
+                "mediaType": "image/png",
+                "sizeBytes": 16,
+                "uploadedAt": "2026-12-06T10:00:04.000Z",
+                "verificationStatus": "PENDING_REVIEW"
+              }
+            ],
+            "createdAt": "2026-12-06T10:00:04.000Z",
+            "updatedAt": "2026-12-06T10:00:04.000Z"
+          },
+          {
+            "id": "000000000000000000000004",
+            "type": "DOB_PROOF",
+            "currentVersion": 1,
+            "versions": [
+              {
+                "version": 1,
+                "isCurrent": true,
+                "mediaType": "image/png",
+                "sizeBytes": 20,
+                "uploadedAt": "2026-12-06T10:00:05.000Z",
+                "verificationStatus": "PENDING_REVIEW"
+              }
+            ],
+            "createdAt": "2026-12-06T10:00:05.000Z",
+            "updatedAt": "2026-12-06T10:00:05.000Z"
+          },
+          {
+            "id": "000000000000000000000005",
+            "type": "CATEGORY_CERTIFICATE",
+            "currentVersion": 1,
+            "versions": [
+              {
+                "version": 1,
+                "isCurrent": true,
+                "mediaType": "image/png",
+                "sizeBytes": 31,
+                "uploadedAt": "2026-12-06T10:00:06.000Z",
+                "verificationStatus": "PENDING_REVIEW"
+              }
+            ],
+            "createdAt": "2026-12-06T10:00:06.000Z",
+            "updatedAt": "2026-12-06T10:00:06.000Z"
+          },
+          {
+            "id": "000000000000000000000006",
+            "type": "MARKSHEET",
+            "currentVersion": 2,
+            "versions": [
+              {
+                "version": 1,
+                "isCurrent": false,
+                "mediaType": "image/png",
+                "sizeBytes": 20,
+                "uploadedAt": "2026-12-06T10:00:07.000Z",
+                "verificationStatus": "PENDING_REVIEW"
+              },
+              {
+                "version": 2,
+                "isCurrent": true,
+                "mediaType": "image/png",
+                "sizeBytes": 30,
+                "uploadedAt": "2026-12-06T10:00:12.000Z",
+                "verificationStatus": "PENDING_REVIEW"
+              }
+            ],
+            "createdAt": "2026-12-06T10:00:07.000Z",
+            "updatedAt": "2026-12-06T10:00:12.000Z"
+          },
+          {
+            "id": "000000000000000000000007",
+            "type": "ADMISSION_LETTER",
+            "currentVersion": 1,
+            "versions": [
+              {
+                "version": 1,
+                "isCurrent": true,
+                "mediaType": "image/png",
+                "sizeBytes": 27,
+                "uploadedAt": "2026-12-06T10:00:08.000Z",
+                "verificationStatus": "PENDING_REVIEW"
+              }
+            ],
+            "createdAt": "2026-12-06T10:00:08.000Z",
+            "updatedAt": "2026-12-06T10:00:08.000Z"
+          }
+        ],
+        "deficiencies": [
+          {
+            "id": "000000000000000000000008",
+            "status": "RESPONDED",
+            "target": {
+              "field": "academics.pgPercent",
+              "documentId": "000000000000000000000006",
+              "documentVersion": 1
+            },
+            "reason": "The declared percentage differs from the marksheet.",
+            "expectedAction": "Upload a clear marksheet and confirm the percentage.",
+            "response": {
+              "note": null,
+              "documentId": "000000000000000000000006",
+              "documentVersion": 2,
+              "respondedAt": "2026-12-06T10:00:12.000Z"
+            },
+            "createdAt": "2026-12-06T10:00:11.000Z",
+            "resolvedAt": null
+          }
+        ],
+        "timeline": [
+          {
+            "at": "2026-12-06T10:00:02.000Z",
+            "from": null,
+            "to": "DRAFT",
+            "actorRole": "APPLICANT",
+            "revision": 1
+          },
+          {
+            "at": "2026-12-06T10:00:09.000Z",
+            "from": "DRAFT",
+            "to": "SUBMITTED",
+            "actorRole": "APPLICANT",
+            "revision": 8
+          },
+          {
+            "at": "2026-12-06T10:00:10.000Z",
+            "from": "SUBMITTED",
+            "to": "UNDER_REVIEW",
+            "actorRole": "OFFICER",
+            "revision": 9
+          },
+          {
+            "at": "2026-12-06T10:00:11.000Z",
+            "from": "UNDER_REVIEW",
+            "to": "NEEDS_CORRECTION",
+            "actorRole": "OFFICER",
+            "revision": 10
+          }
+        ],
+        "requirements": {
+          "demoLabel": "Demo configuration — official notification prevails.",
+          "fields": [
+            "profile.category",
+            "academics.qualificationLevel",
+            "admission.programLevel",
+            "admission.mode",
+            "academics.pgPercent"
+          ],
+          "documents": [
+            {
+              "type": "PHOTO",
+              "label": "Recent passport-size photograph",
+              "required": true,
+              "documentId": "000000000000000000000003",
+              "currentVersion": 1,
+              "verificationStatus": "PENDING_REVIEW"
+            },
+            {
+              "type": "DOB_PROOF",
+              "label": "Date of birth evidence",
+              "required": true,
+              "documentId": "000000000000000000000004",
+              "currentVersion": 1,
+              "verificationStatus": "PENDING_REVIEW"
+            },
+            {
+              "type": "CATEGORY_CERTIFICATE",
+              "label": "Scheduled Tribe certificate",
+              "required": true,
+              "documentId": "000000000000000000000005",
+              "currentVersion": 1,
+              "verificationStatus": "PENDING_REVIEW"
+            },
+            {
+              "type": "MARKSHEET",
+              "label": "Postgraduate marksheet",
+              "required": true,
+              "documentId": "000000000000000000000006",
+              "currentVersion": 2,
+              "verificationStatus": "PENDING_REVIEW"
+            },
+            {
+              "type": "ADMISSION_LETTER",
+              "label": "Full-time M.Phil./Ph.D. admission letter",
+              "required": true,
+              "documentId": "000000000000000000000007",
+              "currentVersion": 1,
+              "verificationStatus": "PENDING_REVIEW"
+            }
+          ]
+        },
+        "editableFields": [
+          "academics.pgPercent"
+        ]
+      },
+      "meta": {
+        "requestId": "mock-request-id"
+      }
+    }
+  },
+  "PATCH /applications/:id": {
+    "response409Stale": {
+      "error": {
+        "code": "CONFLICT",
+        "message": "This application changed since you loaded it. Reload and try again."
+      },
+      "meta": {
+        "requestId": "mock-request-id"
+      }
+    }
+  },
+  "POST /applications/:id/submit": {
+    "response400Missing": {
+      "error": {
+        "code": "VALIDATION_ERROR",
+        "message": "Complete the required fields and documents before submitting",
+        "fields": {
+          "declaredData.profile.category": "Required before submission",
+          "declaredData.profile.familyIncome": "Required before submission",
+          "declaredData.academics.qualifyingPercent": "Required before submission",
+          "declaredData.admission.programLevel": "Required before submission",
+          "declaredData.profile.dateOfBirth": "Required before submission",
+          "declaredData.admission.institutionQsRank": "Required before submission",
+          "documents.PHOTO": "Upload this document before submission",
+          "documents.DOB_PROOF": "Upload this document before submission",
+          "documents.CATEGORY_CERTIFICATE": "Upload this document before submission",
+          "documents.MARKSHEET": "Upload this document before submission",
+          "documents.INCOME_CERTIFICATE": "Upload this document before submission",
+          "documents.ADMISSION_LETTER": "Upload this document before submission"
+        }
+      },
+      "meta": {
+        "requestId": "mock-request-id"
+      }
+    },
+    "response200": {
+      "data": {
+        "id": "000000000000000000000002",
+        "schemeCode": "NFST",
+        "cycleId": "NFST-2026-27",
+        "schemeVersion": "demo-v1",
+        "status": "SUBMITTED",
+        "revision": 8,
+        "openDeficiencies": 0,
+        "createdAt": "2026-12-06T10:00:02.000Z",
+        "updatedAt": "2026-12-06T10:00:09.000Z",
+        "submittedAt": "2026-12-06T10:00:09.000Z",
+        "declaredData": {
+          "profile": {
+            "category": "ST",
+            "dateOfBirth": "1998-01-20"
+          },
+          "academics": {
+            "qualificationLevel": "PG",
+            "pgPercent": 78
+          },
+          "admission": {
+            "programLevel": "PHD",
+            "mode": "FULL_TIME"
+          }
+        },
+        "evaluation": {
+          "outcome": "PASS",
+          "inputSource": "DECLARED",
+          "schemeVersion": "demo-v1",
+          "evaluatedAt": "2026-12-06T10:00:00.000Z"
+        },
+        "documents": [
+          {
+            "id": "000000000000000000000003",
+            "type": "PHOTO",
+            "currentVersion": 1,
+            "versions": [
+              {
+                "version": 1,
+                "isCurrent": true,
+                "mediaType": "image/png",
+                "sizeBytes": 16,
+                "uploadedAt": "2026-12-06T10:00:04.000Z",
+                "verificationStatus": "PENDING_REVIEW"
+              }
+            ],
+            "createdAt": "2026-12-06T10:00:04.000Z",
+            "updatedAt": "2026-12-06T10:00:04.000Z"
+          },
+          {
+            "id": "000000000000000000000004",
+            "type": "DOB_PROOF",
+            "currentVersion": 1,
+            "versions": [
+              {
+                "version": 1,
+                "isCurrent": true,
+                "mediaType": "image/png",
+                "sizeBytes": 20,
+                "uploadedAt": "2026-12-06T10:00:05.000Z",
+                "verificationStatus": "PENDING_REVIEW"
+              }
+            ],
+            "createdAt": "2026-12-06T10:00:05.000Z",
+            "updatedAt": "2026-12-06T10:00:05.000Z"
+          },
+          {
+            "id": "000000000000000000000005",
+            "type": "CATEGORY_CERTIFICATE",
+            "currentVersion": 1,
+            "versions": [
+              {
+                "version": 1,
+                "isCurrent": true,
+                "mediaType": "image/png",
+                "sizeBytes": 31,
+                "uploadedAt": "2026-12-06T10:00:06.000Z",
+                "verificationStatus": "PENDING_REVIEW"
+              }
+            ],
+            "createdAt": "2026-12-06T10:00:06.000Z",
+            "updatedAt": "2026-12-06T10:00:06.000Z"
+          },
+          {
+            "id": "000000000000000000000006",
+            "type": "MARKSHEET",
+            "currentVersion": 1,
+            "versions": [
+              {
+                "version": 1,
+                "isCurrent": true,
+                "mediaType": "image/png",
+                "sizeBytes": 20,
+                "uploadedAt": "2026-12-06T10:00:07.000Z",
+                "verificationStatus": "PENDING_REVIEW"
+              }
+            ],
+            "createdAt": "2026-12-06T10:00:07.000Z",
+            "updatedAt": "2026-12-06T10:00:07.000Z"
+          },
+          {
+            "id": "000000000000000000000007",
+            "type": "ADMISSION_LETTER",
+            "currentVersion": 1,
+            "versions": [
+              {
+                "version": 1,
+                "isCurrent": true,
+                "mediaType": "image/png",
+                "sizeBytes": 27,
+                "uploadedAt": "2026-12-06T10:00:08.000Z",
+                "verificationStatus": "PENDING_REVIEW"
+              }
+            ],
+            "createdAt": "2026-12-06T10:00:08.000Z",
+            "updatedAt": "2026-12-06T10:00:08.000Z"
+          }
+        ],
+        "deficiencies": [],
+        "timeline": [
+          {
+            "at": "2026-12-06T10:00:02.000Z",
+            "from": null,
+            "to": "DRAFT",
+            "actorRole": "APPLICANT",
+            "revision": 1
+          },
+          {
+            "at": "2026-12-06T10:00:09.000Z",
+            "from": "DRAFT",
+            "to": "SUBMITTED",
+            "actorRole": "APPLICANT",
+            "revision": 8
+          }
+        ],
+        "requirements": {
+          "demoLabel": "Demo configuration — official notification prevails.",
+          "fields": [
+            "profile.category",
+            "academics.qualificationLevel",
+            "admission.programLevel",
+            "admission.mode",
+            "academics.pgPercent"
+          ],
+          "documents": [
+            {
+              "type": "PHOTO",
+              "label": "Recent passport-size photograph",
+              "required": true,
+              "documentId": "000000000000000000000003",
+              "currentVersion": 1,
+              "verificationStatus": "PENDING_REVIEW"
+            },
+            {
+              "type": "DOB_PROOF",
+              "label": "Date of birth evidence",
+              "required": true,
+              "documentId": "000000000000000000000004",
+              "currentVersion": 1,
+              "verificationStatus": "PENDING_REVIEW"
+            },
+            {
+              "type": "CATEGORY_CERTIFICATE",
+              "label": "Scheduled Tribe certificate",
+              "required": true,
+              "documentId": "000000000000000000000005",
+              "currentVersion": 1,
+              "verificationStatus": "PENDING_REVIEW"
+            },
+            {
+              "type": "MARKSHEET",
+              "label": "Postgraduate marksheet",
+              "required": true,
+              "documentId": "000000000000000000000006",
+              "currentVersion": 1,
+              "verificationStatus": "PENDING_REVIEW"
+            },
+            {
+              "type": "ADMISSION_LETTER",
+              "label": "Full-time M.Phil./Ph.D. admission letter",
+              "required": true,
+              "documentId": "000000000000000000000007",
+              "currentVersion": 1,
+              "verificationStatus": "PENDING_REVIEW"
+            }
+          ]
+        },
+        "editableFields": []
+      },
+      "meta": {
+        "requestId": "mock-request-id"
+      }
+    }
+  },
+  "POST /applications/:id/documents": {
+    "response201Correction": {
+      "data": {
+        "document": {
+          "id": "000000000000000000000006",
+          "type": "MARKSHEET",
+          "currentVersion": 2,
+          "versions": [
+            {
+              "version": 1,
+              "isCurrent": false,
+              "mediaType": "image/png",
+              "sizeBytes": 20,
+              "uploadedAt": "2026-12-06T10:00:07.000Z",
+              "verificationStatus": "PENDING_REVIEW"
+            },
+            {
+              "version": 2,
+              "isCurrent": true,
+              "mediaType": "image/png",
+              "sizeBytes": 30,
+              "uploadedAt": "2026-12-06T10:00:12.000Z",
+              "verificationStatus": "PENDING_REVIEW"
+            }
+          ],
+          "createdAt": "2026-12-06T10:00:07.000Z",
+          "updatedAt": "2026-12-06T10:00:12.000Z"
+        },
+        "application": {
+          "id": "000000000000000000000002",
+          "status": "NEEDS_CORRECTION",
+          "revision": 11
+        }
+      },
+      "meta": {
+        "requestId": "mock-request-id"
+      }
+    }
+  }
+}
