@@ -76,14 +76,19 @@ const state = deriveAiPanelState({ report: analysis, isRunning: analyse.isPendin
 ```jsx
 <EvidencePanel
   document={document}     // { id, type, version, isCurrent, verificationStatus } (M5 review DTO)
-  extraction={extraction} // GET /documents/:id/extraction data, or null
+  extraction={extraction} // GET /documents/:id/extraction data (Member 3's DTO), or null
+  declared={{ percentage: 78 }} // optional: current declared values, keyed by candidate field
   onRetry={() => …}       // POST /documents/:id/extract; omit when the caller may not run OCR
 />
 ```
 
-Shows document type/version and verification status, OCR status, declared vs extracted values, confidence, `LOW_CONFIDENCE` / `VALUE_MISMATCH` flags, and a "synthetic fallback" label when `isSyntheticFallback` is true. The panel does not compute flags; it displays the server's.
+Shows the document type, version and verification status; the OCR status; one row per `candidates[]` entry (declared value, value read, the source line it came from, confidence); the server's `flags[]` (`LOW_CONFIDENCE`, `VALUE_MISMATCH` with the difference); the overall `meanConfidence`, engine and time; and the raw text, collapsed and labelled untrusted. A "synthetic fallback" note appears when `source` is `PREPROCESSED_SYNTHETIC`. `NOT_FOUND` and `AMBIGUOUS` candidates say "check manually"; no value is guessed. The panel does not compute flags.
 
-**The extraction DTO is an M6 proposal** (`../ocr/mocks/extractionFixtures.js`). Member 3 owns that contract. OpenAPI currently documents only a generic envelope.
+An extraction is hidden if its `documentVersion` differs from `document.version` or if `isCurrentVersion` is `false`.
+
+**Declared values.** Member 3's DTO includes a declared value only inside a `VALUE_MISMATCH` flag. For the other rows the parent passes `declared` (from the application it already loaded). If neither gives a value, the panel shows "Not provided".
+
+**Extraction DTO:** Member 3's `ocrExtractionSchema` (`server/src/modules/ocr/contracts.js`), published on `feature/m4-ocr-worker-ai-endpoints`. **Not yet merged to `dev`.** `../ocr/tests/extractionFixtures.test.js` checks the fixtures against copied key lists and flag rules; once the schema is merged it should import `ocrExtractionSchema` directly.
 
 ## Fixtures
 
@@ -92,7 +97,7 @@ Shows document type/version and verification status, OCR status, declared vs ext
 | `aiReportFixtures` | `mocks/aiReportFixtures.js` | `applicantClean`, `officerMismatch`, `officerMismatchCached`, `officerMismatchStale`, `applicantMissingDocument`, `officerUnreadableOcr`, `officerAfterReplacement`, `officerPromptInjection` |
 | `aiErrorFixtures` | same | 429 rate limited, 503 unavailable / disabled / invalid output, 504 timeout, 409 source changed / stale revision |
 | `aiNoReportFixture` | same | GET with no report (`data: null`) |
-| `extractionFixtures` | `../ocr/mocks/extractionFixtures.js` | clean, mismatch, exactly-1 boundary, low confidence, value not found, processing, failed, not started, replacement pending, synthetic fallback |
+| `extractionFixtures` | `../ocr/mocks/extractionFixtures.js` | clean, mismatch (Member 3's example values), exactly-1 boundary, low confidence, value not found, ambiguous value, processing, failed, not started, replacement pending, synthetic fallback |
 
 The AI fixture snapshots are copied verbatim from the lead's `server/src/modules/ai/evaluation/cases/eval-suite.json`. `tests/fixtures.contract.test.js` checks that every report has exactly the `AiReportData` fields in `docs/openapi.yaml`, passes the lead's `validateReport()`, and still matches its eval case.
 

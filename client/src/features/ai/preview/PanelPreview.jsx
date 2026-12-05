@@ -115,7 +115,7 @@ export function PanelPreview() {
               {Object.entries(extractionFixtures).map(([key, fixture]) => (
                 <div key={key} className="min-w-0 space-y-2">
                   <p className="font-mono text-xs text-slate-500">{key}</p>
-                  <EvidencePanel document={fixture.document} extraction={fixture.extraction} onRetry={() => record('onRetry', { fixture: key })} />
+                  <EvidencePanel document={fixture.document} extraction={fixture.extraction} declared={fixture.declared} onRetry={() => record('onRetry', { fixture: key })} />
                 </div>
               ))}
             </div>
