@@ -1,0 +1,102 @@
+{
+  "code": "NOS",
+  "name": "National Overseas Scholarship for Scheduled Tribes (demo)",
+  "version": "demo-v1",
+  "status": "PUBLISHED",
+  "demoLabel": "Demo configuration — official notification prevails.",
+  "description": "Illustrative demo configuration for overseas Master's/Ph.D. study. Institution ranks are synthetic demo data, not live QS data.",
+  "rules": {
+    "id": "NOS.ROOT",
+    "all": [
+      {
+        "id": "NOS.CATEGORY",
+        "field": "profile.category",
+        "op": "in",
+        "value": ["ST", "PVTG"],
+        "source": { "text": "Applicant must belong to a Scheduled Tribe or PVTG (demo rule)." }
+      },
+      {
+        "id": "NOS.INCOME_MAX",
+        "field": "profile.familyIncome",
+        "op": "lte",
+        "value": 600000,
+        "source": { "text": "Total family income must not exceed INR 6,00,000 per year (demo rule)." }
+      },
+      {
+        "id": "NOS.QUALIFYING_PERCENT_MIN",
+        "field": "academics.qualifyingPercent",
+        "op": "gte",
+        "value": 55,
+        "source": { "text": "Qualifying examination percentage must be at least 55% (demo rule)." }
+      },
+      {
+        "id": "NOS.AGE_LIMIT",
+        "any": [
+          {
+            "id": "NOS.AGE_MASTERS",
+            "all": [
+              {
+                "id": "NOS.AGE_MASTERS.LEVEL",
+                "field": "admission.programLevel",
+                "op": "equals",
+                "value": "MASTERS",
+                "source": { "text": "Age limit for Master's applicants applies to Master's programmes (demo rule)." }
+              },
+              {
+                "id": "NOS.AGE_MASTERS.MAX",
+                "field": "derived.ageYears",
+                "op": "lte",
+                "value": 32,
+                "source": { "text": "Master's applicants must be at most 32 years old on the cycle's age-as-of date (demo rule)." }
+              }
+            ]
+          },
+          {
+            "id": "NOS.AGE_PHD",
+            "all": [
+              {
+                "id": "NOS.AGE_PHD.LEVEL",
+                "field": "admission.programLevel",
+                "op": "equals",
+                "value": "PHD",
+                "source": { "text": "Age limit for Ph.D. applicants applies to Ph.D. programmes (demo rule)." }
+              },
+              {
+                "id": "NOS.AGE_PHD.MAX",
+                "field": "derived.ageYears",
+                "op": "lte",
+                "value": 35,
+                "source": { "text": "Ph.D. applicants must be at most 35 years old on the cycle's age-as-of date (demo rule)." }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "NOS.QS_RANK_MAX",
+        "field": "admission.institutionQsRank",
+        "op": "lte",
+        "value": 1000,
+        "source": { "text": "Admitting institution must have a configured QS rank of 1,000 or better. Demo ranks are synthetic, not live QS data." }
+      }
+    ]
+  },
+  "documentRequirements": [
+    { "type": "PHOTO", "label": "Recent passport-size photograph", "required": true },
+    { "type": "DOB_PROOF", "label": "Date of birth evidence", "required": true },
+    { "type": "CATEGORY_CERTIFICATE", "label": "Scheduled Tribe / PVTG certificate", "required": true },
+    { "type": "MARKSHEET", "label": "Qualifying examination marksheet", "required": true },
+    { "type": "INCOME_CERTIFICATE", "label": "Family income certificate", "required": true },
+    { "type": "ADMISSION_LETTER", "label": "Overseas Master's/Ph.D. admission letter", "required": true }
+  ],
+  "meritStrategy": {
+    "id": "NOS_QS_RANK_ASC_PERCENT_DESC",
+    "description": "Officer-confirmed QS rank, best (lowest) first; then qualifying percentage, highest first.",
+    "inputSource": "OFFICER_CONFIRMED",
+    "tieMethod": "COMPETITION",
+    "sortKeys": [
+      { "field": "admission.institutionQsRank", "direction": "ASC" },
+      { "field": "academics.qualifyingPercent", "direction": "DESC" }
+    ]
+  }
+}

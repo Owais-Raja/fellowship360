@@ -1,0 +1,24 @@
+[
+  {
+    "id": "NFST-2026-27",
+    "schemeCode": "NFST",
+    "schemeVersion": "demo-v1",
+    "year": 2026,
+    "status": "OPEN",
+    "opensOn": "2026-12-01",
+    "closesOn": "2027-01-31",
+    "ageAsOfDate": "2026-07-01",
+    "quota": { "demoOnly": true, "seats": 5, "note": "Synthetic demo figure; no automatic quota allocation." }
+  },
+  {
+    "id": "NOS-2026-27",
+    "schemeCode": "NOS",
+    "schemeVersion": "demo-v1",
+    "year": 2026,
+    "status": "OPEN",
+    "opensOn": "2026-12-01",
+    "closesOn": "2027-01-31",
+    "ageAsOfDate": "2027-04-01",
+    "quota": { "demoOnly": true, "seats": 3, "note": "Synthetic demo figure; no automatic quota allocation." }
+  }
+]

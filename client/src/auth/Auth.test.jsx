@@ -1,0 +1,34 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import '@testing-library/jest-dom/vitest';
+import { App } from '../App.jsx';
+import { clearAccessToken, getAccessToken } from '../api/client.js';
+
+beforeEach(() => { clearAccessToken(); window.history.replaceState({}, '', '/login'); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); clearAccessToken(); });
+
+it('registers an applicant and clears the session on sign out', async () => {
+  const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: true, json: async () => ({ data: { accessToken: 'test-token', user: { id: '1', name: 'Demo Applicant', email: 'demo@example.test', role: 'APPLICANT' } } }) });
+  render(<App />);
+  fireEvent.click(screen.getByRole('button', { name: 'Create an applicant account' }));
+  fireEvent.change(screen.getByLabelText('Full name'), { target: { value: 'Demo Applicant' } });
+  fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'demo@example.test' } });
+  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'DemoPass#2026' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
+  expect(await screen.findByText('Welcome, Demo Applicant')).toBeInTheDocument();
+  expect(fetch.mock.calls[0][0]).toBe('/api/v1/auth/register');
+  expect(getAccessToken()).toBe('test-token');
+  fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+  expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+  expect(getAccessToken()).toBeNull();
+});
+
+it('shows authentication errors without creating a session', async () => {
+  vi.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: false, status: 401, headers: new Headers(), json: async () => ({ error: { message: 'Email or password is incorrect.' } }) });
+  render(<App />);
+  fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'demo@example.test' } });
+  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'wrong-password' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Email or password is incorrect.');
+  expect(getAccessToken()).toBeNull();
+});

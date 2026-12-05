@@ -1,0 +1,28 @@
+{
+  "_note": "Regression locks. configHashes: content of each PUBLISHED demo version; a mismatch means a published fixture was edited (create a new version + new cycle instead). resultHashes: canonical evaluation result (minus evaluatedAt) for each scenario in scenarios.json, recorded from the S5 evaluator after its outcomes matched the hand-derived expectations. Update a resultHash only for an intentional, reviewed change to the evaluation output.",
+  "configHashes": {
+    "NFST@demo-v1": "sha256:4dc7cbd35ac491a1f92fe891f9cf7133f2dffdbacf82b7fc17779f8efc95a1ea",
+    "NOS@demo-v1": "sha256:170e1cee99adbc0b932e998cbf6506af5f2ac13dc9bf7e68a21cd9f6174d0612"
+  },
+  "resultHashes": {
+    "applicant-a-nfst-clean": "sha256:eb51bfb3764ef471d8d044bd6ef4a48311e1ee1b710712cd948781ddc5505c8c",
+    "applicant-b-nfst-declared-78": "sha256:11e8ea45eaffc5bfeb80c2bafe153fa459bcbf06553dedf8fabd7b9f77cd7575",
+    "nfst-mphil": "sha256:278d8b52e1af257f8603e2fdeaa3a08e632763cd1bf23410bb511503cc3db0ad",
+    "nfst-pvtg-not-in-demo-rule": "sha256:b964a50db8ce6b590d3d63db86f5be64e1a7ebf491c2519fe24f2b9225bd666b",
+    "nfst-undergraduate": "sha256:c0ece1d3b3274e0e6e0cfafdfabb71c4ef1ab597138b1f2a7b74451c09440e7b",
+    "nfst-empty-inputs": "sha256:2cd0030f0201146efd1a1680f9014015eb1bd3ce38860ddf71f0a75fe3028fc4",
+    "nfst-mode-missing": "sha256:0d8ff5251c536d89f0aee7b49c212bf8b76b451567d63cc8295bdb4b476e8247",
+    "nfst-fail-dominates-unknown": "sha256:59fa058adfba723e28266d57a015ecdaf7dc15f87b0722190c01455a4868d59d",
+    "nfst-category-case-sensitive": "sha256:1dc0f47012c8e66d3b8f6b21edf19660a0af7118bf3a1fb2520d85c2b07c70d3",
+    "applicant-c-nos-phd-age-33": "sha256:0ab361b3e405cab20a708147565d974eb2ff81c8c05df76287c092bfd6f55005",
+    "nos-phd-age-36": "sha256:7d7ec5822d80bbf75fde24f8739df934ddca8c21607158cea69b48e2d4c98b23",
+    "nos-masters-age-33": "sha256:a70414e9cd7959e957444f410aecd75429019318869bf7dd9642e46e6bbe0e11",
+    "nos-income-as-string": "sha256:30a4ce21a53d3d7b4c1fbf83b063ef372a6a4e4db80d7289283c3558dd4a689f",
+    "nos-invalid-date-of-birth": "sha256:36932d19771288af7425a199d8d0493af112d1c6e54d7ba515781f37970e2352",
+    "nos-programme-level-missing": "sha256:f5f8f57ecdec27f7ce0d53212393224a15d25b5e4ec1f13bcbb82a66b5b39e5b",
+    "nos-all-boundaries-exact": "sha256:c8c32db5c04a13c29de9e7e63a398bd55a06143ee067a204a6508edbb04c99d1",
+    "nos-income-one-over": "sha256:12861178371026e73854fae70433039c70880e91c8f045dca5b5751fa59242f5",
+    "nos-category-fail-with-missing-income": "sha256:c34b9e70a642a509a1930782b6232ac4484c50fd25058f51b10cba1d1435298a",
+    "nos-zero-values-are-present": "sha256:0be55db8be001f137d51bc5d72f2513df2dfa8d0b154ee689970aa1f014c64ef"
+  }
+}
