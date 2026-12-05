@@ -1,0 +1,44 @@
+{
+  "data": {
+    "extractionId": "spike-mismatch-b",
+    "documentId": "doc-mismatch-b",
+    "documentVersion": 1,
+    "extractionVersion": 1,
+    "status": "COMPLETED",
+    "source": "LIVE_OCR",
+    "engine": {
+      "name": "tesseract.js",
+      "version": "5.1.1",
+      "lang": "eng"
+    },
+    "requestedAt": "2026-12-05T18:05:22.541Z",
+    "completedAt": "2026-12-05T18:05:22.847Z",
+    "durationMs": 306,
+    "meanConfidence": 86,
+    "rawText": "Demo State University\n\nStatement of Marks - Master of Science (Final)\nCandidate Name: Synthetic Applicant B\nRoll Number: DEMO-B-0002\nExamination Year: 2025\nEI RR) ER)\nPercentage: 72.00%\nResult: PASS\n",
+    "candidates": [
+      {
+        "field": "percentage",
+        "status": "FOUND",
+        "value": 72,
+        "confidence": 96.4,
+        "sourceText": "Percentage: 72.00%"
+      }
+    ],
+    "flags": [
+      {
+        "code": "VALUE_MISMATCH",
+        "field": "percentage",
+        "declaredField": "academics.pgPercent",
+        "declaredValue": 78,
+        "extractedValue": 72,
+        "difference": 6
+      }
+    ],
+    "isCurrentVersion": true,
+    "error": null
+  },
+  "meta": {
+    "requestId": "request-id"
+  }
+}
