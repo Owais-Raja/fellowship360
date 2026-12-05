@@ -32,9 +32,13 @@ checks have stable IDs and source text for the AI snapshot (`readRuleChecks`) an
 | `in` | non-empty array of primitives | actual is one of the values |
 | `exists` | *(none)* | actual is not `undefined`, `null` or `""`; `0` and `false` are present |
 
-### Outcome semantics (implemented in S2)
+### Outcome semantics (implemented in S2: `rules/evaluateRule.js`)
 
-- Missing comparison input (`undefined`, `null`, `""`) → `UNKNOWN`. Wrong type (e.g. string for `gte`) → `UNKNOWN` (proposal; confirm in S2 review).
+- Missing comparison input (absent, `null`, `NaN`, blank string, empty array/object) → `UNKNOWN`, `reason: "MISSING_INPUT"`.
+- Wrong type (e.g. the string `"55"` for `gte`; no coercion) → `UNKNOWN`, `reason: "INVALID_TYPE"`.
+- `exists` on a missing value → `FAIL`, `reason: "MISSING_INPUT"`. Otherwise `reason` is `null`.
+- Every node is evaluated (no short-circuit) so the full evidence list is always returned.
+- Only own properties are read; inherited/prototype values are treated as missing.
 - `all`: any FAIL → FAIL; else any UNKNOWN → UNKNOWN; else PASS.
 - `any`: any PASS → PASS; else any UNKNOWN → UNKNOWN; else FAIL.
 
@@ -91,10 +95,15 @@ Full request/response examples: `fixtures/api-examples.json`.
 
 Evaluation result: `schemeCode`, `schemeVersion`, `cycleId`, `ageAsOfDate`, `inputSource`,
 `outcome`, `derived`, `demoLabel`, `evaluatedAt`, `groups[] {checkId, type, parentId, outcome}`,
-`checks[] {checkId, parentId, field, operator, expected, actual, outcome, source}`.
+`checks[] {checkId, parentId, field, operator, expected, actual, outcome, reason, source}`.
+The result object is deeply frozen, so no caller (including AI code) can change an outcome after evaluation.
 Same inputs and version give the same result; only `evaluatedAt` differs.
 
-Internal service (S2) for M3/M5: `evaluateEligibility({ scheme, cycle, inputs, inputSource: 'DECLARED' | 'OFFICER_CONFIRMED' })`.
+Internal interfaces (S2) for M3/M5:
+- `schemesService.evaluateForCycle({ cycleId, inputs, inputSource: 'DECLARED' | 'OFFICER_CONFIRMED' })` evaluates against the exact scheme version the cycle references.
+- `evaluateEligibility({ scheme, cycle, inputs, inputSource })` in `rules/evaluateEligibility.js` is the pure function behind it.
+
+The HTTP endpoint always uses `DECLARED`; a client cannot ask for `OFFICER_CONFIRMED`. Service: `schemes.service.js`; typed errors: `schemes.errors.js` (`SchemeError.status/code/message/fields`, `toResponse()`).
 The same engine is used for declared and officer-confirmed inputs. AI output can never set or overwrite these results.
 
 ## 5. Proposed shared changes (for the lead)
@@ -103,4 +112,5 @@ The same engine is used for declared and officer-confirmed inputs. AI output can
 2. Adopt the field paths in §2 in M3's application DTO.
 3. Encode §4 and `fixtures/api-examples.json` in `docs/openapi.yaml`.
 4. Confirm ESM (`"type": "module"`) in the server `package.json`; this module is written as ESM.
-5. Error codes `SCHEME_NOT_FOUND` and `CYCLE_NOT_FOUND`.
+5. Error codes `SCHEME_NOT_FOUND`, `CYCLE_NOT_FOUND` (404), `VALIDATION_ERROR` (400), and `SCHEME_VERSION_MISSING` / `SCHEME_CYCLE_MISMATCH` (500, configuration faults).
+6. Shared error middleware should map `SchemeError` (`err.status`, `err.toResponse()`) to the standard envelope.

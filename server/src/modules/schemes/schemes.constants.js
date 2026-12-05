@@ -10,6 +10,22 @@ export const ELIGIBILITY_OUTCOMES = Object.freeze({
   UNKNOWN: 'UNKNOWN',
 });
 
+// Why a check is UNKNOWN (or why an `exists` check FAILed); null otherwise.
+export const CHECK_REASONS = Object.freeze({
+  MISSING_INPUT: 'MISSING_INPUT',
+  INVALID_TYPE: 'INVALID_TYPE',
+});
+
+// Which values were evaluated. The HTTP endpoint only ever evaluates
+// DECLARED inputs; OFFICER_CONFIRMED is passed by M5's scrutiny service.
+export const EVALUATION_INPUT_SOURCES = Object.freeze({
+  DECLARED: 'DECLARED',
+  OFFICER_CONFIRMED: 'OFFICER_CONFIRMED',
+});
+
+// Top-level sections a client may send as evaluation inputs.
+export const INPUT_SECTIONS = Object.freeze(['profile', 'academics', 'admission']);
+
 export const RULE_OPERATORS = Object.freeze(['equals', 'gte', 'lte', 'in', 'exists']);
 
 export const RULE_GROUP_KEYS = Object.freeze(['all', 'any']);

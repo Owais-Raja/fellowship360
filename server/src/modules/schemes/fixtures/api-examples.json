@@ -100,10 +100,10 @@
             { "checkId": "NFST.ROOT", "type": "all", "parentId": null, "outcome": "PASS" }
           ],
           "checks": [
-            { "checkId": "NFST.CATEGORY_ST", "parentId": "NFST.ROOT", "field": "profile.category", "operator": "equals", "expected": "ST", "actual": "ST", "outcome": "PASS", "source": "Applicant must belong to a Scheduled Tribe (demo rule)." },
-            { "checkId": "NFST.QUALIFICATION_PG", "parentId": "NFST.ROOT", "field": "academics.qualificationLevel", "operator": "equals", "expected": "PG", "actual": "PG", "outcome": "PASS", "source": "Applicant must hold a postgraduate qualification (demo rule)." },
-            { "checkId": "NFST.RESEARCH_PROGRAM", "parentId": "NFST.ROOT", "field": "admission.programLevel", "operator": "in", "expected": ["MPHIL", "PHD"], "actual": "PHD", "outcome": "PASS", "source": "Applicant must be admitted to an M.Phil. or Ph.D. research programme (demo rule)." },
-            { "checkId": "NFST.FULL_TIME", "parentId": "NFST.ROOT", "field": "admission.mode", "operator": "equals", "expected": "FULL_TIME", "actual": "FULL_TIME", "outcome": "PASS", "source": "Research admission must be full-time (demo rule)." }
+            { "checkId": "NFST.CATEGORY_ST", "parentId": "NFST.ROOT", "field": "profile.category", "operator": "equals", "expected": "ST", "actual": "ST", "outcome": "PASS", "reason": null, "source": "Applicant must belong to a Scheduled Tribe (demo rule)." },
+            { "checkId": "NFST.QUALIFICATION_PG", "parentId": "NFST.ROOT", "field": "academics.qualificationLevel", "operator": "equals", "expected": "PG", "actual": "PG", "outcome": "PASS", "reason": null, "source": "Applicant must hold a postgraduate qualification (demo rule)." },
+            { "checkId": "NFST.RESEARCH_PROGRAM", "parentId": "NFST.ROOT", "field": "admission.programLevel", "operator": "in", "expected": ["MPHIL", "PHD"], "actual": "PHD", "outcome": "PASS", "reason": null, "source": "Applicant must be admitted to an M.Phil. or Ph.D. research programme (demo rule)." },
+            { "checkId": "NFST.FULL_TIME", "parentId": "NFST.ROOT", "field": "admission.mode", "operator": "equals", "expected": "FULL_TIME", "actual": "FULL_TIME", "outcome": "PASS", "reason": null, "source": "Research admission must be full-time (demo rule)." }
           ]
         },
         "meta": { "requestId": "request-id" }
@@ -136,10 +136,10 @@
             { "checkId": "NFST.ROOT", "type": "all", "parentId": null, "outcome": "FAIL" }
           ],
           "checks": [
-            { "checkId": "NFST.CATEGORY_ST", "parentId": "NFST.ROOT", "field": "profile.category", "operator": "equals", "expected": "ST", "actual": "ST", "outcome": "PASS", "source": "Applicant must belong to a Scheduled Tribe (demo rule)." },
-            { "checkId": "NFST.QUALIFICATION_PG", "parentId": "NFST.ROOT", "field": "academics.qualificationLevel", "operator": "equals", "expected": "PG", "actual": "PG", "outcome": "PASS", "source": "Applicant must hold a postgraduate qualification (demo rule)." },
-            { "checkId": "NFST.RESEARCH_PROGRAM", "parentId": "NFST.ROOT", "field": "admission.programLevel", "operator": "in", "expected": ["MPHIL", "PHD"], "actual": "PHD", "outcome": "PASS", "source": "Applicant must be admitted to an M.Phil. or Ph.D. research programme (demo rule)." },
-            { "checkId": "NFST.FULL_TIME", "parentId": "NFST.ROOT", "field": "admission.mode", "operator": "equals", "expected": "FULL_TIME", "actual": "PART_TIME", "outcome": "FAIL", "source": "Research admission must be full-time (demo rule)." }
+            { "checkId": "NFST.CATEGORY_ST", "parentId": "NFST.ROOT", "field": "profile.category", "operator": "equals", "expected": "ST", "actual": "ST", "outcome": "PASS", "reason": null, "source": "Applicant must belong to a Scheduled Tribe (demo rule)." },
+            { "checkId": "NFST.QUALIFICATION_PG", "parentId": "NFST.ROOT", "field": "academics.qualificationLevel", "operator": "equals", "expected": "PG", "actual": "PG", "outcome": "PASS", "reason": null, "source": "Applicant must hold a postgraduate qualification (demo rule)." },
+            { "checkId": "NFST.RESEARCH_PROGRAM", "parentId": "NFST.ROOT", "field": "admission.programLevel", "operator": "in", "expected": ["MPHIL", "PHD"], "actual": "PHD", "outcome": "PASS", "reason": null, "source": "Applicant must be admitted to an M.Phil. or Ph.D. research programme (demo rule)." },
+            { "checkId": "NFST.FULL_TIME", "parentId": "NFST.ROOT", "field": "admission.mode", "operator": "equals", "expected": "FULL_TIME", "actual": "PART_TIME", "outcome": "FAIL", "reason": null, "source": "Research admission must be full-time (demo rule)." }
           ]
         },
         "meta": { "requestId": "request-id" }
@@ -176,14 +176,14 @@
             { "checkId": "NOS.AGE_PHD", "type": "all", "parentId": "NOS.AGE_LIMIT", "outcome": "FAIL" }
           ],
           "checks": [
-            { "checkId": "NOS.CATEGORY", "parentId": "NOS.ROOT", "field": "profile.category", "operator": "in", "expected": ["ST", "PVTG"], "actual": "ST", "outcome": "PASS", "source": "Applicant must belong to a Scheduled Tribe or PVTG (demo rule)." },
-            { "checkId": "NOS.INCOME_MAX", "parentId": "NOS.ROOT", "field": "profile.familyIncome", "operator": "lte", "expected": 600000, "actual": null, "outcome": "UNKNOWN", "source": "Total family income must not exceed INR 6,00,000 per year (demo rule)." },
-            { "checkId": "NOS.QUALIFYING_PERCENT_MIN", "parentId": "NOS.ROOT", "field": "academics.qualifyingPercent", "operator": "gte", "expected": 55, "actual": 68, "outcome": "PASS", "source": "Qualifying examination percentage must be at least 55% (demo rule)." },
-            { "checkId": "NOS.AGE_MASTERS.LEVEL", "parentId": "NOS.AGE_MASTERS", "field": "admission.programLevel", "operator": "equals", "expected": "MASTERS", "actual": "MASTERS", "outcome": "PASS", "source": "Age limit for Master's applicants applies to Master's programmes (demo rule)." },
-            { "checkId": "NOS.AGE_MASTERS.MAX", "parentId": "NOS.AGE_MASTERS", "field": "derived.ageYears", "operator": "lte", "expected": 32, "actual": 28, "outcome": "PASS", "source": "Master's applicants must be at most 32 years old on the cycle's age-as-of date (demo rule)." },
-            { "checkId": "NOS.AGE_PHD.LEVEL", "parentId": "NOS.AGE_PHD", "field": "admission.programLevel", "operator": "equals", "expected": "PHD", "actual": "MASTERS", "outcome": "FAIL", "source": "Age limit for Ph.D. applicants applies to Ph.D. programmes (demo rule)." },
-            { "checkId": "NOS.AGE_PHD.MAX", "parentId": "NOS.AGE_PHD", "field": "derived.ageYears", "operator": "lte", "expected": 35, "actual": 28, "outcome": "PASS", "source": "Ph.D. applicants must be at most 35 years old on the cycle's age-as-of date (demo rule)." },
-            { "checkId": "NOS.QS_RANK_MAX", "parentId": "NOS.ROOT", "field": "admission.institutionQsRank", "operator": "lte", "expected": 1000, "actual": 240, "outcome": "PASS", "source": "Admitting institution must have a configured QS rank of 1,000 or better. Demo ranks are synthetic, not live QS data." }
+            { "checkId": "NOS.CATEGORY", "parentId": "NOS.ROOT", "field": "profile.category", "operator": "in", "expected": ["ST", "PVTG"], "actual": "ST", "outcome": "PASS", "reason": null, "source": "Applicant must belong to a Scheduled Tribe or PVTG (demo rule)." },
+            { "checkId": "NOS.INCOME_MAX", "parentId": "NOS.ROOT", "field": "profile.familyIncome", "operator": "lte", "expected": 600000, "actual": null, "outcome": "UNKNOWN", "reason": "MISSING_INPUT", "source": "Total family income must not exceed INR 6,00,000 per year (demo rule)." },
+            { "checkId": "NOS.QUALIFYING_PERCENT_MIN", "parentId": "NOS.ROOT", "field": "academics.qualifyingPercent", "operator": "gte", "expected": 55, "actual": 68, "outcome": "PASS", "reason": null, "source": "Qualifying examination percentage must be at least 55% (demo rule)." },
+            { "checkId": "NOS.AGE_MASTERS.LEVEL", "parentId": "NOS.AGE_MASTERS", "field": "admission.programLevel", "operator": "equals", "expected": "MASTERS", "actual": "MASTERS", "outcome": "PASS", "reason": null, "source": "Age limit for Master's applicants applies to Master's programmes (demo rule)." },
+            { "checkId": "NOS.AGE_MASTERS.MAX", "parentId": "NOS.AGE_MASTERS", "field": "derived.ageYears", "operator": "lte", "expected": 32, "actual": 28, "outcome": "PASS", "reason": null, "source": "Master's applicants must be at most 32 years old on the cycle's age-as-of date (demo rule)." },
+            { "checkId": "NOS.AGE_PHD.LEVEL", "parentId": "NOS.AGE_PHD", "field": "admission.programLevel", "operator": "equals", "expected": "PHD", "actual": "MASTERS", "outcome": "FAIL", "reason": null, "source": "Age limit for Ph.D. applicants applies to Ph.D. programmes (demo rule)." },
+            { "checkId": "NOS.AGE_PHD.MAX", "parentId": "NOS.AGE_PHD", "field": "derived.ageYears", "operator": "lte", "expected": 35, "actual": 28, "outcome": "PASS", "reason": null, "source": "Ph.D. applicants must be at most 35 years old on the cycle's age-as-of date (demo rule)." },
+            { "checkId": "NOS.QS_RANK_MAX", "parentId": "NOS.ROOT", "field": "admission.institutionQsRank", "operator": "lte", "expected": 1000, "actual": 240, "outcome": "PASS", "reason": null, "source": "Admitting institution must have a configured QS rank of 1,000 or better. Demo ranks are synthetic, not live QS data." }
           ]
         },
         "meta": { "requestId": "request-id" }
