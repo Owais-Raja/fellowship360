@@ -1,6 +1,18 @@
-# AI and evidence panels (M6, Member 5) — D1 contract
+# AI and evidence panels (M6, Member 5)
 
-Status: **contract and fixtures only.** The `EvidencePanel` and `AiAnalysisPanel` components are D2 work and are not built yet. This page defines what they will accept so Members 2 and 4 can wire their screens now.
+Status: **D2 panels built against synthetic fixtures** (not yet against live API responses). Import them from the feature entry points:
+
+```js
+import { AiAnalysisPanel, deriveAiPanelState } from '../features/ai';
+import { EvidencePanel } from '../features/ocr';
+```
+
+**Optional props added in D2 (beyond the agreed props; all optional, so the agreed calls still work):**
+- `AiAnalysisPanel` `error`: the last `ApiError`, used for the failure message and retry. Already listed in the D1 contract below.
+- `AiAnalysisPanel` `audience` (`'OFFICER'` | `'APPLICANT'`): wording only, used before any report exists. Once a report exists, `report.audience` wins.
+- `EvidencePanel` `retrying`: disables the retry button while the parent's request runs.
+
+**Preview (dev only):** run `npm run dev`, then open http://localhost:5173/src/features/ai/preview/index.html. It shows every fixture state with a callback log. It is not an app route and is not in the production build.
 
 Both panels are **presentation only**. The parent screen fetches data, runs mutations and is responsible for authorization. Hiding a field in a panel is not a privacy control: applicant screens must pass the server-filtered applicant report.
 
