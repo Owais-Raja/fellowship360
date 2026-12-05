@@ -7,8 +7,9 @@
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
     "lint": "eslint .",
-    "test": "vitest run && npm run test:schemes",
+    "test": "vitest run && npm run test:schemes && npm run test:review",
     "test:schemes": "node --test src/modules/schemes/tests/*.test.js",
+    "test:review": "node --test src/modules/review/*.test.mjs src/modules/review/integration/routes.http.test.mjs",
     "build": "node --check src/server.js && node --check scripts/seed.js",
     "seed": "node scripts/seed.js"
   },
