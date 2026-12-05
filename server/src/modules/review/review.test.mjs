@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  ReviewError, applicantDeficiencies, officerReviewSnapshot, prepareDeficiencies,
+  ReviewError, applicantDeficiencies, officerReviewSnapshot, prepareConfirmedInputs, prepareDeficiencies,
   prepareResolution, prepareStartReview, prepareVerification
 } from './review.mjs';
 
@@ -55,4 +55,16 @@ test('officer snapshot is read-only data and applicant projection omits internal
   assert.equal(review.internalNotes, 'Synthetic internal note');
   const [publicItem] = applicantDeficiencies([{ id: 'def-1', target: item.target, status: 'OPEN', reason, expectedAction: item.expectedAction, internalNotes: 'Private' }]);
   assert.equal(publicItem.internalNotes, undefined);
+});
+
+test('confirmed inputs need current verified evidence and reasons for OCR corrections', () => {
+  const source = { ...document, extraction: { candidates: { 'academics.pgPercent': 78 } } };
+  const input = { field: 'academics.pgPercent', value: 72, sourceDocumentId: document.id, sourceDocumentVersion: 2 };
+  const args = { application, documents: [source], confirmedInputs: [input], expectedRevision: 4, actor, now };
+  throwsCode(() => prepareConfirmedInputs(args), 'INVALID_INPUT');
+  const [confirmed] = prepareConfirmedInputs({ ...args, confirmedInputs: [{ ...input, ocrOverrideReason: 'Read the clearer scan.' }] });
+  assert.equal(confirmed.confirmed.actorId, actor.id);
+  throwsCode(() => prepareConfirmedInputs({ ...args, documents: [{ ...source, verificationStatus: 'PENDING_REVIEW' }] }), 'REVIEW_REQUIRED');
+  throwsCode(() => prepareConfirmedInputs({ ...args, confirmedInputs: [{ ...input, sourceDocumentVersion: 1 }] }), 'STALE_DOCUMENT');
+  throwsCode(() => prepareConfirmedInputs({ ...args, confirmedInputs: [input, input] }), 'INVALID_INPUT');
 });

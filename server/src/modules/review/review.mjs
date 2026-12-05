@@ -147,6 +147,38 @@ export function prepareVerification({ application, document, documentVersion, st
   };
 }
 
+export function prepareConfirmedInputs({ application, documents, confirmedInputs, expectedRevision, actor, now }) {
+  requireOfficer(actor);
+  requireRevision(application, expectedRevision);
+  requireUnderReview(application);
+  if (!Array.isArray(confirmedInputs) || !confirmedInputs.length) {
+    throw new ReviewError('INVALID_INPUT', 'At least one confirmed input is required');
+  }
+  const fields = new Set();
+  const meta = actionMeta(actor, now);
+  return confirmedInputs.map((input) => {
+    const field = requireText(input.field, 'field');
+    if (fields.has(field)) throw new ReviewError('INVALID_INPUT', 'Confirmed input fields must be unique');
+    fields.add(field);
+    if (input.value === null || input.value === undefined || input.value === '') {
+      throw new ReviewError('INVALID_INPUT', 'Confirmed input value is required');
+    }
+    const sourceDocumentId = requireText(input.sourceDocumentId, 'sourceDocumentId');
+    const sourceDocumentVersion = requireVersion(input.sourceDocumentVersion, 'sourceDocumentVersion');
+    const document = currentDocument(documents, sourceDocumentId, sourceDocumentVersion);
+    if (document.verificationStatus !== 'VERIFIED_BY_OFFICER') {
+      throw new ReviewError('REVIEW_REQUIRED', 'Confirm inputs only from verified current documents');
+    }
+    const ocrCandidate = document.extraction?.candidates?.[field];
+    const differsFromOcr = ocrCandidate !== undefined && ocrCandidate !== null && ocrCandidate !== input.value;
+    const ocrOverrideReason = input.ocrOverrideReason == null ? null : requireText(input.ocrOverrideReason, 'ocrOverrideReason');
+    if (differsFromOcr && !ocrOverrideReason) {
+      throw new ReviewError('INVALID_INPUT', 'Reason is required when correcting an OCR candidate');
+    }
+    return { field, value: input.value, sourceDocumentId, sourceDocumentVersion, ocrOverrideReason, confirmed: meta };
+  });
+}
+
 export function officerReviewSnapshot({ application, documents, deficiencies, review }) {
   return {
     applicationId: application.id,
