@@ -1,10 +1,12 @@
 # Member 4 review handoff (R1–R5 module)
 
-This branch starts from `dev`, which currently contains only the initial README. The proposed scaffold and OpenAPI file are on another feature branch and are not yet approved or merged. This module supplies review operations, all nine officer route handlers, a service, and synthetic ports without creating a second production application status store.
+This branch is synced with `dev`, including the shared starter scaffold, `docs/openapi.yaml`, auth/audit and M2 schemes. This module supplies review operations, all nine officer route handlers, a service, and synthetic ports without creating a second production application status store.
 
 `review.mjs` prepares version-checked review actions for an authorized officer/admin. The integration layer must persist each action and its audit event together, and call Member 2's application transition service for `start-review` and correction requests. Reads must use `officerReviewSnapshot` without writes. Route handlers must authenticate and authorize before loading cases or files; these pure functions provide a second guard, not complete HTTP access control.
 
 The `validateAnalysis` callback must verify AI provenance against the current officer analysis, case, audience and source fingerprint. Without that callback, AI-assisted deficiency submission fails closed. A manual deficiency does not need AI provenance. Applicant correction responses should use `applicantDeficiencies`, which leaves out internal review details.
+
+Deficiency targets may contain a field, a document, or both, matching the approved AI target and OpenAPI shapes. Any document target must include the exact current `documentVersion`. The HTTP adapter maps internal review validation failures to the shared `VALIDATION_ERROR` code and state/version conflicts to `CONFLICT`.
 
 `decisions.mjs` provides the scrutiny approval gate and merit preview. The eligibility callback must invoke Member 1's deterministic evaluator on current confirmed values. The merit preview reads the published scheme's `sortKeys`, checks current verified source versions, ranks exact ties by competition rank, and gives explicit exclusion reasons. Production persistence and mounting in the shared route registry remain integration work.
 
@@ -28,4 +30,4 @@ Mount `createOfficerRouter({ Router, authenticate, service })` under `/api/v1/of
 
 The officer page supports queue filters, explicit start review, AI analysis, editable draft correction, manual correction, exact-version verification, responded deficiency resolution, confirmed inputs, scrutiny decisions, and illustrative merit preview. AI failure leaves the manual forms available. The AI draft action only populates the correction form; the separate Send correction button invokes the normal deficiency endpoint.
 
-The synthetic examples in `fixtures/api-examples.json` follow the proposed OpenAPI request shapes. The shared contract still needs approval of exact response fields, IDs, the transition interface, the document handle, audit persistence, and AI snapshot lookup. A passing fixture suite proves the module contract, not MongoDB persistence, real AI, or the full application journey.
+The synthetic examples in `fixtures/api-examples.json` follow the current OpenAPI request shapes. One contract detail remains to agree: this module requires `expectedAction` for an applicant-useful correction, while OpenAPI currently only requires `target` and `reason`. The shared contract still needs approval of exact response fields, IDs, the transition interface, the document handle, audit persistence, and AI snapshot lookup. A passing fixture suite proves the module contract, not MongoDB persistence, real AI, or the full application journey.

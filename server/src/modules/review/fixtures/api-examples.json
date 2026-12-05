@@ -30,7 +30,7 @@
     "expectedRevision": 4,
     "items": [
       {
-        "target": { "documentId": "doc-synthetic-1", "documentVersion": 1 },
+        "target": { "field": "academics.pgPercent", "documentId": "doc-synthetic-1", "documentVersion": 1 },
         "reason": "The declared percentage differs from the synthetic marksheet.",
         "expectedAction": "Upload a clear replacement marksheet."
       }
@@ -68,7 +68,7 @@
   },
   "errors": {
     "forbidden": { "error": { "code": "FORBIDDEN", "message": "Officer or admin access required" } },
-    "staleDocument": { "error": { "code": "STALE_DOCUMENT", "message": "Document version changed; refresh the review" } },
-    "staleAnalysis": { "error": { "code": "STALE_ANALYSIS", "message": "AI analysis is unavailable or stale; refresh and re-analyse" } }
+    "staleDocument": { "error": { "code": "CONFLICT", "message": "Document version changed; refresh the review" } },
+    "staleAnalysis": { "error": { "code": "CONFLICT", "message": "AI analysis is unavailable or stale; refresh and re-analyse" } }
   }
 }

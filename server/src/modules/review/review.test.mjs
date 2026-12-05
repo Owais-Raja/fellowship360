@@ -30,6 +30,10 @@ test('deficiency is version-bound and AI provenance fails closed', () => {
   const assisted = { ...item, aiProvenance: { analysisId: 'analysis-1', sourceFingerprint: 'hash-1' } };
   throwsCode(() => prepareDeficiencies({ ...args, items: [assisted] }), 'STALE_ANALYSIS');
   assert.equal(prepareDeficiencies({ ...args, items: [assisted], validateAnalysis: ({ audience }) => audience === 'OFFICER' })[0].aiProvenance.analysisId, 'analysis-1');
+  const combined = { ...item, target: { field: 'academics.pgPercent', documentId: document.id, documentVersion: 2 } };
+  assert.deepEqual(prepareDeficiencies({ ...args, items: [combined] })[0].target, combined.target);
+  throwsCode(() => prepareDeficiencies({ ...args, items: [{ ...combined, target: { ...combined.target, documentVersion: 1 } }] }), 'STALE_DOCUMENT');
+  throwsCode(() => prepareDeficiencies({ ...args, items: [{ ...combined, target: { field: 'academics.pgPercent', documentVersion: 2 } }] }), 'INVALID_INPUT');
 });
 
 test('verification rejects an obsolete document and records officer evidence', () => {

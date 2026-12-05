@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createOfficerRouter } from './routes.mjs';
+import { ReviewError } from './review.mjs';
 
 function setup(service) {
   const routes = new Map();
@@ -51,4 +52,17 @@ test('all nine officer routes are registered and applicant calls stop before ser
     const response = await request(method, path, { user: officer, params: { id: 'id-1', cycleId: 'cycle-1' } });
     assert.ok([200, 201].includes(response.code), `${method} ${path}`);
   }
+});
+
+test('public errors use the shared validation and conflict codes', async () => {
+  const request = setup({
+    start: async () => { throw new ReviewError('INVALID_INPUT', 'Invalid revision'); },
+    verify: async () => { throw new ReviewError('STALE_DOCUMENT', 'Stale document'); }
+  });
+  const validation = await request('POST', '/applications/:id/start-review', { user: officer, params: { id: 'app-1' } });
+  assert.equal(validation.code, 400);
+  assert.equal(validation.value.error.code, 'VALIDATION_ERROR');
+  const conflict = await request('POST', '/documents/:id/verification', { user: officer, params: { id: 'doc-1' } });
+  assert.equal(conflict.code, 409);
+  assert.equal(conflict.value.error.code, 'CONFLICT');
 });

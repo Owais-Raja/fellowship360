@@ -88,12 +88,19 @@ export function prepareDeficiencies({ application, documents, items, expectedRev
   const meta = actionMeta(actor, now);
   return items.map((item) => {
     const target = item?.target;
-    if (!target || Boolean(target.field) === Boolean(target.documentId)) {
-      throw new ReviewError('INVALID_INPUT', 'Exactly one field or document target is required');
+    if (!target || (!target.field && !target.documentId)) {
+      throw new ReviewError('INVALID_INPUT', 'A field or document target is required');
     }
-    const normalizedTarget = target.field
-      ? { field: requireField(target.field) }
-      : { documentId: requireText(target.documentId, 'target.documentId'), documentVersion: requireVersion(target.documentVersion, 'target.documentVersion') };
+    const normalizedTarget = {
+      ...(target.field ? { field: requireField(target.field) } : {}),
+      ...(target.documentId ? {
+        documentId: requireText(target.documentId, 'target.documentId'),
+        documentVersion: requireVersion(target.documentVersion, 'target.documentVersion')
+      } : {})
+    };
+    if (!target.documentId && target.documentVersion !== undefined) {
+      throw new ReviewError('INVALID_INPUT', 'documentVersion requires documentId');
+    }
     if (normalizedTarget.documentId) {
       currentDocument(documents, normalizedTarget.documentId, normalizedTarget.documentVersion);
     }

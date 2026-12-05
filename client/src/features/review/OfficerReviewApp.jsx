@@ -61,9 +61,12 @@ export function OfficerReviewApp({ api, EvidencePanel, AiAnalysisPanel }) {
   }
 
   function sendCorrection() {
-    const target = correction.field
-      ? { field: correction.field.trim() }
-      : { documentId: correction.documentId, documentVersion: correction.documentVersion };
+    const target = {
+      ...(correction.field ? { field: correction.field.trim() } : {}),
+      ...(correction.documentId ? {
+        documentId: correction.documentId, documentVersion: correction.documentVersion
+      } : {})
+    };
     const item = { target, reason: correction.reason, expectedAction: correction.expectedAction };
     if (correction.aiProvenance) item.aiProvenance = correction.aiProvenance;
     return act(async () => {
@@ -131,11 +134,11 @@ export function OfficerReviewApp({ api, EvidencePanel, AiAnalysisPanel }) {
       {review.status === 'UNDER_REVIEW' && <section aria-label="Request correction">
         <h3>Request correction</h3>
         {correction.aiProvenance && <p>AI draft loaded. Inspect and edit before sending.</p>}
-        <label>Field target<input style={inputStyle} list="review-field-targets" value={correction.field} onChange={(event) => setCorrection({ ...correction, field: event.target.value, documentId: '' })} placeholder="e.g. academics.pgPercent" /></label>
+        <label>Field target<input style={inputStyle} list="review-field-targets" value={correction.field} onChange={(event) => setCorrection({ ...correction, field: event.target.value })} placeholder="e.g. academics.pgPercent" /></label>
         <datalist id="review-field-targets">{(review.allowedFieldTargets || []).map((field) => <option key={field} value={field} />)}</datalist>
         <label>Document target<select style={inputStyle} value={correction.documentId} onChange={(event) => {
           const document = review.documents.find((item) => item.id === event.target.value && item.isCurrent);
-          setCorrection({ ...correction, field: '', documentId: event.target.value, documentVersion: document?.version });
+          setCorrection({ ...correction, documentId: event.target.value, documentVersion: document?.version });
         }}><option value="">Select current document</option>{review.documents.filter((item) => item.isCurrent).map((item) => <option key={item.id} value={item.id}>{item.type} v{item.version}</option>)}</select></label>
         <label>Reason<textarea style={inputStyle} value={correction.reason} onChange={(event) => setCorrection({ ...correction, reason: event.target.value })} /></label>
         <label>Expected action<textarea style={inputStyle} value={correction.expectedAction} onChange={(event) => setCorrection({ ...correction, expectedAction: event.target.value })} /></label>

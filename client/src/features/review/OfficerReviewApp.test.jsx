@@ -15,7 +15,7 @@ describe('officer AI draft', () => {
       review: vi.fn().mockResolvedValue(review),
       analyse: vi.fn().mockResolvedValue({ analysisId: 'analysis-1', sourceFingerprint: 'fp-1',
         summary: 'Review the marksheet.', limitations: ['Synthetic evidence only'],
-        correctionDrafts: [{ target: { documentId: 'doc-1' }, message: 'Please provide a clearer marksheet.', evidenceIds: ['e-1'] }] }),
+        correctionDrafts: [{ target: { field: 'academics.pgPercent', documentId: 'doc-1' }, message: 'Please provide a clearer marksheet.', evidenceIds: ['e-1'] }] }),
       deficiency: vi.fn().mockResolvedValue({})
     };
     render(<OfficerReviewApp api={api} />);
@@ -27,7 +27,7 @@ describe('officer AI draft', () => {
     fireEvent.change(screen.getByLabelText('Expected action'), { target: { value: 'Upload a clear replacement.' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send correction' }));
     await waitFor(() => expect(api.deficiency).toHaveBeenCalledWith('app-1', 4, [{
-      target: { documentId: 'doc-1', documentVersion: 2 },
+      target: { field: 'academics.pgPercent', documentId: 'doc-1', documentVersion: 2 },
       reason: 'Please provide a clearer marksheet.', expectedAction: 'Upload a clear replacement.',
       aiProvenance: { analysisId: 'analysis-1', sourceFingerprint: 'fp-1' }
     }]));

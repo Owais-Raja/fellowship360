@@ -1,4 +1,5 @@
 import { ReviewError } from './review.mjs';
+import { ERROR_CODES } from '../../shared/enums.js';
 
 const officer = (req, res, next) => {
   if (!req.user || !['OFFICER', 'ADMIN'].includes(req.user.role)) {
@@ -16,8 +17,10 @@ const handle = (fn, statusCode = 200) => async (req, res, next) => {
     return res.status(statusCode).json({ data, meta: { requestId: res.locals.requestId || null } });
   } catch (error) {
     if (error instanceof ReviewError) {
+      const code = error.status === 400 ? ERROR_CODES.VALIDATION_ERROR
+        : error.status === 409 ? ERROR_CODES.CONFLICT : error.code;
       return res.status(error.status).json({
-        error: { code: error.code, message: error.message },
+        error: { code, message: error.message },
         meta: { requestId: res.locals.requestId || null }
       });
     }
