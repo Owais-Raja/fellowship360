@@ -4,7 +4,7 @@ import { approvalGate, meritPreview, prepareDecision } from './decisions.mjs';
 import { ReviewError } from './review.mjs';
 
 const now = '2026-01-01T00:00:00.000Z';
-const actor = { id: 'officer-synthetic-1', role: 'officer' };
+const actor = { id: 'officer-synthetic-1', role: 'OFFICER' };
 const required = [{ type: 'MARKSHEET', required: true }];
 const verified = { id: 'doc-1', type: 'MARKSHEET', version: 2, isCurrent: true, verificationStatus: 'VERIFIED_BY_OFFICER' };
 const input = { field: 'academics.pgPercent', value: 78, sourceDocumentId: 'doc-1', sourceDocumentVersion: 2 };

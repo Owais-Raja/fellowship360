@@ -5,7 +5,7 @@ import {
   prepareResolution, prepareStartReview, prepareVerification
 } from './review.mjs';
 
-const actor = { id: 'officer-synthetic-1', role: 'officer' };
+const actor = { id: 'officer-synthetic-1', role: 'OFFICER' };
 const now = '2026-01-01T00:00:00.000Z';
 const application = { id: 'app-synthetic-1', revision: 4, status: 'UNDER_REVIEW', schemeCode: 'NFST', schemeVersion: 1 };
 const document = { id: 'doc-synthetic-1', version: 2, isCurrent: true, verificationStatus: 'VERIFIED_BY_OFFICER' };
@@ -49,8 +49,9 @@ test('resolution requires a responded deficiency and verified replacement', () =
 
 test('officer snapshot is read-only data and applicant projection omits internal notes', () => {
   const review = { internalNotes: 'Synthetic internal note' };
-  const snapshot = officerReviewSnapshot({ application, documents: [document], deficiencies: [], review });
+  const snapshot = officerReviewSnapshot({ application, documents: [{ ...document, storageKey: 'private/path' }], deficiencies: [], review });
   assert.equal(snapshot.revision, 4);
+  assert.equal(snapshot.documents[0].storageKey, undefined);
   snapshot.review.internalNotes = 'changed';
   assert.equal(review.internalNotes, 'Synthetic internal note');
   const [publicItem] = applicantDeficiencies([{ id: 'def-1', target: item.target, status: 'OPEN', reason, expectedAction: item.expectedAction, internalNotes: 'Private' }]);

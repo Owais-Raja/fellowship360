@@ -1,0 +1,18 @@
+const id = (value) => encodeURIComponent(value);
+
+// Pass the shared apiRequest function. It owns auth headers and error parsing.
+export function createOfficerReviewApi(request) {
+  const data = async (path, options) => (await request(path, options)).data;
+  return {
+    queue: (filters = {}) => data(`/officer/applications?${new URLSearchParams(Object.entries(filters).filter(([, value]) => value)).toString()}`),
+    review: (applicationId) => data(`/officer/applications/${id(applicationId)}/review`),
+    start: (applicationId, expectedRevision) => data(`/officer/applications/${id(applicationId)}/start-review`, { method: 'POST', body: { expectedRevision } }),
+    analyse: (applicationId, expectedRevision) => data(`/officer/applications/${id(applicationId)}/ai-analysis`, { method: 'POST', body: { expectedRevision } }),
+    deficiency: (applicationId, expectedRevision, items) => data(`/officer/applications/${id(applicationId)}/deficiencies`, { method: 'POST', body: { expectedRevision, items } }),
+    resolve: (deficiencyId, expectedRevision, resolutionNote) => data(`/officer/deficiencies/${id(deficiencyId)}/resolve`, { method: 'POST', body: { expectedRevision, resolutionNote } }),
+    verify: (documentId, body) => data(`/officer/documents/${id(documentId)}/verification`, { method: 'POST', body }),
+    confirm: (applicationId, expectedRevision, confirmedInputs) => data(`/officer/applications/${id(applicationId)}/confirmed-inputs`, { method: 'PUT', body: { expectedRevision, confirmedInputs } }),
+    decide: (applicationId, expectedRevision, decision, reason) => data(`/officer/applications/${id(applicationId)}/decision`, { method: 'POST', body: { expectedRevision, decision, reason } }),
+    merit: (cycleId) => data(`/officer/cycles/${id(cycleId)}/merit-preview`, { method: 'POST' })
+  };
+}

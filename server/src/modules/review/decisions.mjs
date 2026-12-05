@@ -37,7 +37,7 @@ export function approvalGate({ application, documentRequirements, documents, def
 }
 
 export function prepareDecision({ application, expectedRevision, decision, reason, actor, now, documentRequirements, documents, deficiencies, confirmedInputs, evaluateConfirmedEligibility }) {
-  if (!actor || !['officer', 'admin'].includes(actor.role) || !actor.id) {
+  if (!actor || !['OFFICER', 'ADMIN'].includes(actor.role) || !actor.id) {
     throw new ReviewError('FORBIDDEN', 'Officer or admin access required');
   }
   if (application.revision !== expectedRevision) throw new ReviewError('STALE_REVISION', 'Application revision changed; refresh the review');

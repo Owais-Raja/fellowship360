@@ -10,8 +10,13 @@
       "applicationId": "app-synthetic-1",
       "revision": 4,
       "status": "UNDER_REVIEW",
+      "cycleId": "cycle-nfst-synthetic",
       "schemeCode": "NFST",
       "schemeVersion": 1,
+      "allowedFieldTargets": ["academics.pgPercent"],
+      "allowedConfirmedInputFields": ["academics.pgPercent"],
+      "declared": { "academics": { "pgPercent": 78 } },
+      "evaluation": null,
       "documents": [
         { "id": "doc-synthetic-1", "type": "PG_MARKSHEET", "version": 1, "isCurrent": true, "verificationStatus": "PENDING_REVIEW" }
       ],

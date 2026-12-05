@@ -5,7 +5,7 @@ export class ReviewError extends Error {
     super(message);
     this.name = 'ReviewError';
     this.code = code;
-    this.status = code === 'INVALID_INPUT' ? 400 : code === 'FORBIDDEN' ? 403 : 409;
+    this.status = code === 'INVALID_INPUT' ? 400 : code === 'FORBIDDEN' ? 403 : code === 'NOT_FOUND' ? 404 : 409;
   }
 }
 
@@ -14,6 +14,16 @@ const requireText = (value, name) => {
     throw new ReviewError('INVALID_INPUT', `${name} is required`);
   }
   return value.trim();
+};
+
+const requireField = (value) => {
+  const field = requireText(value, 'field');
+  const parts = field.split('.');
+  if (parts.length < 2 || parts.some((part) => !/^[A-Za-z][A-Za-z0-9]*$/.test(part)
+    || ['constructor', 'prototype', '__proto__'].includes(part))) {
+    throw new ReviewError('INVALID_INPUT', 'Invalid field target');
+  }
+  return field;
 };
 
 const requireVersion = (value, name) => {
@@ -33,7 +43,7 @@ const requireRevision = (application, expectedRevision) => {
 };
 
 const requireOfficer = (actor) => {
-  if (!actor || !['officer', 'admin'].includes(actor.role) || !actor.id) {
+  if (!actor || !['OFFICER', 'ADMIN'].includes(actor.role) || !actor.id) {
     throw new ReviewError('FORBIDDEN', 'Officer or admin access required');
   }
 };
@@ -82,7 +92,7 @@ export function prepareDeficiencies({ application, documents, items, expectedRev
       throw new ReviewError('INVALID_INPUT', 'Exactly one field or document target is required');
     }
     const normalizedTarget = target.field
-      ? { field: requireText(target.field, 'target.field') }
+      ? { field: requireField(target.field) }
       : { documentId: requireText(target.documentId, 'target.documentId'), documentVersion: requireVersion(target.documentVersion, 'target.documentVersion') };
     if (normalizedTarget.documentId) {
       currentDocument(documents, normalizedTarget.documentId, normalizedTarget.documentVersion);
@@ -119,7 +129,8 @@ export function prepareResolution({ application, deficiency, documents, expected
     throw new ReviewError('INVALID_STATE', 'Only a responded deficiency in this application can be resolved');
   }
   if (deficiency.target.documentId) {
-    const replacement = documents.find((item) => item.id === deficiency.target.documentId && item.isCurrent);
+    const replacement = documents.find((item) => item.isCurrent
+      && (item.id === deficiency.target.documentId || item.replacesDocumentId === deficiency.target.documentId));
     if (!replacement || replacement.version <= deficiency.target.documentVersion || replacement.verificationStatus !== 'VERIFIED_BY_OFFICER') {
       throw new ReviewError('REVIEW_REQUIRED', 'Verify the current replacement before resolving');
     }
@@ -157,7 +168,7 @@ export function prepareConfirmedInputs({ application, documents, confirmedInputs
   const fields = new Set();
   const meta = actionMeta(actor, now);
   return confirmedInputs.map((input) => {
-    const field = requireText(input.field, 'field');
+    const field = requireField(input.field);
     if (fields.has(field)) throw new ReviewError('INVALID_INPUT', 'Confirmed input fields must be unique');
     fields.add(field);
     if (input.value === null || input.value === undefined || input.value === '') {
@@ -179,14 +190,23 @@ export function prepareConfirmedInputs({ application, documents, confirmedInputs
   });
 }
 
-export function officerReviewSnapshot({ application, documents, deficiencies, review }) {
+export function officerReviewSnapshot({ application, documents, deficiencies, review, allowedFieldTargets = [], allowedConfirmedInputFields = [] }) {
   return {
     applicationId: application.id,
     revision: application.revision,
     status: application.status,
+    cycleId: application.cycleId,
     schemeCode: application.schemeCode,
     schemeVersion: application.schemeVersion,
-    documents: structuredClone(documents),
+    declared: structuredClone(application.declared || null),
+    evaluation: structuredClone(application.evaluation || null),
+    allowedFieldTargets: [...allowedFieldTargets],
+    allowedConfirmedInputFields: [...allowedConfirmedInputFields],
+    documents: documents.map(({ id, type, version, isCurrent, verificationStatus, extraction, verification }) => ({
+      id, type, version, isCurrent, verificationStatus,
+      ...(extraction ? { extraction: structuredClone(extraction) } : {}),
+      ...(verification ? { verification: structuredClone(verification) } : {})
+    })),
     deficiencies: structuredClone(deficiencies),
     review: structuredClone(review)
   };
