@@ -29,7 +29,7 @@ function makeApp({ service } = {}) {
   app.use('/api/v1', createOcrRouter({ Router: express.Router, authenticate, service: ocr }));
   app.use(notFoundHandler);
   app.use(errorHandler);
-  return { app, ocr };
+  return { app, ocr, state };
 }
 
 describe('OCR routes', () => {
@@ -40,11 +40,14 @@ describe('OCR routes', () => {
   });
 
   it('POST /documents/:id/extract returns 202 in the success envelope; GET then returns the extraction', async () => {
-    const { app, ocr } = makeApp();
+    const { app, ocr, state } = makeApp();
     const post = await request(app).post('/api/v1/documents/doc-m/extract').set('x-test-user', 'applicant').send({ documentVersion: 1 });
     expect(post.status).toBe(202);
     expect(post.body).toMatchObject({ data: { extractionId: 'ext-1', status: 'PROCESSING', pollAfterMs: expect.any(Number) }, meta: { requestId: expect.any(String) } });
     await ocr.idle();
+    expect((await request(app).get('/api/v1/documents/doc-m/extraction').set('x-test-user', 'officer')).status).toBe(404);
+    expect((await request(app).get('/api/v1/documents/doc-m/extraction').set('x-test-user', 'applicant')).status).toBe(200);
+    state.application.status = 'SUBMITTED';
     const get = await request(app).get('/api/v1/documents/doc-m/extraction').set('x-test-user', 'officer');
     expect(get.status).toBe(200);
     expect(get.body.data).toMatchObject({ status: 'COMPLETED', flags: [expect.objectContaining({ code: 'VALUE_MISMATCH' })] });
