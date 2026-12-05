@@ -1,7 +1,8 @@
 ﻿import { AI_AUDIENCE } from '../../../shared/enums.js';
 import { AppError } from '../../../shared/errors.js';
-import { aiReportContentSchema, normalizedProviderResponseSchema, DEFAULT_AI_LIMITS, PROMPT_VERSIONS } from './contracts.js';
+import { normalizedProviderResponseSchema, DEFAULT_AI_LIMITS, PROMPT_VERSIONS } from './contracts.js';
 import { analysisTools, createSnapshotTools, invalidOutput } from './tools.js';
+import { validateReport } from './validateReport.js';
 import { buildAnalysisMessages } from '../prompts/index.js';
 
 const timeoutError = () => new AppError({ statusCode: 504, code: 'AI_TIMEOUT', message: 'AI analysis timed out; manual review remains available.' });
@@ -27,24 +28,6 @@ function generate(provider, request) {
     Promise.resolve().then(() => { checkAbort(signal); return provider.generate(request); }).then(resolve, reject)
       .finally(() => signal.removeEventListener('abort', abort));
   });
-}
-
-function parseContent(content, snapshot, audience) {
-  let value = content;
-  if (typeof value === 'string') {
-    try { value = JSON.parse(value); } catch { throw invalidOutput(); }
-  }
-  const result = aiReportContentSchema.safeParse(value);
-  if (!result.success) throw invalidOutput();
-  const report = result.data;
-  if (audience === AI_AUDIENCE.APPLICANT && report.correctionDrafts.length) throw invalidOutput();
-  const evidenceIds = new Set(snapshot.evidence.map(({ id }) => id));
-  for (const item of [...report.findings, ...report.correctionDrafts]) {
-    if (item.evidenceIds.some((id) => !evidenceIds.has(id)) ||
-        (item.target.field && !snapshot.allowedTargets.fields.includes(item.target.field)) ||
-        (item.target.documentId && !snapshot.allowedTargets.documentIds.includes(item.target.documentId))) throw invalidOutput();
-  }
-  return report;
 }
 
 /** Lead-owned orchestration; provider transport and authorization belong to Member 3. */
@@ -92,7 +75,7 @@ export async function analyseSnapshot({ snapshot, audience, provider, signal, li
       for (const key of Object.keys(usage)) usage[key] += response.usage?.[key] ?? 0;
       if (response.type === 'final') {
         if (response.toolCalls?.length) throw invalidOutput();
-        const report = parseContent(response.content, source, audience);
+        const report = validateReport(response.content, source, audience);
         checkDeadline();
         return { ...report, promptVersion: PROMPT_VERSIONS[audience], usage, toolTrace };
       }
