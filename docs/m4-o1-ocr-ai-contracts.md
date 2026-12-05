@@ -61,7 +61,7 @@ See `server/src/modules/ai/providers/fixtures/provider-generate-examples.json`:
 
 ## 5. Open questions for the lead
 
-1. **Percentage field name conflict.** M2's `RULE-SCHEMA.md` and its regression scenarios use `academics.pgPercent` for NFST (Applicant B declares 78) and `academics.qualifyingPercent` for NOS. `PROJECT-CONTEXT.md` §10A and `ai/evaluation/cases/day1-examples.json` use `academics.qualifyingPercent` for the NFST mismatch case. My fixtures follow M2. Please confirm, and update the AI eval cases or M2's schema.
+1. **Percentage field name conflict.** M2's `RULE-SCHEMA.md` and its regression scenarios use `academics.pgPercent` for NFST (Applicant B declares 78) and `academics.qualifyingPercent` for NOS. `PROJECT-CONTEXT.md` §10A and `ai/evaluation/cases/day1-examples.json` use `academics.qualifyingPercent` for the NFST mismatch case. My fixtures follow M2. *Update 2026-12-06:* the lead's newer `ai/evaluation/cases/eval-suite.json` already uses `academics.pgPercent` for NFST. Only `day1-examples.json` and PROJECT-CONTEXT §10A still show `qualifyingPercent` for the NFST example.
 2. **Error passthrough.** The engine converts any provider error other than `AI_RATE_LIMITED`, `AI_TIMEOUT` or `AI_UNAVAILABLE` into `AI_UNAVAILABLE`. Should a transport-level `AI_INVALID_OUTPUT` (Groq `tool_use_failed`) pass through unchanged?
 3. **Retry-After.** I propose `AppError.retryAfterMs` on `AI_RATE_LIMITED`, with the endpoint setting a `Retry-After` header. Please confirm the field name.
 4. **API key.** I need a scoped Groq key through the private channel to run the live provider check myself (O1 bullet 2) before O2.
