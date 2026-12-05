@@ -64,6 +64,13 @@ const officerRun = (service, extra = {}) => service.run({ actor: officer, applic
 const applicantRun = (service, extra = {}) => service.run({ actor: applicant, applicationId: 'app-b', audience: 'APPLICANT', expectedRevision: 4, ...extra });
 
 describe('analysis service: officer Analyse application', () => {
+  it('keeps draft cases private on officer and admin report reads', async () => {
+    const { service } = setup({ status: 'DRAFT' });
+    for (const actor of [officer, admin]) {
+      await expect(service.latest({ actor, applicationId: 'app-b', audience: 'OFFICER' })).rejects.toMatchObject({ statusCode: 404 });
+      await expect(service.run({ actor, applicationId: 'app-b', audience: 'OFFICER', expectedRevision: 4 })).rejects.toMatchObject({ statusCode: 404 });
+    }
+  });
   it('returns a validated report wrapped with backend metadata, checklist, rule outcomes and evidence', async () => {
     const { service } = setup();
     const report = await officerRun(service);
@@ -131,7 +138,7 @@ describe('analysis service: access, state and revision', () => {
     await expect(setup({ status: 'DRAFT' }).service.run({ actor: officer, applicationId: 'app-b', audience: 'APPLICANT', expectedRevision: 4 })).rejects.toMatchObject({ statusCode: 403 });
   });
 
-  it.each([['APPLICANT', 'SUBMITTED'], ['APPLICANT', 'UNDER_REVIEW'], ['OFFICER', 'DRAFT'], ['OFFICER', 'APPROVED']])('%s analysis in %s is a 409 conflict', async (audience, status) => {
+  it.each([['APPLICANT', 'SUBMITTED'], ['APPLICANT', 'UNDER_REVIEW'], ['OFFICER', 'APPROVED']])('%s analysis in %s is a 409 conflict', async (audience, status) => {
     const { service } = setup({ status });
     const actor = audience === 'OFFICER' ? officer : applicant;
     await expect(service.run({ actor, applicationId: 'app-b', audience, expectedRevision: 4 })).rejects.toMatchObject({ statusCode: 409, code: 'CONFLICT' });

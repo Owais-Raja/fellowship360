@@ -41,6 +41,7 @@ export function createAnalysisService({
   function authorize(actor, application, audience) {
     if (audience === AI_AUDIENCE.OFFICER) {
       if (!REVIEWERS.includes(actor?.role)) throw createForbiddenError();
+      if (application.status === APPLICATION_STATUS.DRAFT) throw createNotFoundError('Application not found');
       return;
     }
     if (audience !== AI_AUDIENCE.APPLICANT) throw createForbiddenError();

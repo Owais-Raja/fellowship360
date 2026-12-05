@@ -42,6 +42,9 @@ export function createOcrService({
     const context = await ports.getDocumentContext(documentId);
     if (!context) throw createNotFoundError('Document not found');
     assertEntityAccess({ user: actor, ownerId: context.application.ownerId, allowReviewers: true });
+    if (REVIEWERS.includes(actor.role) && context.application.status === APPLICATION_STATUS.DRAFT) {
+      throw createNotFoundError('Document not found');
+    }
     return context;
   }
 

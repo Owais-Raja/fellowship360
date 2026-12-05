@@ -29,6 +29,15 @@ function setup({ status = 'DRAFT', mediaType = 'image/png', recognize, enabled =
 const deferred = () => { let resolve; const promise = new Promise((r) => { resolve = r; }); return { promise, resolve }; };
 
 describe('OCR service: request and poll', () => {
+  it('keeps draft extraction results private from officers and admins', async () => {
+    const { service } = setup();
+    await service.request({ actor: applicant, documentId: 'doc-m' });
+    await service.idle();
+    for (const role of ['OFFICER', 'ADMIN']) {
+      await expect(service.get({ actor: { id: 'reviewer', role }, documentId: 'doc-m' })).rejects.toMatchObject({ statusCode: 404 });
+    }
+    await expect(service.get({ actor: applicant, documentId: 'doc-m' })).resolves.toMatchObject({ status: 'COMPLETED' });
+  });
   it('accepts a request with 202 data, then completes with candidates and read-time flags', async () => {
     const { service, reads } = setup();
     const accepted = await service.request({ actor: applicant, documentId: 'doc-m' });
@@ -146,10 +155,10 @@ describe('OCR service: access and state rules', () => {
   it.each([['UNDER_REVIEW', true], ['DRAFT', false], ['RESUBMITTED', false]])('officer may extract in %s: %s', async (status, allowed) => {
     const result = setup({ status }).service.request({ actor: officer, documentId: 'doc-m' });
     if (allowed) await expect(result).resolves.toMatchObject({ status: 'PROCESSING' });
-    else await expect(result).rejects.toMatchObject({ statusCode: 409 });
+    else await expect(result).rejects.toMatchObject({ statusCode: status === 'DRAFT' ? 404 : 409 });
   });
 
-  it('officers can read extractions in any state', async () => {
+  it('officers can read extractions after scrutiny approval', async () => {
     const { service } = setup({ status: 'APPROVED' });
     await expect(service.get({ actor: officer, documentId: 'doc-m' })).resolves.toBeNull();
   });
