@@ -154,3 +154,26 @@ Applications should record `cycleId` and `schemeVersion` at draft creation (M3) 
 
 - `toRuleCheckSummaries(evaluation)` returns `{ schemeCode, schemeVersion, outcome, ruleChecks: [{ checkId, outcome }] }`. This is the backend-authored `ruleChecks` for the AI report contract. Copy it from the evaluation; never take it from the model.
 - `findRuleCheckDiscrepancies(claimed, evaluation, { requireAll })` returns `[]` only if every claimed `{ checkId, outcome }` matches. Otherwise it lists `OUTCOME_MISMATCH`, `UNKNOWN_CHECK`, `DUPLICATE_CHECK`, `MISSING_CHECK` or `MALFORMED`. Suggested use in report validation: reject the report (`AI_INVALID_OUTPUT`) if the list is non-empty.
+
+## 8. Persistence and HTTP wiring (for the lead)
+
+The module imports neither mongoose nor express itself; the app passes them in, so there is exactly one instance of each.
+
+```js
+import express from 'express';
+import mongoose from 'mongoose';
+import { createSchemesModule, seedSchemes } from './modules/schemes/index.js';
+
+const schemes = createSchemesModule({ db: mongoose });          // or a mongoose Connection
+app.use(express.json({ limit: '100kb' }));
+app.use('/api/v1', schemes.router({ Router: express.Router, requireAuth }));  // requireAuth: shared auth middleware
+// Other modules: schemes.service.evaluateForCycle / getCycleConfiguration / getRuleSources
+// scripts/seed.js only, after verifying the target database: await seedSchemes(schemes.repository);
+```
+
+- **Models** (`schemes.models.js`): `SchemeVersion` → collection `schemes` (unique `code + version`, `configHash`, `publishedAt`), and `ApplicationCycle` → collection `applicationCycles` (`_id` = cycle id; dates are ISO strings so `ageAsOfDate` never shifts with time zones). `strict: 'throw'`.
+- **Database-level guards** back up the repository rules. Published versions can't be updated, replaced or deleted (`ImmutableRecordError`). Cycles accept only `{ $set: { status } }` updates.
+- **Repository** (`schemes.repository.mongoose.js`): same interface and rules as the in-memory one (`schemes.repository.rules.js`); returns frozen plain objects in the fixture shape. A duplicate-key race resolves to the same no-op/409 behaviour. Status changes are conditional on the status that was read (409 `CYCLE_STATUS_CHANGED`).
+- **Router** (`schemes.routes.js`): requires `requireAuth`; no write endpoints exist. Its error handler maps `SchemeError` to `{ error }` with the request ID in `X-Request-Id`, and hides rule-configuration faults behind 500 `SCHEME_CONFIG_INVALID`. Anything else, including malformed JSON from the body parser, goes to the shared error middleware.
+- **Request ID** is read from `req.requestId`, `req.id` or `res.locals.requestId` (set by the shared request-id middleware); otherwise a UUID is generated.
+- **Dependencies the lead needs to add:** `express`, `mongoose` and, as a devDependency, `mongodb-memory-server` (for `tests/repository.mongoose.test.js`). These tests were verified with express 5.3.0, mongoose 9.13.2 and mongodb-memory-server 11.4.0. Without them, the Mongo and HTTP suites skip with a reason.
