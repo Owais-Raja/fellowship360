@@ -1,0 +1,151 @@
+{
+  "_note": "Hand-derived expectations from the demo-v1 rule text (not generated from code). Synthetic data only. NFST ageAsOfDate 2026-07-01; NOS ageAsOfDate 2027-04-01.",
+  "scenarios": [
+    {
+      "name": "applicant-a-nfst-clean",
+      "cycleId": "NFST-2026-27",
+      "inputs": { "profile": { "category": "ST", "dateOfBirth": "1996-11-02" }, "academics": { "qualificationLevel": "PG", "pgPercent": 82 }, "admission": { "programLevel": "PHD", "mode": "FULL_TIME" } },
+      "expectedOutcome": "PASS",
+      "expectedChecks": { "NFST.ROOT": "PASS", "NFST.CATEGORY_ST": "PASS", "NFST.QUALIFICATION_PG": "PASS", "NFST.RESEARCH_PROGRAM": "PASS", "NFST.FULL_TIME": "PASS" }
+    },
+    {
+      "name": "applicant-b-nfst-declared-78",
+      "cycleId": "NFST-2026-27",
+      "inputs": { "profile": { "category": "ST", "dateOfBirth": "1998-01-20" }, "academics": { "qualificationLevel": "PG", "pgPercent": 78 }, "admission": { "programLevel": "PHD", "mode": "FULL_TIME" } },
+      "expectedOutcome": "PASS",
+      "expectedChecks": { "NFST.ROOT": "PASS", "NFST.CATEGORY_ST": "PASS", "NFST.QUALIFICATION_PG": "PASS", "NFST.RESEARCH_PROGRAM": "PASS", "NFST.FULL_TIME": "PASS" }
+    },
+    {
+      "name": "nfst-mphil",
+      "cycleId": "NFST-2026-27",
+      "inputs": { "profile": { "category": "ST" }, "academics": { "qualificationLevel": "PG" }, "admission": { "programLevel": "MPHIL", "mode": "FULL_TIME" } },
+      "expectedOutcome": "PASS",
+      "expectedChecks": { "NFST.ROOT": "PASS", "NFST.CATEGORY_ST": "PASS", "NFST.QUALIFICATION_PG": "PASS", "NFST.RESEARCH_PROGRAM": "PASS", "NFST.FULL_TIME": "PASS" }
+    },
+    {
+      "name": "nfst-pvtg-not-in-demo-rule",
+      "cycleId": "NFST-2026-27",
+      "inputs": { "profile": { "category": "PVTG" }, "academics": { "qualificationLevel": "PG" }, "admission": { "programLevel": "PHD", "mode": "FULL_TIME" } },
+      "expectedOutcome": "FAIL",
+      "expectedChecks": { "NFST.ROOT": "FAIL", "NFST.CATEGORY_ST": "FAIL", "NFST.QUALIFICATION_PG": "PASS", "NFST.RESEARCH_PROGRAM": "PASS", "NFST.FULL_TIME": "PASS" }
+    },
+    {
+      "name": "nfst-undergraduate",
+      "cycleId": "NFST-2026-27",
+      "inputs": { "profile": { "category": "ST" }, "academics": { "qualificationLevel": "UG" }, "admission": { "programLevel": "PHD", "mode": "FULL_TIME" } },
+      "expectedOutcome": "FAIL",
+      "expectedChecks": { "NFST.ROOT": "FAIL", "NFST.CATEGORY_ST": "PASS", "NFST.QUALIFICATION_PG": "FAIL", "NFST.RESEARCH_PROGRAM": "PASS", "NFST.FULL_TIME": "PASS" }
+    },
+    {
+      "name": "nfst-empty-inputs",
+      "cycleId": "NFST-2026-27",
+      "inputs": {},
+      "expectedOutcome": "UNKNOWN",
+      "expectedChecks": { "NFST.ROOT": "UNKNOWN", "NFST.CATEGORY_ST": "UNKNOWN", "NFST.QUALIFICATION_PG": "UNKNOWN", "NFST.RESEARCH_PROGRAM": "UNKNOWN", "NFST.FULL_TIME": "UNKNOWN" },
+      "expectedReasons": { "NFST.CATEGORY_ST": "MISSING_INPUT", "NFST.FULL_TIME": "MISSING_INPUT" }
+    },
+    {
+      "name": "nfst-mode-missing",
+      "cycleId": "NFST-2026-27",
+      "inputs": { "profile": { "category": "ST" }, "academics": { "qualificationLevel": "PG" }, "admission": { "programLevel": "PHD" } },
+      "expectedOutcome": "UNKNOWN",
+      "expectedChecks": { "NFST.ROOT": "UNKNOWN", "NFST.CATEGORY_ST": "PASS", "NFST.QUALIFICATION_PG": "PASS", "NFST.RESEARCH_PROGRAM": "PASS", "NFST.FULL_TIME": "UNKNOWN" }
+    },
+    {
+      "name": "nfst-fail-dominates-unknown",
+      "cycleId": "NFST-2026-27",
+      "inputs": { "profile": { "category": "SC" }, "academics": { "qualificationLevel": "PG" }, "admission": { "programLevel": "PHD" } },
+      "expectedOutcome": "FAIL",
+      "expectedChecks": { "NFST.ROOT": "FAIL", "NFST.CATEGORY_ST": "FAIL", "NFST.QUALIFICATION_PG": "PASS", "NFST.RESEARCH_PROGRAM": "PASS", "NFST.FULL_TIME": "UNKNOWN" }
+    },
+    {
+      "name": "nfst-category-case-sensitive",
+      "cycleId": "NFST-2026-27",
+      "inputs": { "profile": { "category": "st" }, "academics": { "qualificationLevel": "PG" }, "admission": { "programLevel": "PHD", "mode": "FULL_TIME" } },
+      "expectedOutcome": "FAIL",
+      "expectedChecks": { "NFST.ROOT": "FAIL", "NFST.CATEGORY_ST": "FAIL", "NFST.QUALIFICATION_PG": "PASS", "NFST.RESEARCH_PROGRAM": "PASS", "NFST.FULL_TIME": "PASS" }
+    },
+    {
+      "name": "applicant-c-nos-phd-age-33",
+      "cycleId": "NOS-2026-27",
+      "inputs": { "profile": { "category": "PVTG", "dateOfBirth": "1993-05-10", "familyIncome": 450000 }, "academics": { "qualificationLevel": "PG", "qualifyingPercent": 72 }, "admission": { "programLevel": "PHD", "mode": "FULL_TIME", "institutionQsRank": 150 } },
+      "expectedOutcome": "PASS",
+      "expectedAgeYears": 33,
+      "expectedChecks": { "NOS.ROOT": "PASS", "NOS.CATEGORY": "PASS", "NOS.INCOME_MAX": "PASS", "NOS.QUALIFYING_PERCENT_MIN": "PASS", "NOS.AGE_LIMIT": "PASS", "NOS.AGE_MASTERS": "FAIL", "NOS.AGE_MASTERS.LEVEL": "FAIL", "NOS.AGE_MASTERS.MAX": "FAIL", "NOS.AGE_PHD": "PASS", "NOS.AGE_PHD.LEVEL": "PASS", "NOS.AGE_PHD.MAX": "PASS", "NOS.QS_RANK_MAX": "PASS" }
+    },
+    {
+      "name": "nos-phd-age-36",
+      "cycleId": "NOS-2026-27",
+      "inputs": { "profile": { "category": "ST", "dateOfBirth": "1991-03-31", "familyIncome": 500000 }, "academics": { "qualifyingPercent": 60 }, "admission": { "programLevel": "PHD", "institutionQsRank": 500 } },
+      "expectedOutcome": "FAIL",
+      "expectedAgeYears": 36,
+      "expectedChecks": { "NOS.ROOT": "FAIL", "NOS.CATEGORY": "PASS", "NOS.INCOME_MAX": "PASS", "NOS.QUALIFYING_PERCENT_MIN": "PASS", "NOS.AGE_LIMIT": "FAIL", "NOS.AGE_MASTERS": "FAIL", "NOS.AGE_MASTERS.LEVEL": "FAIL", "NOS.AGE_MASTERS.MAX": "FAIL", "NOS.AGE_PHD": "FAIL", "NOS.AGE_PHD.LEVEL": "PASS", "NOS.AGE_PHD.MAX": "FAIL", "NOS.QS_RANK_MAX": "PASS" }
+    },
+    {
+      "name": "nos-masters-age-33",
+      "cycleId": "NOS-2026-27",
+      "inputs": { "profile": { "category": "ST", "dateOfBirth": "1994-01-01", "familyIncome": 500000 }, "academics": { "qualifyingPercent": 60 }, "admission": { "programLevel": "MASTERS", "institutionQsRank": 500 } },
+      "expectedOutcome": "FAIL",
+      "expectedAgeYears": 33,
+      "expectedChecks": { "NOS.ROOT": "FAIL", "NOS.CATEGORY": "PASS", "NOS.INCOME_MAX": "PASS", "NOS.QUALIFYING_PERCENT_MIN": "PASS", "NOS.AGE_LIMIT": "FAIL", "NOS.AGE_MASTERS": "FAIL", "NOS.AGE_MASTERS.LEVEL": "PASS", "NOS.AGE_MASTERS.MAX": "FAIL", "NOS.AGE_PHD": "FAIL", "NOS.AGE_PHD.LEVEL": "FAIL", "NOS.AGE_PHD.MAX": "PASS", "NOS.QS_RANK_MAX": "PASS" }
+    },
+    {
+      "name": "nos-income-as-string",
+      "cycleId": "NOS-2026-27",
+      "inputs": { "profile": { "category": "ST", "dateOfBirth": "1999-03-15", "familyIncome": "600000" }, "academics": { "qualifyingPercent": 60 }, "admission": { "programLevel": "MASTERS", "institutionQsRank": 240 } },
+      "expectedOutcome": "UNKNOWN",
+      "expectedAgeYears": 28,
+      "expectedChecks": { "NOS.ROOT": "UNKNOWN", "NOS.CATEGORY": "PASS", "NOS.INCOME_MAX": "UNKNOWN", "NOS.QUALIFYING_PERCENT_MIN": "PASS", "NOS.AGE_LIMIT": "PASS", "NOS.AGE_MASTERS": "PASS", "NOS.AGE_MASTERS.LEVEL": "PASS", "NOS.AGE_MASTERS.MAX": "PASS", "NOS.AGE_PHD": "FAIL", "NOS.AGE_PHD.LEVEL": "FAIL", "NOS.AGE_PHD.MAX": "PASS", "NOS.QS_RANK_MAX": "PASS" },
+      "expectedReasons": { "NOS.INCOME_MAX": "INVALID_TYPE" }
+    },
+    {
+      "name": "nos-invalid-date-of-birth",
+      "cycleId": "NOS-2026-27",
+      "inputs": { "profile": { "category": "ST", "dateOfBirth": "1999-02-30", "familyIncome": 500000 }, "academics": { "qualifyingPercent": 60 }, "admission": { "programLevel": "MASTERS", "institutionQsRank": 240 } },
+      "expectedOutcome": "UNKNOWN",
+      "expectedAgeYears": null,
+      "expectedChecks": { "NOS.ROOT": "UNKNOWN", "NOS.CATEGORY": "PASS", "NOS.INCOME_MAX": "PASS", "NOS.QUALIFYING_PERCENT_MIN": "PASS", "NOS.AGE_LIMIT": "UNKNOWN", "NOS.AGE_MASTERS": "UNKNOWN", "NOS.AGE_MASTERS.LEVEL": "PASS", "NOS.AGE_MASTERS.MAX": "UNKNOWN", "NOS.AGE_PHD": "FAIL", "NOS.AGE_PHD.LEVEL": "FAIL", "NOS.AGE_PHD.MAX": "UNKNOWN", "NOS.QS_RANK_MAX": "PASS" },
+      "expectedReasons": { "NOS.AGE_MASTERS.MAX": "MISSING_INPUT" }
+    },
+    {
+      "name": "nos-programme-level-missing",
+      "cycleId": "NOS-2026-27",
+      "inputs": { "profile": { "category": "ST", "dateOfBirth": "1999-03-15", "familyIncome": 500000 }, "academics": { "qualifyingPercent": 60 }, "admission": { "institutionQsRank": 240 } },
+      "expectedOutcome": "UNKNOWN",
+      "expectedAgeYears": 28,
+      "expectedChecks": { "NOS.ROOT": "UNKNOWN", "NOS.CATEGORY": "PASS", "NOS.INCOME_MAX": "PASS", "NOS.QUALIFYING_PERCENT_MIN": "PASS", "NOS.AGE_LIMIT": "UNKNOWN", "NOS.AGE_MASTERS": "UNKNOWN", "NOS.AGE_MASTERS.LEVEL": "UNKNOWN", "NOS.AGE_MASTERS.MAX": "PASS", "NOS.AGE_PHD": "UNKNOWN", "NOS.AGE_PHD.LEVEL": "UNKNOWN", "NOS.AGE_PHD.MAX": "PASS", "NOS.QS_RANK_MAX": "PASS" }
+    },
+    {
+      "name": "nos-all-boundaries-exact",
+      "cycleId": "NOS-2026-27",
+      "inputs": { "profile": { "category": "ST", "dateOfBirth": "1994-04-02", "familyIncome": 600000 }, "academics": { "qualifyingPercent": 55 }, "admission": { "programLevel": "MASTERS", "institutionQsRank": 1000 } },
+      "expectedOutcome": "PASS",
+      "expectedAgeYears": 32,
+      "expectedChecks": { "NOS.ROOT": "PASS", "NOS.CATEGORY": "PASS", "NOS.INCOME_MAX": "PASS", "NOS.QUALIFYING_PERCENT_MIN": "PASS", "NOS.AGE_LIMIT": "PASS", "NOS.AGE_MASTERS": "PASS", "NOS.AGE_MASTERS.LEVEL": "PASS", "NOS.AGE_MASTERS.MAX": "PASS", "NOS.AGE_PHD": "FAIL", "NOS.AGE_PHD.LEVEL": "FAIL", "NOS.AGE_PHD.MAX": "PASS", "NOS.QS_RANK_MAX": "PASS" }
+    },
+    {
+      "name": "nos-income-one-over",
+      "cycleId": "NOS-2026-27",
+      "inputs": { "profile": { "category": "ST", "dateOfBirth": "1994-04-02", "familyIncome": 600001 }, "academics": { "qualifyingPercent": 55 }, "admission": { "programLevel": "MASTERS", "institutionQsRank": 1000 } },
+      "expectedOutcome": "FAIL",
+      "expectedAgeYears": 32,
+      "expectedChecks": { "NOS.ROOT": "FAIL", "NOS.CATEGORY": "PASS", "NOS.INCOME_MAX": "FAIL", "NOS.QUALIFYING_PERCENT_MIN": "PASS", "NOS.AGE_LIMIT": "PASS", "NOS.AGE_MASTERS": "PASS", "NOS.AGE_MASTERS.LEVEL": "PASS", "NOS.AGE_MASTERS.MAX": "PASS", "NOS.AGE_PHD": "FAIL", "NOS.AGE_PHD.LEVEL": "FAIL", "NOS.AGE_PHD.MAX": "PASS", "NOS.QS_RANK_MAX": "PASS" }
+    },
+    {
+      "name": "nos-category-fail-with-missing-income",
+      "cycleId": "NOS-2026-27",
+      "inputs": { "profile": { "category": "SC", "dateOfBirth": "1994-04-02" }, "academics": { "qualifyingPercent": 55 }, "admission": { "programLevel": "MASTERS", "institutionQsRank": 1000 } },
+      "expectedOutcome": "FAIL",
+      "expectedAgeYears": 32,
+      "expectedChecks": { "NOS.ROOT": "FAIL", "NOS.CATEGORY": "FAIL", "NOS.INCOME_MAX": "UNKNOWN", "NOS.QUALIFYING_PERCENT_MIN": "PASS", "NOS.AGE_LIMIT": "PASS", "NOS.AGE_MASTERS": "PASS", "NOS.AGE_MASTERS.LEVEL": "PASS", "NOS.AGE_MASTERS.MAX": "PASS", "NOS.AGE_PHD": "FAIL", "NOS.AGE_PHD.LEVEL": "FAIL", "NOS.AGE_PHD.MAX": "PASS", "NOS.QS_RANK_MAX": "PASS" }
+    },
+    {
+      "name": "nos-zero-values-are-present",
+      "cycleId": "NOS-2026-27",
+      "inputs": { "profile": { "category": "ST", "dateOfBirth": "1999-03-15", "familyIncome": 0 }, "academics": { "qualifyingPercent": 0 }, "admission": { "programLevel": "MASTERS", "institutionQsRank": 240 } },
+      "expectedOutcome": "FAIL",
+      "expectedAgeYears": 28,
+      "expectedChecks": { "NOS.ROOT": "FAIL", "NOS.CATEGORY": "PASS", "NOS.INCOME_MAX": "PASS", "NOS.QUALIFYING_PERCENT_MIN": "FAIL", "NOS.AGE_LIMIT": "PASS", "NOS.AGE_MASTERS": "PASS", "NOS.AGE_MASTERS.LEVEL": "PASS", "NOS.AGE_MASTERS.MAX": "PASS", "NOS.AGE_PHD": "FAIL", "NOS.AGE_PHD.LEVEL": "FAIL", "NOS.AGE_PHD.MAX": "PASS", "NOS.QS_RANK_MAX": "PASS" }
+    }
+  ]
+}
