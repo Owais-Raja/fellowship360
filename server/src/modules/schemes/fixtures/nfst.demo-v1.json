@@ -1,0 +1,57 @@
+{
+  "code": "NFST",
+  "name": "National Fellowship for Scheduled Tribes (demo)",
+  "version": "demo-v1",
+  "status": "PUBLISHED",
+  "demoLabel": "Demo configuration — official notification prevails.",
+  "description": "Illustrative demo configuration for full-time research scholars. Not validated against current official policy.",
+  "rules": {
+    "id": "NFST.ROOT",
+    "all": [
+      {
+        "id": "NFST.CATEGORY_ST",
+        "field": "profile.category",
+        "op": "equals",
+        "value": "ST",
+        "source": { "text": "Applicant must belong to a Scheduled Tribe (demo rule)." }
+      },
+      {
+        "id": "NFST.QUALIFICATION_PG",
+        "field": "academics.qualificationLevel",
+        "op": "equals",
+        "value": "PG",
+        "source": { "text": "Applicant must hold a postgraduate qualification (demo rule)." }
+      },
+      {
+        "id": "NFST.RESEARCH_PROGRAM",
+        "field": "admission.programLevel",
+        "op": "in",
+        "value": ["MPHIL", "PHD"],
+        "source": { "text": "Applicant must be admitted to an M.Phil. or Ph.D. research programme (demo rule)." }
+      },
+      {
+        "id": "NFST.FULL_TIME",
+        "field": "admission.mode",
+        "op": "equals",
+        "value": "FULL_TIME",
+        "source": { "text": "Research admission must be full-time (demo rule)." }
+      }
+    ]
+  },
+  "documentRequirements": [
+    { "type": "PHOTO", "label": "Recent passport-size photograph", "required": true },
+    { "type": "DOB_PROOF", "label": "Date of birth evidence", "required": true },
+    { "type": "CATEGORY_CERTIFICATE", "label": "Scheduled Tribe certificate", "required": true },
+    { "type": "MARKSHEET", "label": "Postgraduate marksheet", "required": true },
+    { "type": "ADMISSION_LETTER", "label": "Full-time M.Phil./Ph.D. admission letter", "required": true }
+  ],
+  "meritStrategy": {
+    "id": "NFST_PG_PERCENT_DESC",
+    "description": "Officer-confirmed postgraduate percentage, highest first.",
+    "inputSource": "OFFICER_CONFIRMED",
+    "tieMethod": "COMPETITION",
+    "sortKeys": [
+      { "field": "academics.pgPercent", "direction": "DESC" }
+    ]
+  }
+}
