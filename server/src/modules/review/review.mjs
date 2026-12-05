@@ -205,7 +205,7 @@ export function officerReviewSnapshot({ application, documents, deficiencies, re
     cycleId: application.cycleId,
     schemeCode: application.schemeCode,
     schemeVersion: application.schemeVersion,
-    declared: structuredClone(application.declared || null),
+    declared: structuredClone(application.declaredData ?? application.declared ?? null),
     evaluation: structuredClone(application.evaluation || null),
     allowedFieldTargets: [...allowedFieldTargets],
     allowedConfirmedInputFields: [...allowedConfirmedInputFields],

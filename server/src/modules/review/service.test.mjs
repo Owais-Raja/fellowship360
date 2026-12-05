@@ -29,6 +29,17 @@ test('service refuses an incomplete port adapter', () => {
   assert.throws(() => createReviewService({ ports: {} }), (error) => error.code === 'INVALID_INPUT' && /listCases/.test(error.message));
 });
 
+test('verifies the current replacement when M3 returns version history oldest first', async () => {
+  const record = caseRecord('replacement', 'UNDER_REVIEW');
+  record.documents = [
+    { ...document, isCurrent: false },
+    { ...document, version: 2, isCurrent: true }
+  ];
+  const { service } = serviceWith([record]);
+  await service.verify({ actor, documentId: 'doc-1', documentVersion: 2,
+    status: 'VERIFIED_BY_OFFICER', method: 'MANUAL_DOCUMENT_INSPECTION', reason: 'Checked replacement.' });
+});
+
 test('queue and review GET equivalents never mutate; applicant is denied', async () => {
   const { service, ports } = serviceWith([caseRecord()]);
   assert.equal((await service.queue({ actor }))[0].status, 'SUBMITTED');
@@ -36,6 +47,16 @@ test('queue and review GET equivalents never mutate; applicant is denied', async
   assert.equal(ports.getCase('app-1').application.revision, 1);
   await rejectsCode(service.queue({ actor: applicant }), 'FORBIDDEN');
   await rejectsCode(service.review({ actor: applicant, applicationId: 'app-1' }), 'FORBIDDEN');
+});
+
+test('accepts M3 declaredData and a deficiency bound by its owning case', async () => {
+  const record = caseRecord('m3-case', 'UNDER_REVIEW');
+  record.application.declaredData = { academics: { pgPercent: 78 } };
+  record.deficiencies = [{ id: 'def-m3', status: 'RESPONDED', target: { field: 'academics.pgPercent' } }];
+  const { service, ports } = serviceWith([record]);
+  assert.deepEqual((await service.review({ actor, applicationId: 'm3-case' })).declared, record.application.declaredData);
+  await service.resolve({ actor, deficiencyId: 'def-m3', expectedRevision: 1, resolutionNote: 'Correction checked.' });
+  assert.equal(ports.getCase('m3-case').deficiencies[0].status, 'RESOLVED');
 });
 
 test('start review, verify, confirm and approve through the adapter', async () => {

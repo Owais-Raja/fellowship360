@@ -79,7 +79,7 @@ export function createReviewService({ ports, clock = () => new Date() }) {
     async verify({ actor, documentId, documentVersion, status, method, reason, evidenceRef }) {
       requireOfficer(actor);
       const record = await requiredCase(ports.getCaseByDocument(documentId));
-      const document = record.documents.find((item) => item.id === documentId);
+      const document = record.documents.find((item) => item.id === documentId && item.isCurrent);
       if (!document) throw new ReviewError('NOT_FOUND', 'Document not found');
       const at = now();
       const payload = prepareVerification({ application: record.application, document,
@@ -92,7 +92,8 @@ export function createReviewService({ ports, clock = () => new Date() }) {
       const deficiency = record.deficiencies.find((item) => item.id === deficiencyId);
       if (!deficiency) throw new ReviewError('NOT_FOUND', 'Deficiency not found');
       const at = now();
-      const payload = prepareResolution({ application: record.application, deficiency,
+      const payload = prepareResolution({ application: record.application,
+        deficiency: { ...deficiency, applicationId: deficiency.applicationId ?? record.application.id },
         documents: record.documents, expectedRevision, resolutionNote, actor, now: at });
       return apply('RESOLVE_DEFICIENCY', record, expectedRevision, payload, actor, at);
     },
