@@ -5,14 +5,7 @@ import { EVALUATION_INPUT_SOURCES } from '../schemes.constants.js';
 import { SchemeError } from '../schemes.errors.js';
 import { deriveInputs } from './deriveInputs.js';
 import { evaluateRule } from './evaluateRule.js';
-
-function deepFreeze(value) {
-  if (value !== null && typeof value === 'object' && !Object.isFrozen(value)) {
-    Object.freeze(value);
-    for (const child of Object.values(value)) deepFreeze(child);
-  }
-  return value;
-}
+import { deepFreeze } from '../utils/deepFreeze.js';
 
 /**
  * @param {object} params

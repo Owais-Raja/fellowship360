@@ -29,9 +29,10 @@ describe('GET /schemes', () => {
   });
 
   it('returns an empty list when nothing is published', async () => {
-    const { schemes, cycles } = loadDemoFixtures();
-    const repo = createFixtureRepository({ schemes: schemes.map((s) => ({ ...s, status: 'DRAFT' })), cycles });
+    // The repository only stores PUBLISHED versions, so "nothing published" is an empty repository.
+    const repo = createFixtureRepository({ schemes: [], cycles: [] });
     assert.deepEqual(await createSchemesService({ repository: repo }).listSchemes(), []);
+    await assert.rejects(createSchemesService({ repository: repo }).getScheme('NFST'), { code: 'SCHEME_NOT_FOUND' });
   });
 });
 

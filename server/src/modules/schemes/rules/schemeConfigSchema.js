@@ -77,9 +77,10 @@ export function validateSchemeConfig(scheme) {
 
 /**
  * @param {object} cycle
- * @param {{ code: string, version: string }[]} [knownSchemes] published scheme versions the cycle may reference
+ * @param {{ code: string, version: string }[] | null} [knownSchemes] published scheme versions the cycle may
+ *   reference; null skips the reference check, an empty array means none exist
  */
-export function validateCycleConfig(cycle, knownSchemes = []) {
+export function validateCycleConfig(cycle, knownSchemes = null) {
   const errors = [];
   const fail = (path, message) => errors.push({ path, message });
 
@@ -99,7 +100,7 @@ export function validateCycleConfig(cycle, knownSchemes = []) {
     fail('closesOn', 'closesOn must not be before opensOn');
   }
 
-  if (knownSchemes.length > 0) {
+  if (Array.isArray(knownSchemes)) {
     const match = knownSchemes.some((s) => s.code === cycle.schemeCode && s.version === cycle.schemeVersion);
     if (!match) fail('schemeVersion', `no scheme ${cycle.schemeCode}@${cycle.schemeVersion}`);
   }

@@ -7,6 +7,9 @@
 import { CYCLE_STATUSES, EVALUATION_INPUT_SOURCES, INPUT_SECTIONS, SCHEME_STATUSES } from './schemes.constants.js';
 import { SchemeError } from './schemes.errors.js';
 import { evaluateEligibility } from './rules/evaluateEligibility.js';
+import { computeConfigHash } from './rules/configHash.js';
+import { buildRuleSourceRegistry } from './rules/ruleSources.js';
+import { deepFreeze } from './utils/deepFreeze.js';
 
 const SCHEME_CODE_PATTERN = /^[A-Z][A-Z0-9_]{1,19}$/;
 
@@ -124,14 +127,52 @@ export function createSchemesService({ repository, now = () => new Date() }) {
     /**
      * Internal (not HTTP): evaluate against the exact version an application
      * recorded. Used by M3 for submission checks (DECLARED) and M5 for
-     * scrutiny (OFFICER_CONFIRMED).
+     * scrutiny (OFFICER_CONFIRMED). Pass the application's recorded
+     * schemeVersion so a mismatch is caught instead of silently re-evaluated.
      */
-    async evaluateForCycle({ cycleId, inputs, inputSource }) {
-      const cycle = await repository.findCycle(cycleId);
-      if (!cycle) throw new SchemeError(404, 'CYCLE_NOT_FOUND', `No cycle ${cycleId}`);
-      const scheme = await repository.findScheme(cycle.schemeCode, cycle.schemeVersion);
-      if (!scheme) throw new SchemeError(500, 'SCHEME_VERSION_MISSING', 'Scheme configuration is unavailable');
+    async evaluateForCycle({ cycleId, schemeVersion, inputs, inputSource }) {
+      const { cycle, scheme } = await loadCycleScheme(cycleId, schemeVersion);
       return evaluateEligibility({ scheme, cycle, inputs, inputSource, now });
     },
+
+    /**
+     * Internal: frozen configuration of a cycle for M3 (required documents)
+     * and M5 (merit strategy). configHash identifies the exact scheme content.
+     */
+    async getCycleConfiguration(cycleId) {
+      const { cycle, scheme } = await loadCycleScheme(cycleId);
+      return deepFreeze(structuredClone({
+        cycleId: cycle.id,
+        cycleStatus: cycle.status,
+        schemeCode: scheme.code,
+        schemeVersion: scheme.version,
+        configHash: computeConfigHash(scheme),
+        demoLabel: scheme.demoLabel,
+        ageAsOfDate: cycle.ageAsOfDate,
+        documentRequirements: scheme.documentRequirements,
+        meritStrategy: scheme.meritStrategy,
+      }));
+    },
+
+    /** Internal: rule IDs and source text for M4's AI snapshot / readRuleChecks. */
+    async getRuleSources(cycleId) {
+      const { scheme } = await loadCycleScheme(cycleId);
+      return buildRuleSourceRegistry(scheme);
+    },
   };
+
+  async function loadCycleScheme(cycleId, expectedVersion) {
+    const cycle = await repository.findCycle(cycleId);
+    if (!cycle) throw new SchemeError(404, 'CYCLE_NOT_FOUND', `No cycle ${cycleId}`);
+    if (expectedVersion !== undefined && expectedVersion !== cycle.schemeVersion) {
+      throw new SchemeError(
+        409,
+        'SCHEME_VERSION_MISMATCH',
+        `Cycle ${cycleId} uses scheme version ${cycle.schemeVersion}, not ${String(expectedVersion)}`,
+      );
+    }
+    const scheme = await repository.findScheme(cycle.schemeCode, cycle.schemeVersion);
+    if (!scheme) throw new SchemeError(500, 'SCHEME_VERSION_MISSING', 'Scheme configuration is unavailable');
+    return { cycle, scheme };
+  }
 }

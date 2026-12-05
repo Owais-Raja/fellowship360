@@ -114,3 +114,28 @@ The same engine is used for declared and officer-confirmed inputs. AI output can
 4. Confirm ESM (`"type": "module"`) in the server `package.json`; this module is written as ESM.
 5. Error codes `SCHEME_NOT_FOUND`, `CYCLE_NOT_FOUND` (404), `VALIDATION_ERROR` (400), and `SCHEME_VERSION_MISSING` / `SCHEME_CYCLE_MISMATCH` (500, configuration faults).
 6. Shared error middleware should map `SchemeError` (`err.status`, `err.toResponse()`) to the standard envelope.
+
+## 6. Versioning, seeds and hand-offs (S3)
+
+**Version rules** (enforced by `schemes.repository.memory.js`; the Mongoose repository must keep the same interface and rules):
+
+- A published scheme version (`code` + `version`) is immutable. Republishing identical content is a no-op; different content → 409 `SCHEME_VERSION_CONFLICT`. Only `PUBLISHED` versions are stored (400 `INVALID_SCHEME_CONFIG` otherwise).
+- `configHash` (`rules/configHash.js`) = `sha256:` + SHA-256 of key-sorted JSON of the version. It identifies the exact configuration (suggested input to M4's source fingerprint).
+- A cycle references one published version for life. Re-creating it with different content → 409 `CYCLE_CONFLICT`; a reference to an unpublished version → 400 `INVALID_CYCLE_CONFIG`. A new version is used only by a new cycle.
+- Cycle status moves `UPCOMING → OPEN → CLOSED` only (409 `INVALID_CYCLE_TRANSITION`).
+- The repository has no update or delete operations.
+- `GET /schemes` and `GET /schemes/:code` show the version of the latest **open** cycle; older cycles keep evaluating against their own version.
+
+**Repository interface:** `listSchemes()`, `findScheme(code, version)`, `listCycles({ schemeCode })`, `findCycle(id)`, `publishSchemeVersion(scheme) → { created, configHash }`, `createCycle(cycle) → { created }`, `setCycleStatus(id, status)`.
+
+**Seeds** (`seeds/schemes.seed.js`): `seedSchemes(repository)` publishes the demo versions and creates the demo cycles. Additive and idempotent, never deletes; edited seed data for an existing version fails with 409 rather than overwriting. The lead's `scripts/seed.js` calls it after verifying the target database.
+
+**Internal service hand-offs** (`schemes.service.js`):
+
+| Consumer | Call | Returns |
+|---|---|---|
+| M3 (submission), M5 (scrutiny) | `evaluateForCycle({ cycleId, schemeVersion, inputs, inputSource })` | Frozen evaluation result; 409 `SCHEME_VERSION_MISMATCH` if the application's recorded version is not the cycle's |
+| M3 (required documents), M5 (merit) | `getCycleConfiguration(cycleId)` | `{ cycleId, cycleStatus, schemeCode, schemeVersion, configHash, demoLabel, ageAsOfDate, documentRequirements, meritStrategy }` |
+| M4 (AI snapshot) / lead (`readRuleChecks`) | `getRuleSources(cycleId)` | `{ schemeCode, schemeVersion, configHash, checks[] }`: each check has `checkId`, `parentId`, `kind`, `field`/`operator`/`expected` for conditions, and `sourceText`. No outcomes; those come only from the evaluator |
+
+Applications should record `cycleId` and `schemeVersion` at draft creation (M3) and pass both on every evaluation.
