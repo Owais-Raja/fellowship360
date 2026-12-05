@@ -45,7 +45,7 @@ All require `Authorization: Bearer <jwt>` and answer with `Cache-Control: no-sto
 | `POST /applications/:id/submit` `{ expectedRevision }` | Owner | 200 detail, `SUBMITTED` | 400 with `fields` per missing field/document; 409 not DRAFT, stale, or cycle closed |
 | `POST /applications/:id/resubmit` `{ expectedRevision }` | Owner | 200 detail, `RESUBMITTED` | 400 with `fields` per OPEN deficiency; 409 not NEEDS_CORRECTION or stale |
 | `POST /applications/:id/documents` multipart `documentType`, `file`, `targetDeficiencyId?` | Owner | 201 `{ document, application: { id, status, revision } }` | 400 type/content/scope; 409 wrong status; 413 `PAYLOAD_TOO_LARGE` |
-| `GET /documents/:id/content?version=N` | Owner, officer, admin | 200 binary; headers `Content-Type`, `X-Document-Version`, `Content-Disposition: inline` | 400 bad version; 403; 404 |
+| `GET /documents/:id/content?version=N` | Owner; officer and admin once submitted (a DRAFT stays private, 404) | 200 binary; headers `Content-Type`, `X-Document-Version`, `Content-Disposition: inline` | 400 bad version; 403; 404 |
 
 ### Detail response (real output, NFST draft with all documents; trimmed to one document)
 
@@ -107,9 +107,9 @@ All require `Authorization: Bearer <jwt>` and answer with `Cache-Control: no-sto
 - **Revision.** Every applicant or officer write adds 1, including uploads. Each write is a conditional update on the revision that was read, so a concurrent write gets 409. A PATCH that changes nothing returns the same revision and writes nothing.
 - **Repeat submit** returns 409 because the status is no longer DRAFT. It writes no second record or audit event.
 - **Correction scope.** In NEEDS_CORRECTION, PATCH may change only fields targeted by OPEN or RESPONDED deficiencies. Anything else is 400 with `fields`. Changing a targeted field marks that deficiency RESPONDED. So does a `deficiencyResponses` note, or an upload with `targetDeficiencyId`, which is required in this state and must target that document. Resubmit requires no OPEN deficiency. Only the officer port resolves.
-- **Documents.** One stable `id` per application and type, and a replacement adds `version` N+1. Each version keeps its own key, media type, size and `verificationStatus`, which always starts as `PENDING_REVIEW`; nothing is inherited. Old versions stay readable with `?version=N`. Content is detected by magic number (JPG, PNG, PDF). The client file name and `Content-Type` are ignored. Keys look like `<applicationId>/<uuid>.<ext>` and are relative to `UPLOAD_DIR`. If the database write fails, the file is deleted.
+- **Documents.** One stable `id` per application and type, and a replacement adds `version` N+1. Each version keeps its own key, media type, size and `verificationStatus`, which always starts as `PENDING_REVIEW`; nothing is inherited. Old versions stay readable with `?version=N`. Content is detected by magic number (JPG, PNG, PDF). The client file name and `Content-Type` are ignored. Keys look like `<applicationId>/<uuid>.<ext>` and are relative to `UPLOAD_DIR`. If the database write fails, the file is deleted, unless a saved version already points to it (the commit may have succeeded).
 - **Audit.** Every mutation writes its audit event in the same transaction: `DRAFT_SAVED`, `DOCUMENT_UPLOADED`, `CORRECTION_RESPONDED` (on APPLICATION or DEFICIENCY), `APPLICATION_SUBMITTED` and `APPLICATION_RESUBMITTED`. Events carry field names only, never values or file contents. A failed audit write rolls the change back; this is tested on a real MongoDB replica set.
-- **Access.** Applicant routes are owner-only through `assertEntityAccess`, so another applicant gets **403**, as do officers. Unknown or invalid IDs get 404. Document content also allows officers and admins. The owner always comes from the database.
+- **Access.** Applicant routes are owner-only through `assertEntityAccess`, so another applicant gets **403**, as do officers. Unknown or invalid IDs get 404. Document content also allows officers and admins, but not for a DRAFT, matching `getCase`. The owner always comes from the database. Uploads check ID, owner and status **before** the file body is buffered.
 
 ## 5. M4 ports (`applications.aiPorts`): read-only, exactly the shapes in `docs/m4-ocr-ai-handoff.md` §3
 
@@ -148,13 +148,16 @@ loadCase(applicationId) -> { application: { id, ownerId, status, revision, cycle
 4. **Lead:** another applicant's record returns **403**, using the shared `assertEntityAccess`, which M4 already expects. Confirm, or switch to 404.
 5. **Lead:** add the response shapes in §3 to `docs/openapi.yaml`. The old PATCH example uses `academics.qualifyingPercent` for NFST, but M2 uses `academics.pgPercent`.
 6. **Lead:** the seed entrypoint for application and document fixtures (Applicant A/B/C) is still to do. It needs the guarded `UPLOAD_DIR` pairing.
+7. **Lead:** dependency check. The code review flagged known denial-of-service issues in multer 1.x (the lockfile has `1.4.5-lts.2`) and suggested `multer@^2`. `npm audit` on this lockfile does not list multer, so please verify. `package.json` and the lockfile are yours, so I did not change them. The upload code needs no changes for 2.x.
+8. **Lead:** pass `db: mongoose` (the default instance). The default `appendAudit` writes through the default connection, so a separate `createConnection` would need an audit writer bound to that connection.
+9. **Shivangi:** a correction can target a field or an **existing** document. Asking for a document that was never uploaded (an optional one) is not supported yet. Is it needed for the demo?
 
 ## 8. Checks run (Node 23.7.0 locally; CI runs Node 22)
 
 ```bash
-cd server && npx vitest run src/modules/applications src/modules/documents   # 7 files, 53 tests passed
+cd server && npx vitest run src/modules/applications src/modules/documents   # 7 files, 55 tests passed
 npm run lint    # 0 errors; 2 warnings already present in M2 client files
-npm test        # server Vitest 104 passed (51 existing + 53 new), M2 node tests 196 passed, client 51 passed
+npm test        # server Vitest 106 passed (51 existing + 55 new), M2 node tests 196 passed, client 51 passed
 npm run build   # passed
 ```
 

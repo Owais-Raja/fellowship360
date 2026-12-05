@@ -44,7 +44,11 @@ export function createApplicationsRouter({ Router, authenticate, service, maxUpl
   router.post('/applications/:id/resubmit', authenticate, handle(async (req, res) =>
     sendSuccess(res, await service.resubmitApplication(ctx(req), req.params.id, req.body))));
 
-  router.post('/applications/:id/documents', authenticate, upload, handle(async (req, res) =>
+  // Ownership and status are checked before the file is buffered, then fully again by the service.
+  const canUpload = (req, _res, next) => {
+    Promise.resolve().then(() => service.assertCanUpload(ctx(req), req.params.id)).then(() => next(), next);
+  };
+  router.post('/applications/:id/documents', authenticate, canUpload, upload, handle(async (req, res) =>
     sendSuccess(res, await service.uploadDocument(ctx(req), req.params.id, req.body, req.file), 201)));
 
   router.get('/documents/:id/content', authenticate, handle(async (req, res) => {

@@ -207,21 +207,26 @@ describe('document uploads and content', () => {
     expect((await client.get(`/applications/${id}`)).body.data.revision).toBe(1);
   });
 
-  it('serves exact versions to the owner and reviewers only, never publicly', async () => {
+  it('serves exact versions to the owner, and to reviewers only once submitted, never publicly', async () => {
     const { app } = createWorld();
     const client = as(app, 'a');
-    const id = (await create(client)).body.data.id;
-    const docId = (await client.upload(`/applications/${id}/documents`, { documentType: 'MARKSHEET', file: FILES.png('marks 72') })).body.data.document.id;
-    await client.upload(`/applications/${id}/documents`, { documentType: 'MARKSHEET', file: FILES.png('marks 78') }).expect(201);
+    const { id, documents } = await completeNfstDraft(client);
+    const docId = documents.MARKSHEET;
+    const replaced = await client.upload(`/applications/${id}/documents`, { documentType: 'MARKSHEET', file: FILES.png('marks 78') }).expect(201);
 
-    const current = await client.get(`/documents/${docId}/content`).buffer(true).expect(200);
+    // A draft stays private to its owner, like getCase/listCases for reviewers.
+    await as(app, 'officer').get(`/documents/${docId}/content`).expect(404);
+    await as(app, 'admin').get(`/documents/${docId}/content`).expect(404);
+    await client.post(`/applications/${id}/submit`, { expectedRevision: replaced.body.data.application.revision }).expect(200);
+
+    const current = await client.get(`/documents/${docId}/content?version=2&_=1733480000`).buffer(true).expect(200);
     expect(current.headers['content-type']).toBe('image/png');
     expect(current.headers['x-document-version']).toBe('2');
     expect(current.headers['cache-control']).toBe('no-store');
     expect(current.headers['content-disposition']).toBe('inline; filename="marksheet-v2.png"');
     expect(Buffer.compare(current.body, FILES.png('marks 78'))).toBe(0);
     const old = await as(app, 'officer').get(`/documents/${docId}/content?version=1`).buffer(true).expect(200);
-    expect(Buffer.compare(old.body, FILES.png('marks 72'))).toBe(0);
+    expect(Buffer.compare(old.body, FILES.png('MARKSHEET v1'))).toBe(0);
     await as(app, 'admin').get(`/documents/${docId}/content`).expect(200);
 
     await as(app, 'b').get(`/documents/${docId}/content`).expect(403);

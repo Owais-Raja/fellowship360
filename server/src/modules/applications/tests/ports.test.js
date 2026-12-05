@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { as, completeNfstDraft, createWorld, FILES, USERS } from './helpers.js';
+import { createMemoryApplicationsRepository } from '../applications.repository.memory.js';
 
 const officer = { id: USERS.officer.id, role: 'OFFICER' };
 const applicant = { id: USERS.a.id, role: 'APPLICANT' };
@@ -103,8 +104,10 @@ describe('M5 review ports and transition service', () => {
     const request = (deficiencies) => review.transitionApplication({ applicationId: id, expectedRevision: started.application.revision, to: 'NEEDS_CORRECTION', actor: officer, deficiencies });
     await expect(request([])).rejects.toMatchObject({ statusCode: 400 });
     await expect(request(undefined)).rejects.toMatchObject({ statusCode: 400 });
-    await expect(request([{ target: { field: 'derived.ageYears' }, reason: 'x' }])).rejects.toThrow();
-    await expect(request([{ target: {}, reason: 'x' }])).rejects.toThrow();
+    const derived = await request([{ target: { field: 'academics.pgPercent' }, reason: 'ok' }, { target: { field: 'derived.ageYears' }, reason: 'x' }]).catch((error) => error);
+    expect(derived).toMatchObject({ statusCode: 400, fields: { 'deficiencies.1.target.field': expect.any(String) } });
+    await expect(request([{ target: {}, reason: 'x' }])).rejects.toMatchObject({ statusCode: 400 });
+    await expect(request([{ target: { field: 'academics.pgPercent', documentVersion: 1 }, reason: 'x' }])).rejects.toMatchObject({ statusCode: 400 });
     await expect(request([{ target: { documentId: 'not-this-application' }, reason: 'x' }])).rejects.toMatchObject({ statusCode: 400 });
     await expect(request([{ target: { documentId: documents.MARKSHEET, documentVersion: 2 }, reason: 'x' }])).rejects.toMatchObject({ statusCode: 409 });
     await expect(review.transitionApplication({ applicationId: id, expectedRevision: started.application.revision, to: 'REJECTED', actor: officer,
@@ -144,5 +147,29 @@ describe('M5 review ports and transition service', () => {
     const detail = (await client.get(`/applications/${id}`)).body.data;
     expect(detail).toMatchObject({ revision: 1, documents: [] });
     expect(world.storage.files.size).toBe(0);
+  });
+
+  it('keeps the file when the transaction committed but the caller still saw an error', async () => {
+    const inner = createMemoryApplicationsRepository();
+    const lostAcknowledgement = { ...inner, withTransaction: async (work) => { await inner.withTransaction(work); throw new Error('synthetic lost commit acknowledgement'); } };
+    const world = createWorld({ repository: inner });
+    const client = as(world.app, 'a');
+    const id = (await client.post('/applications', { schemeCode: 'NFST', cycleId: 'NFST-2026-27' })).body.data.id;
+    const flaky = createWorld({ repository: lostAcknowledgement });
+    await as(flaky.app, 'a').upload(`/applications/${id}/documents`, { documentType: 'PHOTO', file: FILES.png() }).expect(500);
+    const saved = await inner.findDocumentByType(id, 'PHOTO');
+    expect(saved.versions).toHaveLength(1);
+    expect(flaky.storage.files.has(saved.versions[0].storageKey)).toBe(true);
+  });
+
+  it('lists deficiencies as changed in the audit event only when one actually changed', async () => {
+    const { review, id, revision, client, auditEvents } = await submitted();
+    let current = await review.transitionApplication({ applicationId: id, expectedRevision: revision, to: 'UNDER_REVIEW', actor: officer });
+    current = await review.transitionApplication({ applicationId: id, expectedRevision: current.application.revision, to: 'NEEDS_CORRECTION', actor: officer,
+      deficiencies: [{ target: { field: 'academics.pgPercent' }, reason: 'Confirm the percentage.' }] });
+    const first = (await client.patch(`/applications/${id}`, { expectedRevision: current.application.revision, declaredData: { academics: { pgPercent: 72 } } }).expect(200)).body.data;
+    await client.patch(`/applications/${id}`, { expectedRevision: first.revision, declaredData: { academics: { pgPercent: 73 } } }).expect(200);
+    expect(auditEvents.filter((event) => event.action === 'CORRECTION_RESPONDED').map((event) => event.changedFields))
+      .toEqual([['declaredData', 'deficiencies'], ['declaredData']]);
   });
 });

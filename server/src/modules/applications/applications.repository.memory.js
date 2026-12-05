@@ -15,17 +15,23 @@ export function createMemoryApplicationsRepository({ applications = [], document
   let docs = new Map(documents.map((record) => [record.id, clone(record)]));
 
   const findAppBy = (predicate) => clone([...apps.values()].find(predicate) ?? null);
+  // Transactions run one at a time, so a rollback can never undo another request's committed writes.
+  let queue = Promise.resolve();
 
   return {
-    async withTransaction(work) {
-      const snapshot = { apps: clone(apps), docs: clone(docs) };
-      try {
-        return await work({ memory: true });
-      } catch (error) {
-        apps = snapshot.apps;
-        docs = snapshot.docs;
-        throw error;
-      }
+    withTransaction(work) {
+      const run = queue.then(async () => {
+        const snapshot = { apps: clone(apps), docs: clone(docs) };
+        try {
+          return await work({ memory: true });
+        } catch (error) {
+          apps = snapshot.apps;
+          docs = snapshot.docs;
+          throw error;
+        }
+      });
+      queue = run.catch(() => {});
+      return run;
     },
 
     async createApplication(record) {

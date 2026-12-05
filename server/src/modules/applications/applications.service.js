@@ -286,11 +286,16 @@ export function createApplicationsService({
     if (Object.keys(responseErrors).length > 0) throw createValidationError('Check the highlighted fields', responseErrors);
     // Changing a requested field is itself a response to that correction.
     const changedPaths = new Set(changes.map(({ path }) => path));
+    let autoResponded = 0;
     for (const item of next.deficiencies) {
-      if (item.status === DEFICIENCY_STATUS.OPEN && item.target.field && changedPaths.has(item.target.field)) respond(item, {});
+      if (item.status === DEFICIENCY_STATUS.OPEN && item.target.field && changedPaths.has(item.target.field)) {
+        respond(item, {});
+        autoResponded += 1;
+      }
     }
 
-    const changedFields = [changes.length > 0 && 'declaredData', correcting && 'deficiencies'].filter(Boolean);
+    const deficienciesChanged = responses.length > 0 || autoResponded > 0;
+    const changedFields = [changes.length > 0 && 'declaredData', deficienciesChanged && 'deficiencies'].filter(Boolean);
     const saved = await repository.withTransaction(async (session) => {
       const result = await save(app, next, session);
       await audit({ actorId: user.id, actorRole: user.role, entityType: 'APPLICATION', entityId: app.id,
@@ -398,9 +403,29 @@ export function createApplicationsService({
         return { document: documentView(doc), application: { id: saved.id, status: saved.status, revision: saved.revision } };
       });
     } catch (error) {
-      await storage.remove(storageKey).catch(() => {});
+      await removeIfUnreferenced(app.id, input.documentType, storageKey);
       throw error;
     }
+  }
+
+  /**
+   * After a failed upload transaction, delete the new file only if no saved version points to it.
+   * A commit can succeed even when the client sees an error (e.g. a lost commit acknowledgement).
+   */
+  async function removeIfUnreferenced(applicationId, documentType, storageKey) {
+    try {
+      const saved = await repository.findDocumentByType(applicationId, documentType);
+      if (saved?.versions.some((entry) => entry.storageKey === storageKey)) return;
+      await storage.remove(storageKey);
+    } catch {
+      // Keep the file when its state cannot be confirmed: an orphan is safer than a broken version.
+    }
+  }
+
+  /** Cheap checks before the upload body is buffered: valid ID, owner and an editable status. */
+  async function assertCanUpload({ user }, id) {
+    const app = await loadOwned(user, id);
+    if (!APPLICANT_EDITABLE.includes(app.status)) throw createConflictError(`Documents cannot be changed while the application is ${app.status}`);
   }
 
   /** Owner, officer or admin. Access is checked on every read; there is no public uploads URL. */
@@ -412,6 +437,8 @@ export function createApplicationsService({
     const app = await repository.findApplication(doc.applicationId);
     if (!app) throw createNotFoundError('Document not found');
     assertEntityAccess({ user, ownerId: app.ownerId, allowReviewers: true });
+    // Reviewers see submitted cases only, matching getCase/listCases: a draft stays private to its owner.
+    if (app.status === S.DRAFT && user.id !== app.ownerId) throw createNotFoundError('Document not found');
     const entry = doc.versions.find((candidate) => candidate.version === (version ?? doc.currentVersion));
     if (!entry) throw createNotFoundError('Document version not found');
     return {
@@ -462,7 +489,12 @@ export function createApplicationsService({
         }
         const documents = await repository.listDocuments(app.id, { session: tx });
         deficiencies.forEach((raw, index) => {
-          const input = deficiencyInputSchema.parse(raw);
+          const parsed = deficiencyInputSchema.safeParse(raw);
+          if (!parsed.success) {
+            throw createValidationError('Check the highlighted fields', Object.fromEntries(parsed.error.issues
+              .map((issue) => [['deficiencies', index, ...issue.path].join('.'), issue.message])));
+          }
+          const input = parsed.data;
           const doc = input.target.documentId ? documents.find((candidate) => candidate.id === input.target.documentId) : null;
           if (input.target.documentId && !doc) {
             throw createValidationError('Check the highlighted fields', { [`deficiencies.${index}.target.documentId`]: 'Unknown document for this application' });
@@ -643,6 +675,7 @@ export function createApplicationsService({
     submitApplication,
     resubmitApplication,
     uploadDocument,
+    assertCanUpload,
     getDocumentContent,
     reviewPorts,
     aiPorts

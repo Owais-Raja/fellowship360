@@ -76,9 +76,10 @@ export const uploadFieldsSchema = z.object({
   targetDeficiencyId: id.optional()
 }).strict();
 
+// Other query parameters (e.g. a cache-buster) are ignored; only `version` is read.
 export const contentQuerySchema = z.object({
   version: z.string().regex(/^[1-9]\d{0,5}$/, 'Use a positive document version').transform(Number).optional()
-}).strict();
+}).strip();
 
 // ---- Officer-side inputs to the transition service (called by M5, not HTTP) ----
 
@@ -87,7 +88,9 @@ export const deficiencyInputSchema = z.object({
     field: z.enum(DECLARED_FIELD_PATHS).optional(),
     documentId: id.optional(),
     documentVersion: z.number().int().positive().optional()
-  }).strict().refine((target) => target.field || target.documentId, 'A deficiency must target a field or a document'),
+  }).strict()
+    .refine((target) => target.field || target.documentId, 'A deficiency must target a field or a document')
+    .refine((target) => target.documentVersion === undefined || target.documentId, { message: 'documentVersion needs a documentId', path: ['documentVersion'] }),
   reason: z.string().trim().min(1).max(1000),
   expectedAction: z.string().trim().min(1).max(1000).optional()
 }).strict();
