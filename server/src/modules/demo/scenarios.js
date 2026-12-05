@@ -83,6 +83,8 @@ export const DEMO_SCENARIOS = Object.freeze([
     schemeCode: 'NFST',
     cycleId: 'NFST-2026-27',
     status: S.NEEDS_CORRECTION,
+    revision: 5,
+    updatedAt: '2026-12-04T15:30:00.000Z',
     purpose: 'Checkpoint: officer has requested a marksheet correction; applicant has not responded.',
     declared: nfstDeclared(78),
     documents: docs(NFST_DOCS, D.VERIFIED_BY_OFFICER, { MARKSHEET: { verificationStatus: D.NEEDS_CORRECTION, ocrFixture: 'mismatch' } }),

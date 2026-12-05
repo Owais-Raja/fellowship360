@@ -27,7 +27,7 @@
       },
       "meta": { "requestId": "request-id" }
     },
-    "response401": { "error": { "code": "UNAUTHENTICATED", "message": "Sign in to continue" }, "meta": { "requestId": "request-id" } }
+    "response401": { "error": { "code": "UNAUTHENTICATED", "message": "Authentication required" }, "meta": { "requestId": "request-id" } }
   },
   "GET /dashboard/officer": {
     "description": "Signed in as officer/admin. Counts every seeded scenario in server/src/modules/demo/scenarios.js except DRAFT. Cards with a zero count are omitted.",
@@ -60,6 +60,6 @@
       },
       "meta": { "requestId": "request-id" }
     },
-    "response403": { "error": { "code": "FORBIDDEN", "message": "Officer or admin access required" }, "meta": { "requestId": "request-id" } }
+    "response403": { "error": { "code": "FORBIDDEN", "message": "You do not have permission to perform this action" }, "meta": { "requestId": "request-id" } }
   }
 }

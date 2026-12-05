@@ -1,8 +1,44 @@
-# Reports / dashboards (M6, Member 5) — D1 contract
+# Reports / dashboards (M6, Member 5)
 
-Status: **DTOs, examples and scenario matrix only.** The `GET /api/v1/dashboard/applicant` and `GET /api/v1/dashboard/officer` routes are D2 work and are not implemented yet.
+Status: **D2 routes built and tested with a synthetic record source. Not yet mounted, and not yet connected to real application records.**
+
+## Mounting (lead, reserved M6 line in `server/src/routes/index.js`)
+
+```js
+import { createDashboardRouter } from '../modules/reports/index.js';
+router.use(createDashboardRouter({ Router, requireAuth: auth.authenticate, source: dashboardSource }));
+```
+
+Leave `source` out until a real source exists: both routes then answer `503 DASHBOARD_UNAVAILABLE` rather than showing synthetic numbers as real. `createScenarioSource()` is for tests and local development only.
+
+| Route | Who | Returns |
+|---|---|---|
+| `GET /dashboard/applicant` | APPLICANT only (others 403) | The caller's own applications |
+| `GET /dashboard/officer` | OFFICER, ADMIN (others 403) | Counts over all submitted demo cases |
+
+Both send `Cache-Control: no-store`. A malformed source record is a `500`, never a `400`.
+
+## Record source (needs Member 2, with deficiency data from Member 4)
+
+```js
+{
+  listApplicantRecords(userId) // records where ownerId === userId (filter in the query)
+  listReviewerRecords()        // all records
+}
+// each record (dashboardRecordSchema in dashboard.service.js):
+{ applicationId, ownerId, schemeCode, cycleId, status, revision, updatedAt,
+  deficiencies: [{ status }],             // all deficiencies on the application
+  currentDocuments: [{ verificationStatus }] } // current versions only
+```
+
+The applicant service filters by `ownerId` a second time, so a faulty source still cannot leak another applicant's record.
+
+## Files
 
 - `dashboard.contracts.js`: Zod schemas for both responses (strict: no extra fields).
+- `dashboard.service.js`: pure counting functions and the record schema.
+- `dashboard.routes.js`: the two routes (auth, role check, source, response).
+- `sources/scenarioSource.js`: synthetic source built from the scenario matrix.
 - `fixtures/dashboard-examples.json`: request/response examples, including empty, 401 and 403. Proposed for `docs/openapi.yaml`, which the lead owns.
 - `../demo/scenarios.js`: the synthetic scenario matrix (15 cases across NFST/NOS and every application status) for the D3 seed module.
 
