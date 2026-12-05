@@ -42,6 +42,25 @@
     "expectedRevision": 7,
     "resolutionNote": "Reviewed and verified replacement version 2."
   },
+  "confirmedInputsRequest": {
+    "expectedRevision": 7,
+    "confirmedInputs": [
+      { "field": "academics.pgPercent", "value": 72, "sourceDocumentId": "doc-synthetic-1", "sourceDocumentVersion": 2, "ocrOverrideReason": "Checked the clear replacement directly." }
+    ]
+  },
+  "decisionRequest": { "expectedRevision": 8, "decision": "APPROVED", "reason": "All mandatory documents verified and confirmed NFST rules PASS." },
+  "meritPreview": {
+    "data": {
+      "cycleId": "cycle-nfst-synthetic",
+      "schemeVersion": 1,
+      "strategyId": "NFST_PG_PERCENT_DESC",
+      "label": "Illustrative merit preview — not an award",
+      "generatedAt": "2026-01-01T00:00:00.000Z",
+      "ranked": [{ "applicationId": "app-synthetic-1", "rank": 1, "rankingInputs": [{ "field": "academics.pgPercent", "value": 72, "sourceDocumentId": "doc-synthetic-1", "sourceDocumentVersion": 2 }], "tieReason": null }],
+      "excluded": []
+    },
+    "meta": { "requestId": "req-merit-1" }
+  },
   "errors": {
     "forbidden": { "error": { "code": "FORBIDDEN", "message": "Officer or admin access required" } },
     "staleDocument": { "error": { "code": "STALE_DOCUMENT", "message": "Document version changed; refresh the review" } },
