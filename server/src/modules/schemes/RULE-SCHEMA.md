@@ -139,3 +139,18 @@ The same engine is used for declared and officer-confirmed inputs. AI output can
 | M4 (AI snapshot) / lead (`readRuleChecks`) | `getRuleSources(cycleId)` | `{ schemeCode, schemeVersion, configHash, checks[] }`: each check has `checkId`, `parentId`, `kind`, `field`/`operator`/`expected` for conditions, and `sourceText`. No outcomes; those come only from the evaluator |
 
 Applications should record `cycleId` and `schemeVersion` at draft creation (M3) and pass both on every evaluation.
+
+## 7. Regression locks and the AI integrity boundary (S5)
+
+**Regression suite** (`tests/regression.test.js`):
+
+- `tests/regression/scenarios.json`: 19 synthetic scenarios with **hand-derived** expected outcomes for every group and condition, including demo applicants A (NFST clean), B (NFST, declared 78) and C (NOS Ph.D.).
+- `tests/regression/golden.json`:
+  - `configHashes` lock the published `demo-v1` content. If this test fails, a published fixture was edited: revert it and add a new version and cycle instead.
+  - `resultHashes` lock each scenario's full evaluation output. Update one only for an intentional, reviewed change.
+- Group semantics are checked exhaustively (all 27 three-child combinations for each of `all` and `any`) and against 300 seeded random nested trees, using a reference written from PROJECT-CONTEXT §9.
+
+**AI integrity hand-off for M4 and the lead** (`rules/ruleCheckIntegrity.js`):
+
+- `toRuleCheckSummaries(evaluation)` returns `{ schemeCode, schemeVersion, outcome, ruleChecks: [{ checkId, outcome }] }`. This is the backend-authored `ruleChecks` for the AI report contract. Copy it from the evaluation; never take it from the model.
+- `findRuleCheckDiscrepancies(claimed, evaluation, { requireAll })` returns `[]` only if every claimed `{ checkId, outcome }` matches. Otherwise it lists `OUTCOME_MISMATCH`, `UNKNOWN_CHECK`, `DUPLICATE_CHECK`, `MISSING_CHECK` or `MALFORMED`. Suggested use in report validation: reject the report (`AI_INVALID_OUTPUT`) if the list is non-empty.
