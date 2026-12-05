@@ -1,0 +1,146 @@
+{
+  "ranAt": "2026-12-05T18:05:23.603Z",
+  "environment": {
+    "node": "v22.20.0",
+    "platform": "darwin-arm64",
+    "cpus": 8,
+    "tesseractJs": "5.1.1",
+    "lang": "eng"
+  },
+  "workerInitMs": 172,
+  "note": "Synthetic fixtures only. OCR shows what text was read; it does not establish document authenticity.",
+  "runs": [
+    {
+      "case": "clean-a",
+      "file": "marksheet-a-clean.png",
+      "schemeCode": "NFST",
+      "declared": {
+        "academics.pgPercent": 74
+      },
+      "bytes": 82649,
+      "schemaValid": true,
+      "schemaIssues": [],
+      "extraction": {
+        "extractionId": "spike-clean-a",
+        "documentId": "doc-clean-a",
+        "documentVersion": 1,
+        "extractionVersion": 1,
+        "status": "COMPLETED",
+        "source": "LIVE_OCR",
+        "engine": {
+          "name": "tesseract.js",
+          "version": "5.1.1",
+          "lang": "eng"
+        },
+        "requestedAt": "2026-12-05T18:05:22.182Z",
+        "completedAt": "2026-12-05T18:05:22.533Z",
+        "durationMs": 351,
+        "meanConfidence": 86,
+        "rawText": "Demo State University\n\nStatement of Marks - Master of Science (Final)\nCandidate Name: Synthetic Applicant A\nRoll Number: DEMO-A-0001\nExamination Year: 2025\nEI RR) BR)\nPercentage: 74.00%\nResult: PASS\n",
+        "candidates": [
+          {
+            "field": "percentage",
+            "status": "FOUND",
+            "value": 74,
+            "confidence": 96.5,
+            "sourceText": "Percentage: 74.00%"
+          }
+        ],
+        "flags": [],
+        "isCurrentVersion": true,
+        "error": null
+      }
+    },
+    {
+      "case": "mismatch-b",
+      "file": "marksheet-b-mismatch.png",
+      "schemeCode": "NFST",
+      "declared": {
+        "academics.pgPercent": 78
+      },
+      "bytes": 83396,
+      "schemaValid": true,
+      "schemaIssues": [],
+      "extraction": {
+        "extractionId": "spike-mismatch-b",
+        "documentId": "doc-mismatch-b",
+        "documentVersion": 1,
+        "extractionVersion": 1,
+        "status": "COMPLETED",
+        "source": "LIVE_OCR",
+        "engine": {
+          "name": "tesseract.js",
+          "version": "5.1.1",
+          "lang": "eng"
+        },
+        "requestedAt": "2026-12-05T18:05:22.541Z",
+        "completedAt": "2026-12-05T18:05:22.847Z",
+        "durationMs": 306,
+        "meanConfidence": 86,
+        "rawText": "Demo State University\n\nStatement of Marks - Master of Science (Final)\nCandidate Name: Synthetic Applicant B\nRoll Number: DEMO-B-0002\nExamination Year: 2025\nEI RR) ER)\nPercentage: 72.00%\nResult: PASS\n",
+        "candidates": [
+          {
+            "field": "percentage",
+            "status": "FOUND",
+            "value": 72,
+            "confidence": 96.4,
+            "sourceText": "Percentage: 72.00%"
+          }
+        ],
+        "flags": [
+          {
+            "code": "VALUE_MISMATCH",
+            "field": "percentage",
+            "declaredField": "academics.pgPercent",
+            "declaredValue": 78,
+            "extractedValue": 72,
+            "difference": 6
+          }
+        ],
+        "isCurrentVersion": true,
+        "error": null
+      }
+    },
+    {
+      "case": "unreadable-u",
+      "file": "marksheet-u-unreadable.png",
+      "schemeCode": "NFST",
+      "declared": {
+        "academics.pgPercent": 72
+      },
+      "bytes": 33038,
+      "schemaValid": true,
+      "schemaIssues": [],
+      "extraction": {
+        "extractionId": "spike-unreadable-u",
+        "documentId": "doc-unreadable-u",
+        "documentVersion": 1,
+        "extractionVersion": 1,
+        "status": "COMPLETED",
+        "source": "LIVE_OCR",
+        "engine": {
+          "name": "tesseract.js",
+          "version": "5.1.1",
+          "lang": "eng"
+        },
+        "requestedAt": "2026-12-05T18:05:22.848Z",
+        "completedAt": "2026-12-05T18:05:23.602Z",
+        "durationMs": 754,
+        "meanConfidence": 36,
+        "rawText": "Demo State University.\n\nSmart of Mats Maer of Scmncn Fea\n(art Ne Sn Appar\nEadie Loe\nCeram ew 2\n[aw] esse] eee]\n[eoneeenw | wl] wl\n[rowstman | 2 ow] ~~]\n[tne | ow] 00 el\n[owony | 2 ow] =\nCN EC) SE\nCJ EN) SE)\nPercentage 200%\nResa Pass\n",
+        "candidates": [
+          {
+            "field": "percentage",
+            "status": "NOT_FOUND",
+            "value": null,
+            "confidence": null,
+            "sourceText": null
+          }
+        ],
+        "flags": [],
+        "isCurrentVersion": true,
+        "error": null
+      }
+    }
+  ]
+}

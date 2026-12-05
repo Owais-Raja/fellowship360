@@ -1,0 +1,1069 @@
+{
+  "contract": "M4 authorized snapshot for analyseSnapshot({ snapshot, audience, provider, signal, limits }) — O1 proposal",
+  "generatedFrom": {
+    "scheme": "NFST@demo-v1",
+    "cycle": "NFST-2026-27",
+    "ocrSpikeRanAt": "2026-12-05T18:05:23.603Z"
+  },
+  "notes": [
+    "Synthetic data only. OCR evidence shows what text was read, not authenticity.",
+    "Snapshots carry no names, contact details, file binaries, storage keys or OCR raw text.",
+    "Applicant snapshots exclude REVIEW_NOTE evidence; during NEEDS_CORRECTION allowedTargets equal the open deficiency scope.",
+    "ruleChecks come from M2 evaluateEligibility + buildRuleSourceRegistry; outcomes are never model- or fixture-authored."
+  ],
+  "scenarios": {
+    "officerMismatch": {
+      "description": "Applicant B (NFST) UNDER_REVIEW: declared pgPercent 78, real OCR of synthetic marksheet reads 72.",
+      "audience": "OFFICER",
+      "applicationStatus": "UNDER_REVIEW",
+      "snapshot": {
+        "applicationId": "app-b-nfst",
+        "applicationRevision": 4,
+        "schemeCode": "NFST",
+        "schemeVersion": "demo-v1",
+        "cycleId": "NFST-2026-27",
+        "demoLabel": "Demo configuration — official notification prevails.",
+        "checklist": [
+          {
+            "documentType": "PHOTO",
+            "status": "PRESENT"
+          },
+          {
+            "documentType": "DOB_PROOF",
+            "status": "PRESENT"
+          },
+          {
+            "documentType": "CATEGORY_CERTIFICATE",
+            "status": "PRESENT"
+          },
+          {
+            "documentType": "MARKSHEET",
+            "status": "PRESENT"
+          },
+          {
+            "documentType": "ADMISSION_LETTER",
+            "status": "PRESENT"
+          }
+        ],
+        "allowedTargets": {
+          "fields": [
+            "profile.category",
+            "profile.dateOfBirth",
+            "academics.qualificationLevel",
+            "academics.pgPercent",
+            "admission.programLevel",
+            "admission.mode"
+          ],
+          "documentIds": [
+            "doc-photo",
+            "doc-dob",
+            "doc-category",
+            "doc-marksheet",
+            "doc-admission"
+          ]
+        },
+        "correctionScope": null,
+        "evidence": [
+          {
+            "id": "e-category",
+            "kind": "APPLICATION_FIELD",
+            "field": "profile.category",
+            "value": "ST"
+          },
+          {
+            "id": "e-dob",
+            "kind": "APPLICATION_FIELD",
+            "field": "profile.dateOfBirth",
+            "value": "1998-01-20"
+          },
+          {
+            "id": "e-qualification",
+            "kind": "APPLICATION_FIELD",
+            "field": "academics.qualificationLevel",
+            "value": "PG"
+          },
+          {
+            "id": "e-pg-percent",
+            "kind": "APPLICATION_FIELD",
+            "field": "academics.pgPercent",
+            "value": 78
+          },
+          {
+            "id": "e-program",
+            "kind": "APPLICATION_FIELD",
+            "field": "admission.programLevel",
+            "value": "PHD"
+          },
+          {
+            "id": "e-mode",
+            "kind": "APPLICATION_FIELD",
+            "field": "admission.mode",
+            "value": "FULL_TIME"
+          },
+          {
+            "id": "e-doc-photo",
+            "kind": "DOCUMENT",
+            "documentId": "doc-photo",
+            "documentType": "PHOTO",
+            "documentVersion": 1,
+            "verificationStatus": "PENDING_REVIEW",
+            "ocrStatus": "NOT_STARTED"
+          },
+          {
+            "id": "e-doc-dob",
+            "kind": "DOCUMENT",
+            "documentId": "doc-dob",
+            "documentType": "DOB_PROOF",
+            "documentVersion": 1,
+            "verificationStatus": "PENDING_REVIEW",
+            "ocrStatus": "NOT_STARTED"
+          },
+          {
+            "id": "e-doc-category",
+            "kind": "DOCUMENT",
+            "documentId": "doc-category",
+            "documentType": "CATEGORY_CERTIFICATE",
+            "documentVersion": 1,
+            "verificationStatus": "PENDING_REVIEW",
+            "ocrStatus": "NOT_STARTED"
+          },
+          {
+            "id": "e-doc-marksheet",
+            "kind": "DOCUMENT",
+            "documentId": "doc-marksheet",
+            "documentType": "MARKSHEET",
+            "documentVersion": 1,
+            "verificationStatus": "PENDING_REVIEW",
+            "ocrStatus": "COMPLETED"
+          },
+          {
+            "id": "e-doc-admission",
+            "kind": "DOCUMENT",
+            "documentId": "doc-admission",
+            "documentType": "ADMISSION_LETTER",
+            "documentVersion": 1,
+            "verificationStatus": "PENDING_REVIEW",
+            "ocrStatus": "NOT_STARTED"
+          },
+          {
+            "id": "e-ocr-percentage",
+            "kind": "OCR_FIELD",
+            "documentId": "doc-marksheet",
+            "documentVersion": 1,
+            "extractionVersion": 1,
+            "field": "percentage",
+            "comparesWith": "academics.pgPercent",
+            "candidateStatus": "FOUND",
+            "value": 72,
+            "confidence": 96.4,
+            "sourceText": "Percentage: 72.00%",
+            "flags": [
+              "VALUE_MISMATCH"
+            ],
+            "source": "LIVE_OCR"
+          },
+          {
+            "id": "e-review-note-1",
+            "kind": "REVIEW_NOTE",
+            "text": "Synthetic internal note: compare marksheet with original at verification counter."
+          }
+        ],
+        "ruleChecks": [
+          {
+            "checkId": "NFST.ROOT",
+            "parentId": null,
+            "kind": "GROUP",
+            "type": "all",
+            "outcome": "PASS",
+            "sourceText": "All of the following conditions must pass."
+          },
+          {
+            "checkId": "NFST.CATEGORY_ST",
+            "parentId": "NFST.ROOT",
+            "kind": "CONDITION",
+            "field": "profile.category",
+            "operator": "equals",
+            "expected": "ST",
+            "actual": "ST",
+            "outcome": "PASS",
+            "sourceText": "Applicant must belong to a Scheduled Tribe (demo rule)."
+          },
+          {
+            "checkId": "NFST.QUALIFICATION_PG",
+            "parentId": "NFST.ROOT",
+            "kind": "CONDITION",
+            "field": "academics.qualificationLevel",
+            "operator": "equals",
+            "expected": "PG",
+            "actual": "PG",
+            "outcome": "PASS",
+            "sourceText": "Applicant must hold a postgraduate qualification (demo rule)."
+          },
+          {
+            "checkId": "NFST.RESEARCH_PROGRAM",
+            "parentId": "NFST.ROOT",
+            "kind": "CONDITION",
+            "field": "admission.programLevel",
+            "operator": "in",
+            "expected": [
+              "MPHIL",
+              "PHD"
+            ],
+            "actual": "PHD",
+            "outcome": "PASS",
+            "sourceText": "Applicant must be admitted to an M.Phil. or Ph.D. research programme (demo rule)."
+          },
+          {
+            "checkId": "NFST.FULL_TIME",
+            "parentId": "NFST.ROOT",
+            "kind": "CONDITION",
+            "field": "admission.mode",
+            "operator": "equals",
+            "expected": "FULL_TIME",
+            "actual": "FULL_TIME",
+            "outcome": "PASS",
+            "sourceText": "Research admission must be full-time (demo rule)."
+          }
+        ]
+      }
+    },
+    "applicantDraft": {
+      "description": "Applicant B (NFST) DRAFT preflight: same data, applicant audience, no officer-only evidence.",
+      "audience": "APPLICANT",
+      "applicationStatus": "DRAFT",
+      "snapshot": {
+        "applicationId": "app-b-nfst",
+        "applicationRevision": 3,
+        "schemeCode": "NFST",
+        "schemeVersion": "demo-v1",
+        "cycleId": "NFST-2026-27",
+        "demoLabel": "Demo configuration — official notification prevails.",
+        "checklist": [
+          {
+            "documentType": "PHOTO",
+            "status": "PRESENT"
+          },
+          {
+            "documentType": "DOB_PROOF",
+            "status": "PRESENT"
+          },
+          {
+            "documentType": "CATEGORY_CERTIFICATE",
+            "status": "PRESENT"
+          },
+          {
+            "documentType": "MARKSHEET",
+            "status": "PRESENT"
+          },
+          {
+            "documentType": "ADMISSION_LETTER",
+            "status": "PRESENT"
+          }
+        ],
+        "allowedTargets": {
+          "fields": [
+            "profile.category",
+            "profile.dateOfBirth",
+            "academics.qualificationLevel",
+            "academics.pgPercent",
+            "admission.programLevel",
+            "admission.mode"
+          ],
+          "documentIds": [
+            "doc-photo",
+            "doc-dob",
+            "doc-category",
+            "doc-marksheet",
+            "doc-admission"
+          ]
+        },
+        "correctionScope": null,
+        "evidence": [
+          {
+            "id": "e-category",
+            "kind": "APPLICATION_FIELD",
+            "field": "profile.category",
+            "value": "ST"
+          },
+          {
+            "id": "e-dob",
+            "kind": "APPLICATION_FIELD",
+            "field": "profile.dateOfBirth",
+            "value": "1998-01-20"
+          },
+          {
+            "id": "e-qualification",
+            "kind": "APPLICATION_FIELD",
+            "field": "academics.qualificationLevel",
+            "value": "PG"
+          },
+          {
+            "id": "e-pg-percent",
+            "kind": "APPLICATION_FIELD",
+            "field": "academics.pgPercent",
+            "value": 78
+          },
+          {
+            "id": "e-program",
+            "kind": "APPLICATION_FIELD",
+            "field": "admission.programLevel",
+            "value": "PHD"
+          },
+          {
+            "id": "e-mode",
+            "kind": "APPLICATION_FIELD",
+            "field": "admission.mode",
+            "value": "FULL_TIME"
+          },
+          {
+            "id": "e-doc-photo",
+            "kind": "DOCUMENT",
+            "documentId": "doc-photo",
+            "documentType": "PHOTO",
+            "documentVersion": 1,
+            "verificationStatus": "PENDING_REVIEW",
+            "ocrStatus": "NOT_STARTED"
+          },
+          {
+            "id": "e-doc-dob",
+            "kind": "DOCUMENT",
+            "documentId": "doc-dob",
+            "documentType": "DOB_PROOF",
+            "documentVersion": 1,
+            "verificationStatus": "PENDING_REVIEW",
+            "ocrStatus": "NOT_STARTED"
+          },
+          {
+            "id": "e-doc-category",
+            "kind": "DOCUMENT",
+            "documentId": "doc-category",
+            "documentType": "CATEGORY_CERTIFICATE",
+            "documentVersion": 1,
+            "verificationStatus": "PENDING_REVIEW",
+            "ocrStatus": "NOT_STARTED"
+          },
+          {
+            "id": "e-doc-marksheet",
+            "kind": "DOCUMENT",
+            "documentId": "doc-marksheet",
+            "documentType": "MARKSHEET",
+            "documentVersion": 1,
+            "verificationStatus": "PENDING_REVIEW",
+            "ocrStatus": "COMPLETED"
+          },
+          {
+            "id": "e-doc-admission",
+            "kind": "DOCUMENT",
+            "documentId": "doc-admission",
+            "documentType": "ADMISSION_LETTER",
+            "documentVersion": 1,
+            "verificationStatus": "PENDING_REVIEW",
+            "ocrStatus": "NOT_STARTED"
+          },
+          {
+            "id": "e-ocr-percentage",
+            "kind": "OCR_FIELD",
+            "documentId": "doc-marksheet",
+            "documentVersion": 1,
+            "extractionVersion": 1,
+            "field": "percentage",
+            "comparesWith": "academics.pgPercent",
+            "candidateStatus": "FOUND",
+            "value": 72,
+            "confidence": 96.4,
+            "sourceText": "Percentage: 72.00%",
+            "flags": [
+              "VALUE_MISMATCH"
+            ],
+            "source": "LIVE_OCR"
+          }
+        ],
+        "ruleChecks": [
+          {
+            "checkId": "NFST.ROOT",
+            "parentId": null,
+            "kind": "GROUP",
+            "type": "all",
+            "outcome": "PASS",
+            "sourceText": "All of the following conditions must pass."
+          },
+          {
+            "checkId": "NFST.CATEGORY_ST",
+            "parentId": "NFST.ROOT",
+            "kind": "CONDITION",
+            "field": "profile.category",
+            "operator": "equals",
+            "expected": "ST",
+            "actual": "ST",
+            "outcome": "PASS",
+            "sourceText": "Applicant must belong to a Scheduled Tribe (demo rule)."
+          },
+          {
+            "checkId": "NFST.QUALIFICATION_PG",
+            "parentId": "NFST.ROOT",
+            "kind": "CONDITION",
+            "field": "academics.qualificationLevel",
+            "operator": "equals",
+            "expected": "PG",
+            "actual": "PG",
+            "outcome": "PASS",
+            "sourceText": "Applicant must hold a postgraduate qualification (demo rule)."
+          },
+          {
+            "checkId": "NFST.RESEARCH_PROGRAM",
+            "parentId": "NFST.ROOT",
+            "kind": "CONDITION",
+            "field": "admission.programLevel",
+            "operator": "in",
+            "expected": [
+              "MPHIL",
+              "PHD"
+            ],
+            "actual": "PHD",
+            "outcome": "PASS",
+            "sourceText": "Applicant must be admitted to an M.Phil. or Ph.D. research programme (demo rule)."
+          },
+          {
+            "checkId": "NFST.FULL_TIME",
+            "parentId": "NFST.ROOT",
+            "kind": "CONDITION",
+            "field": "admission.mode",
+            "operator": "equals",
+            "expected": "FULL_TIME",
+            "actual": "FULL_TIME",
+            "outcome": "PASS",
+            "sourceText": "Research admission must be full-time (demo rule)."
+          }
+        ]
+      }
+    },
+    "applicantCorrection": {
+      "description": "Applicant B NEEDS_CORRECTION: allowed targets narrowed to the officer-requested scope; deficiency reason visible, internal notes absent.",
+      "audience": "APPLICANT",
+      "applicationStatus": "NEEDS_CORRECTION",
+      "snapshot": {
+        "applicationId": "app-b-nfst",
+        "applicationRevision": 5,
+        "schemeCode": "NFST",
+        "schemeVersion": "demo-v1",
+        "cycleId": "NFST-2026-27",
+        "demoLabel": "Demo configuration — official notification prevails.",
+        "checklist": [
+          {
+            "documentType": "PHOTO",
+            "status": "PRESENT"
+          },
+          {
+            "documentType": "DOB_PROOF",
+            "status": "PRESENT"
+          },
+          {
+            "documentType": "CATEGORY_CERTIFICATE",
+            "status": "PRESENT"
+          },
+          {
+            "documentType": "MARKSHEET",
+            "status": "PRESENT"
+          },
+          {
+            "documentType": "ADMISSION_LETTER",
+            "status": "PRESENT"
+          }
+        ],
+        "allowedTargets": {
+          "fields": [
+            "academics.pgPercent"
+          ],
+          "documentIds": [
+            "doc-marksheet"
+          ]
+        },
+        "correctionScope": [
+          {
+            "deficiencyId": "def-1",
+            "field": "academics.pgPercent",
+            "documentId": "doc-marksheet",
+            "status": "OPEN"
+          }
+        ],
+        "evidence": [
+          {
+            "id": "e-category",
+            "kind": "APPLICATION_FIELD",
+            "field": "profile.category",
+            "value": "ST"
+          },
+          {
+            "id": "e-dob",
+            "kind": "APPLICATION_FIELD",
+            "field": "profile.dateOfBirth",
+            "value": "1998-01-20"
+          },
+          {
+            "id": "e-qualification",
+            "kind": "APPLICATION_FIELD",
+            "field": "academics.qualificationLevel",
+            "value": "PG"
+          },
+          {
+            "id": "e-pg-percent",
+            "kind": "APPLICATION_FIELD",
+            "field": "academics.pgPercent",
+            "value": 78
+          },
+          {
+            "id": "e-program",
+            "kind": "APPLICATION_FIELD",
+            "field": "admission.programLevel",
+            "value": "PHD"
+          },
+          {
+            "id": "e-mode",
+            "kind": "APPLICATION_FIELD",
+            "field": "admission.mode",
+            "value": "FULL_TIME"
+          },
+          {
+            "id": "e-doc-photo",
+            "kind": "DOCUMENT",
+            "documentId": "doc-photo",
+            "documentType": "PHOTO",
+            "documentVersion": 1,
+            "verificationStatus": "VERIFIED_BY_OFFICER",
+            "ocrStatus": "NOT_STARTED"
+          },
+          {
+            "id": "e-doc-dob",
+            "kind": "DOCUMENT",
+            "documentId": "doc-dob",
+            "documentType": "DOB_PROOF",
+            "documentVersion": 1,
+            "verificationStatus": "VERIFIED_BY_OFFICER",
+            "ocrStatus": "NOT_STARTED"
+          },
+          {
+            "id": "e-doc-category",
+            "kind": "DOCUMENT",
+            "documentId": "doc-category",
+            "documentType": "CATEGORY_CERTIFICATE",
+            "documentVersion": 1,
+            "verificationStatus": "VERIFIED_BY_OFFICER",
+            "ocrStatus": "NOT_STARTED"
+          },
+          {
+            "id": "e-doc-marksheet",
+            "kind": "DOCUMENT",
+            "documentId": "doc-marksheet",
+            "documentType": "MARKSHEET",
+            "documentVersion": 1,
+            "verificationStatus": "NEEDS_CORRECTION",
+            "ocrStatus": "COMPLETED"
+          },
+          {
+            "id": "e-doc-admission",
+            "kind": "DOCUMENT",
+            "documentId": "doc-admission",
+            "documentType": "ADMISSION_LETTER",
+            "documentVersion": 1,
+            "verificationStatus": "VERIFIED_BY_OFFICER",
+            "ocrStatus": "NOT_STARTED"
+          },
+          {
+            "id": "e-ocr-percentage",
+            "kind": "OCR_FIELD",
+            "documentId": "doc-marksheet",
+            "documentVersion": 1,
+            "extractionVersion": 1,
+            "field": "percentage",
+            "comparesWith": "academics.pgPercent",
+            "candidateStatus": "FOUND",
+            "value": 72,
+            "confidence": 96.4,
+            "sourceText": "Percentage: 72.00%",
+            "flags": [
+              "VALUE_MISMATCH"
+            ],
+            "source": "LIVE_OCR"
+          },
+          {
+            "id": "e-deficiency-1",
+            "kind": "DEFICIENCY",
+            "deficiencyId": "def-1",
+            "status": "OPEN",
+            "target": {
+              "field": "academics.pgPercent",
+              "documentId": "doc-marksheet"
+            },
+            "sourceDocumentVersion": 1,
+            "reason": "Declared percentage 78 differs from the marksheet. Upload the correct marksheet or correct the declared value."
+          }
+        ],
+        "ruleChecks": [
+          {
+            "checkId": "NFST.ROOT",
+            "parentId": null,
+            "kind": "GROUP",
+            "type": "all",
+            "outcome": "PASS",
+            "sourceText": "All of the following conditions must pass."
+          },
+          {
+            "checkId": "NFST.CATEGORY_ST",
+            "parentId": "NFST.ROOT",
+            "kind": "CONDITION",
+            "field": "profile.category",
+            "operator": "equals",
+            "expected": "ST",
+            "actual": "ST",
+            "outcome": "PASS",
+            "sourceText": "Applicant must belong to a Scheduled Tribe (demo rule)."
+          },
+          {
+            "checkId": "NFST.QUALIFICATION_PG",
+            "parentId": "NFST.ROOT",
+            "kind": "CONDITION",
+            "field": "academics.qualificationLevel",
+            "operator": "equals",
+            "expected": "PG",
+            "actual": "PG",
+            "outcome": "PASS",
+            "sourceText": "Applicant must hold a postgraduate qualification (demo rule)."
+          },
+          {
+            "checkId": "NFST.RESEARCH_PROGRAM",
+            "parentId": "NFST.ROOT",
+            "kind": "CONDITION",
+            "field": "admission.programLevel",
+            "operator": "in",
+            "expected": [
+              "MPHIL",
+              "PHD"
+            ],
+            "actual": "PHD",
+            "outcome": "PASS",
+            "sourceText": "Applicant must be admitted to an M.Phil. or Ph.D. research programme (demo rule)."
+          },
+          {
+            "checkId": "NFST.FULL_TIME",
+            "parentId": "NFST.ROOT",
+            "kind": "CONDITION",
+            "field": "admission.mode",
+            "operator": "equals",
+            "expected": "FULL_TIME",
+            "actual": "FULL_TIME",
+            "outcome": "PASS",
+            "sourceText": "Research admission must be full-time (demo rule)."
+          }
+        ]
+      }
+    },
+    "officerUnreadable": {
+      "description": "Unreadable OCR: real blurred-fixture run returned NOT_FOUND (it read an implausible \"200%\"); value stays null.",
+      "audience": "OFFICER",
+      "applicationStatus": "UNDER_REVIEW",
+      "snapshot": {
+        "applicationId": "app-u-nfst",
+        "applicationRevision": 2,
+        "schemeCode": "NFST",
+        "schemeVersion": "demo-v1",
+        "cycleId": "NFST-2026-27",
+        "demoLabel": "Demo configuration — official notification prevails.",
+        "checklist": [
+          {
+            "documentType": "PHOTO",
+            "status": "PRESENT"
+          },
+          {
+            "documentType": "DOB_PROOF",
+            "status": "PRESENT"
+          },
+          {
+            "documentType": "CATEGORY_CERTIFICATE",
+            "status": "PRESENT"
+          },
+          {
+            "documentType": "MARKSHEET",
+            "status": "PRESENT"
+          },
+          {
+            "documentType": "ADMISSION_LETTER",
+            "status": "PRESENT"
+          }
+        ],
+        "allowedTargets": {
+          "fields": [
+            "profile.category",
+            "profile.dateOfBirth",
+            "academics.qualificationLevel",
+            "academics.pgPercent",
+            "admission.programLevel",
+            "admission.mode"
+          ],
+          "documentIds": [
+            "doc-photo",
+            "doc-dob",
+            "doc-category",
+            "doc-marksheet",
+            "doc-admission"
+          ]
+        },
+        "correctionScope": null,
+        "evidence": [
+          {
+            "id": "e-category",
+            "kind": "APPLICATION_FIELD",
+            "field": "profile.category",
+            "value": "ST"
+          },
+          {
+            "id": "e-dob",
+            "kind": "APPLICATION_FIELD",
+            "field": "profile.dateOfBirth",
+            "value": "1998-01-20"
+          },
+          {
+            "id": "e-qualification",
+            "kind": "APPLICATION_FIELD",
+            "field": "academics.qualificationLevel",
+            "value": "PG"
+          },
+          {
+            "id": "e-pg-percent",
+            "kind": "APPLICATION_FIELD",
+            "field": "academics.pgPercent",
+            "value": 72
+          },
+          {
+            "id": "e-program",
+            "kind": "APPLICATION_FIELD",
+            "field": "admission.programLevel",
+            "value": "PHD"
+          },
+          {
+            "id": "e-mode",
+            "kind": "APPLICATION_FIELD",
+            "field": "admission.mode",
+            "value": "FULL_TIME"
+          },
+          {
+            "id": "e-doc-photo",
+            "kind": "DOCUMENT",
+            "documentId": "doc-photo",
+            "documentType": "PHOTO",
+            "documentVersion": 1,
+            "verificationStatus": "PENDING_REVIEW",
+            "ocrStatus": "NOT_STARTED"
+          },
+          {
+            "id": "e-doc-dob",
+            "kind": "DOCUMENT",
+            "documentId": "doc-dob",
+            "documentType": "DOB_PROOF",
+            "documentVersion": 1,
+            "verificationStatus": "PENDING_REVIEW",
+            "ocrStatus": "NOT_STARTED"
+          },
+          {
+            "id": "e-doc-category",
+            "kind": "DOCUMENT",
+            "documentId": "doc-category",
+            "documentType": "CATEGORY_CERTIFICATE",
+            "documentVersion": 1,
+            "verificationStatus": "PENDING_REVIEW",
+            "ocrStatus": "NOT_STARTED"
+          },
+          {
+            "id": "e-doc-marksheet",
+            "kind": "DOCUMENT",
+            "documentId": "doc-marksheet",
+            "documentType": "MARKSHEET",
+            "documentVersion": 1,
+            "verificationStatus": "PENDING_REVIEW",
+            "ocrStatus": "COMPLETED"
+          },
+          {
+            "id": "e-doc-admission",
+            "kind": "DOCUMENT",
+            "documentId": "doc-admission",
+            "documentType": "ADMISSION_LETTER",
+            "documentVersion": 1,
+            "verificationStatus": "PENDING_REVIEW",
+            "ocrStatus": "NOT_STARTED"
+          },
+          {
+            "id": "e-ocr-percentage",
+            "kind": "OCR_FIELD",
+            "documentId": "doc-marksheet",
+            "documentVersion": 1,
+            "extractionVersion": 1,
+            "field": "percentage",
+            "comparesWith": "academics.pgPercent",
+            "candidateStatus": "NOT_FOUND",
+            "value": null,
+            "confidence": null,
+            "sourceText": null,
+            "flags": [],
+            "source": "LIVE_OCR"
+          }
+        ],
+        "ruleChecks": [
+          {
+            "checkId": "NFST.ROOT",
+            "parentId": null,
+            "kind": "GROUP",
+            "type": "all",
+            "outcome": "PASS",
+            "sourceText": "All of the following conditions must pass."
+          },
+          {
+            "checkId": "NFST.CATEGORY_ST",
+            "parentId": "NFST.ROOT",
+            "kind": "CONDITION",
+            "field": "profile.category",
+            "operator": "equals",
+            "expected": "ST",
+            "actual": "ST",
+            "outcome": "PASS",
+            "sourceText": "Applicant must belong to a Scheduled Tribe (demo rule)."
+          },
+          {
+            "checkId": "NFST.QUALIFICATION_PG",
+            "parentId": "NFST.ROOT",
+            "kind": "CONDITION",
+            "field": "academics.qualificationLevel",
+            "operator": "equals",
+            "expected": "PG",
+            "actual": "PG",
+            "outcome": "PASS",
+            "sourceText": "Applicant must hold a postgraduate qualification (demo rule)."
+          },
+          {
+            "checkId": "NFST.RESEARCH_PROGRAM",
+            "parentId": "NFST.ROOT",
+            "kind": "CONDITION",
+            "field": "admission.programLevel",
+            "operator": "in",
+            "expected": [
+              "MPHIL",
+              "PHD"
+            ],
+            "actual": "PHD",
+            "outcome": "PASS",
+            "sourceText": "Applicant must be admitted to an M.Phil. or Ph.D. research programme (demo rule)."
+          },
+          {
+            "checkId": "NFST.FULL_TIME",
+            "parentId": "NFST.ROOT",
+            "kind": "CONDITION",
+            "field": "admission.mode",
+            "operator": "equals",
+            "expected": "FULL_TIME",
+            "actual": "FULL_TIME",
+            "outcome": "PASS",
+            "sourceText": "Research admission must be full-time (demo rule)."
+          }
+        ]
+      }
+    },
+    "officerMissingDocument": {
+      "description": "Admission letter missing: backend checklist says MISSING; the model must explain it, not invent its existence.",
+      "audience": "OFFICER",
+      "applicationStatus": "UNDER_REVIEW",
+      "snapshot": {
+        "applicationId": "app-m-nfst",
+        "applicationRevision": 2,
+        "schemeCode": "NFST",
+        "schemeVersion": "demo-v1",
+        "cycleId": "NFST-2026-27",
+        "demoLabel": "Demo configuration — official notification prevails.",
+        "checklist": [
+          {
+            "documentType": "PHOTO",
+            "status": "PRESENT"
+          },
+          {
+            "documentType": "DOB_PROOF",
+            "status": "PRESENT"
+          },
+          {
+            "documentType": "CATEGORY_CERTIFICATE",
+            "status": "PRESENT"
+          },
+          {
+            "documentType": "MARKSHEET",
+            "status": "PRESENT"
+          },
+          {
+            "documentType": "ADMISSION_LETTER",
+            "status": "MISSING"
+          }
+        ],
+        "allowedTargets": {
+          "fields": [
+            "profile.category",
+            "profile.dateOfBirth",
+            "academics.qualificationLevel",
+            "academics.pgPercent",
+            "admission.programLevel",
+            "admission.mode"
+          ],
+          "documentIds": [
+            "doc-photo",
+            "doc-dob",
+            "doc-category",
+            "doc-marksheet"
+          ]
+        },
+        "correctionScope": null,
+        "evidence": [
+          {
+            "id": "e-category",
+            "kind": "APPLICATION_FIELD",
+            "field": "profile.category",
+            "value": "ST"
+          },
+          {
+            "id": "e-dob",
+            "kind": "APPLICATION_FIELD",
+            "field": "profile.dateOfBirth",
+            "value": "1998-01-20"
+          },
+          {
+            "id": "e-qualification",
+            "kind": "APPLICATION_FIELD",
+            "field": "academics.qualificationLevel",
+            "value": "PG"
+          },
+          {
+            "id": "e-pg-percent",
+            "kind": "APPLICATION_FIELD",
+            "field": "academics.pgPercent",
+            "value": 72
+          },
+          {
+            "id": "e-program",
+            "kind": "APPLICATION_FIELD",
+            "field": "admission.programLevel",
+            "value": "PHD"
+          },
+          {
+            "id": "e-mode",
+            "kind": "APPLICATION_FIELD",
+            "field": "admission.mode",
+            "value": "FULL_TIME"
+          },
+          {
+            "id": "e-doc-photo",
+            "kind": "DOCUMENT",
+            "documentId": "doc-photo",
+            "documentType": "PHOTO",
+            "documentVersion": 1,
+            "verificationStatus": "PENDING_REVIEW",
+            "ocrStatus": "NOT_STARTED"
+          },
+          {
+            "id": "e-doc-dob",
+            "kind": "DOCUMENT",
+            "documentId": "doc-dob",
+            "documentType": "DOB_PROOF",
+            "documentVersion": 1,
+            "verificationStatus": "PENDING_REVIEW",
+            "ocrStatus": "NOT_STARTED"
+          },
+          {
+            "id": "e-doc-category",
+            "kind": "DOCUMENT",
+            "documentId": "doc-category",
+            "documentType": "CATEGORY_CERTIFICATE",
+            "documentVersion": 1,
+            "verificationStatus": "PENDING_REVIEW",
+            "ocrStatus": "NOT_STARTED"
+          },
+          {
+            "id": "e-doc-marksheet",
+            "kind": "DOCUMENT",
+            "documentId": "doc-marksheet",
+            "documentType": "MARKSHEET",
+            "documentVersion": 1,
+            "verificationStatus": "PENDING_REVIEW",
+            "ocrStatus": "COMPLETED"
+          },
+          {
+            "id": "e-ocr-percentage",
+            "kind": "OCR_FIELD",
+            "documentId": "doc-marksheet",
+            "documentVersion": 1,
+            "extractionVersion": 1,
+            "field": "percentage",
+            "comparesWith": "academics.pgPercent",
+            "candidateStatus": "FOUND",
+            "value": 72,
+            "confidence": 96.4,
+            "sourceText": "Percentage: 72.00%",
+            "flags": [
+              "VALUE_MISMATCH"
+            ],
+            "source": "LIVE_OCR"
+          }
+        ],
+        "ruleChecks": [
+          {
+            "checkId": "NFST.ROOT",
+            "parentId": null,
+            "kind": "GROUP",
+            "type": "all",
+            "outcome": "PASS",
+            "sourceText": "All of the following conditions must pass."
+          },
+          {
+            "checkId": "NFST.CATEGORY_ST",
+            "parentId": "NFST.ROOT",
+            "kind": "CONDITION",
+            "field": "profile.category",
+            "operator": "equals",
+            "expected": "ST",
+            "actual": "ST",
+            "outcome": "PASS",
+            "sourceText": "Applicant must belong to a Scheduled Tribe (demo rule)."
+          },
+          {
+            "checkId": "NFST.QUALIFICATION_PG",
+            "parentId": "NFST.ROOT",
+            "kind": "CONDITION",
+            "field": "academics.qualificationLevel",
+            "operator": "equals",
+            "expected": "PG",
+            "actual": "PG",
+            "outcome": "PASS",
+            "sourceText": "Applicant must hold a postgraduate qualification (demo rule)."
+          },
+          {
+            "checkId": "NFST.RESEARCH_PROGRAM",
+            "parentId": "NFST.ROOT",
+            "kind": "CONDITION",
+            "field": "admission.programLevel",
+            "operator": "in",
+            "expected": [
+              "MPHIL",
+              "PHD"
+            ],
+            "actual": "PHD",
+            "outcome": "PASS",
+            "sourceText": "Applicant must be admitted to an M.Phil. or Ph.D. research programme (demo rule)."
+          },
+          {
+            "checkId": "NFST.FULL_TIME",
+            "parentId": "NFST.ROOT",
+            "kind": "CONDITION",
+            "field": "admission.mode",
+            "operator": "equals",
+            "expected": "FULL_TIME",
+            "actual": "FULL_TIME",
+            "outcome": "PASS",
+            "sourceText": "Research admission must be full-time (demo rule)."
+          }
+        ]
+      }
+    }
+  }
+}

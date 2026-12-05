@@ -1,0 +1,76 @@
+{
+  "contract": "M4 provider.generate({ messages, tools, signal }) adapter mapping, O1 proposal for joint review with the lead",
+  "verification": "Wire shapes follow Groq's OpenAI-compatible chat completions API and the lead's Day 1 live notes in README. Member 3 has not yet run a live Groq call: no AI_API_KEY is configured on this machine.",
+  "provider": { "id": "groq", "model": "openai/gpt-oss-120b", "endpoint": "POST https://api.groq.com/openai/v1/chat/completions" },
+  "adapterRules": [
+    "One HTTP request per generate() call. No retries, no repair calls, no fallback provider.",
+    "Pass the supplied AbortSignal to fetch, so an engine deadline cancels the network request.",
+    "When tools are attached: send tool_choice 'auto' and no response_format (Groq rejects json mode combined with tools).",
+    "When tools is an empty array: omit tools and tool_choice entirely.",
+    "Tool call arguments arrive as JSON text; parse them into an object. Unparseable arguments throw AI_INVALID_OUTPUT.",
+    "Final content is passed through as text. The lead's validateReport parses and validates it; the adapter does not repair it.",
+    "Never log or return the API key, request headers, or full prompt text in errors."
+  ],
+  "requestMapping": {
+    "normalized": {
+      "messages": [
+        { "role": "system", "content": "Scholarship evidence assistant (review-v1). Read-only analysis. ..." },
+        { "role": "user", "content": "{\"applicationRevision\":4,\"schemeCode\":\"NFST\",...}" },
+        { "role": "assistant", "toolCalls": [{ "id": "call_1", "name": "readEvidence", "arguments": { "evidenceIds": ["e-pg-percent", "e-ocr-percentage"] } }] },
+        { "role": "tool", "toolCallId": "call_1", "name": "readEvidence", "content": "[{\"id\":\"e-pg-percent\",\"value\":78},{\"id\":\"e-ocr-percentage\",\"value\":72}]" }
+      ],
+      "tools": [
+        { "name": "readEvidence", "description": "Read authorized evidenceIds from the current immutable snapshot only.", "parameters": { "type": "object", "properties": { "evidenceIds": { "type": "array", "items": { "type": "string" }, "minItems": 1, "maxItems": 50 } }, "required": ["evidenceIds"], "additionalProperties": false } }
+      ]
+    },
+    "groqWire": {
+      "model": "openai/gpt-oss-120b",
+      "messages": [
+        { "role": "system", "content": "Scholarship evidence assistant (review-v1). Read-only analysis. ..." },
+        { "role": "user", "content": "{\"applicationRevision\":4,\"schemeCode\":\"NFST\",...}" },
+        { "role": "assistant", "content": null, "tool_calls": [{ "id": "call_1", "type": "function", "function": { "name": "readEvidence", "arguments": "{\"evidenceIds\":[\"e-pg-percent\",\"e-ocr-percentage\"]}" } }] },
+        { "role": "tool", "tool_call_id": "call_1", "content": "[{\"id\":\"e-pg-percent\",\"value\":78},{\"id\":\"e-ocr-percentage\",\"value\":72}]" }
+      ],
+      "tools": [
+        { "type": "function", "function": { "name": "readEvidence", "description": "Read authorized evidenceIds from the current immutable snapshot only.", "parameters": { "type": "object", "properties": { "evidenceIds": { "type": "array", "items": { "type": "string" }, "minItems": 1, "maxItems": 50 } }, "required": ["evidenceIds"], "additionalProperties": false } } }
+      ],
+      "tool_choice": "auto",
+      "temperature": 0
+    }
+  },
+  "responseMapping": [
+    {
+      "name": "tool call turn",
+      "groqWire": {
+        "choices": [{ "index": 0, "finish_reason": "tool_calls", "message": { "role": "assistant", "content": null, "tool_calls": [{ "id": "call_2", "type": "function", "function": { "name": "readRuleChecks", "arguments": "{\"checkIds\":[\"NFST.ROOT\"]}" } }] } }],
+        "usage": { "prompt_tokens": 1210, "completion_tokens": 41, "total_tokens": 1251 }
+      },
+      "normalized": {
+        "type": "tool_calls",
+        "toolCalls": [{ "id": "call_2", "name": "readRuleChecks", "arguments": { "checkIds": ["NFST.ROOT"] } }],
+        "usage": { "promptTokens": 1210, "completionTokens": 41, "totalTokens": 1251 }
+      }
+    },
+    {
+      "name": "final turn",
+      "groqWire": {
+        "choices": [{ "index": 0, "finish_reason": "stop", "message": { "role": "assistant", "content": "{\"summary\":\"Declared PG percentage 78 differs from the OCR candidate 72 on marksheet v1.\",\"findings\":[{\"code\":\"VALUE_MISMATCH\",\"priority\":\"REVIEW\",\"message\":\"Declared 78% vs OCR candidate 72% (confidence 96.4).\",\"target\":{\"field\":\"academics.pgPercent\",\"documentId\":\"doc-marksheet\"},\"evidenceIds\":[\"e-pg-percent\",\"e-ocr-percentage\"]}],\"correctionDrafts\":[{\"target\":{\"field\":\"academics.pgPercent\",\"documentId\":\"doc-marksheet\"},\"message\":\"Please check your postgraduate percentage against your marksheet and correct the value or upload the correct marksheet.\",\"evidenceIds\":[\"e-pg-percent\",\"e-ocr-percentage\"]}],\"limitations\":[\"OCR shows what text was read; an officer must confirm the value.\"]}" } }],
+        "usage": { "prompt_tokens": 1530, "completion_tokens": 180, "total_tokens": 1710 }
+      },
+      "normalized": {
+        "type": "final",
+        "content": "{\"summary\":\"Declared PG percentage 78 differs from the OCR candidate 72 on marksheet v1.\",\"findings\":[{\"code\":\"VALUE_MISMATCH\",\"priority\":\"REVIEW\",\"message\":\"Declared 78% vs OCR candidate 72% (confidence 96.4).\",\"target\":{\"field\":\"academics.pgPercent\",\"documentId\":\"doc-marksheet\"},\"evidenceIds\":[\"e-pg-percent\",\"e-ocr-percentage\"]}],\"correctionDrafts\":[{\"target\":{\"field\":\"academics.pgPercent\",\"documentId\":\"doc-marksheet\"},\"message\":\"Please check your postgraduate percentage against your marksheet and correct the value or upload the correct marksheet.\",\"evidenceIds\":[\"e-pg-percent\",\"e-ocr-percentage\"]}],\"limitations\":[\"OCR shows what text was read; an officer must confirm the value.\"]}",
+        "usage": { "promptTokens": 1530, "completionTokens": 180, "totalTokens": 1710 }
+      }
+    }
+  ],
+  "errorMapping": [
+    { "transport": "HTTP 429 with retry-after: 7", "throws": { "statusCode": 429, "code": "AI_RATE_LIMITED", "retryAfterMs": 7000 } },
+    { "transport": "AbortSignal aborted (engine deadline or caller cancel)", "throws": { "statusCode": 504, "code": "AI_TIMEOUT" } },
+    { "transport": "HTTP 400 error.code tool_use_failed (model emitted pseudo-tool 'json')", "throws": { "statusCode": 503, "code": "AI_INVALID_OUTPUT" }, "openQuestion": "Engine currently rethrows only AI_RATE_LIMITED/AI_TIMEOUT/AI_UNAVAILABLE and converts other errors to AI_UNAVAILABLE. Should AI_INVALID_OUTPUT from transport be allowed through?" },
+    { "transport": "Unparseable tool call arguments JSON", "throws": { "statusCode": 503, "code": "AI_INVALID_OUTPUT" } },
+    { "transport": "HTTP 401/403 (bad key, no access to model)", "throws": { "statusCode": 503, "code": "AI_UNAVAILABLE" } },
+    { "transport": "HTTP 5xx, network/DNS failure", "throws": { "statusCode": 503, "code": "AI_UNAVAILABLE" } },
+    { "transport": "AI_ENABLED=false or no AI_API_KEY/AI_MODEL (endpoint layer, before any call)", "throws": { "statusCode": 503, "code": "AI_DISABLED" } }
+  ]
+}
