@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { DemoPolicyBanner } from '../../schemes/components/DemoPolicyBanner.jsx';
 import { EmptyState, ErrorState, LoadingState } from '../../schemes/components/StateViews.jsx';
+import { canRunAiCheck, deriveAiCheckState } from '../aiCheck.js';
+import { CheckMyApplicationPanel } from '../components/CheckMyApplicationPanel.jsx';
 import { CorrectionsPanel } from '../components/CorrectionsPanel.jsx';
 import { DeclaredDataForm } from '../components/DeclaredDataForm.jsx';
 import { DocumentsSection } from '../components/DocumentsSection.jsx';
@@ -9,7 +11,7 @@ import { StatusBadge } from '../components/StatusBadge.jsx';
 import { SubmissionPanel } from '../components/SubmissionPanel.jsx';
 import { Timeline } from '../components/Timeline.jsx';
 import { STATUS_INFO, buildDeclaredPatch, dirtyPaths, fieldErrorsFromServer, formatDateTime } from '../fields.js';
-import { useApplication, useResubmitApplication, useSaveApplication, useSubmitApplication } from '../hooks.js';
+import { useAiCheck, useApplication, useResubmitApplication, useRunAiCheck, useSaveApplication, useSubmitApplication } from '../hooks.js';
 import { useUnsavedChangesWarning } from '../useUnsavedChangesWarning.js';
 
 const STEPS = [
@@ -29,10 +31,23 @@ export function ApplicationPage() {
   const [clientErrors, setClientErrors] = useState({});
   const [savedAt, setSavedAt] = useState(null);
   const [step, setStep] = useState('details');
+  const [focusRequest, setFocusRequest] = useState(null);
 
   const application = query.data;
   const dirty = application ? dirtyPaths(edits, application.declaredData).length > 0 : false;
   useUnsavedChangesWarning(dirty);
+
+  const checkVisible = step === 'submit' && canRunAiCheck(application);
+  const aiCheck = useAiCheck(id, { enabled: checkVisible });
+  const runCheck = useRunAiCheck(id);
+
+  // Links to a field or document (corrections, checklist, AI findings) open the step that shows it.
+  useEffect(() => {
+    if (!focusRequest) return;
+    const element = document.getElementById(focusRequest.id);
+    element?.scrollIntoView?.({ block: 'center' });
+    element?.focus?.();
+  }, [focusRequest]);
 
   if (query.isPending) return <main className="mx-auto max-w-4xl p-4"><LoadingState label="Loading application…" /></main>;
   if (query.isError) {
@@ -82,9 +97,24 @@ export function ApplicationPage() {
   );
 
   const statusWrite = application.status === 'NEEDS_CORRECTION' ? resubmit : submit;
+  const correctionMode = application.status === 'NEEDS_CORRECTION';
+
+  const onLinkClick = (event) => {
+    const anchor = event.target.closest?.('a[href^="#field-"], a[href^="#document-"]');
+    if (!anchor) return;
+    event.preventDefault();
+    const targetId = decodeURIComponent(anchor.getAttribute('href').slice(1));
+    setStep(targetId.startsWith('field-') ? 'details' : 'documents');
+    setFocusRequest({ id: targetId });
+  };
+
+  // A failed run only describes the revision it was started for; after a reload or save it no longer applies.
+  const runError = runCheck.variables?.expectedRevision === application.revision ? runCheck.error : null;
+  const report = aiCheck.data ?? null;
+  const checkState = deriveAiCheckState({ report, isRunning: runCheck.isPending, error: runError });
 
   return (
-    <main className="mx-auto max-w-4xl space-y-6 p-4">
+    <main className="mx-auto max-w-4xl space-y-6 p-4" onClickCapture={onLinkClick}>
       <Link to="/applications" className="text-sm font-medium text-blue-700 underline">← My applications</Link>
       <header className="space-y-2">
         <div className="flex flex-wrap items-center gap-3">
@@ -113,6 +143,11 @@ export function ApplicationPage() {
       ) : null}
       {respond.error ? <p role="alert" className="text-sm text-red-700">Your note was not sent: {respond.error.status === 409 ? 'the application changed; reload and try again.' : respond.error.message}</p> : null}
 
+      {correctionMode ? (
+        <p className="rounded-md border border-amber-300 bg-white px-3 py-2 text-sm text-amber-950" data-testid="correction-mode">
+          <strong>Correction mode:</strong> you can change only the items the officer asked about. Everything else stays as you submitted it.
+        </p>
+      ) : null}
       <CorrectionsPanel application={application} onRespond={onRespond} responding={respond.isPending} />
 
       <nav aria-label="Application steps">
@@ -142,6 +177,12 @@ export function ApplicationPage() {
         </div>
       ) : null}
       {step === 'documents' ? <DocumentsSection application={application} uploadEnabled={uploadEnabled} /> : null}
+      {checkVisible ? (
+        <CheckMyApplicationPanel application={application} report={report} state={checkState} error={runError}
+          loadError={aiCheck.error} dirty={dirty}
+          onRun={() => runCheck.mutate({ expectedRevision: application.revision })}
+          onReload={() => { runCheck.reset(); query.refetch(); aiCheck.refetch(); }} />
+      ) : null}
       {step === 'submit' ? (
         <SubmissionPanel application={application} dirty={dirty} mutation={statusWrite}
           onConfirm={() => statusWrite.mutate({ expectedRevision: application.revision })} />

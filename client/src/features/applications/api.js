@@ -53,6 +53,10 @@ export function createApplicationsApi(request = sharedRequest, { fetchContent = 
       return request(`/applications/${id(applicationId)}/documents`, { method: 'POST', body: form });
     },
     openDocument: (documentId, version, { signal } = {}) =>
-      fetchContent(`/documents/${id(documentId)}/content?version=${encodeURIComponent(version)}`, { signal })
+      fetchContent(`/documents/${id(documentId)}/content?version=${encodeURIComponent(version)}`, { signal }),
+    // M4's applicant AI check. The server derives the audience; it is never sent.
+    getAiCheck: (applicationId, { signal } = {}) => request(`/applications/${id(applicationId)}/ai-check`, { signal }),
+    runAiCheck: (applicationId, { expectedRevision }) =>
+      request(`/applications/${id(applicationId)}/ai-check`, { method: 'POST', body: { expectedRevision } })
   };
 }

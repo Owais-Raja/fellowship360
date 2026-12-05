@@ -1,4 +1,4 @@
-# Applicant screens (M3, A4)
+# Applicant screens (M3, A4 and A5)
 
 **Owner:** Sanvi (Member 2), issue #8. **Branch:** `feature/m3-applicant-screens`, stacked on #14, which provides the server API these screens call.
 
@@ -48,15 +48,42 @@ import { ApplicationPage, MyApplicationsPage, NewApplicationPage } from '../feat
   - Only the targeted fields are editable, and only the targeted document has an upload, which sends `targetDeficiencyId`.
   - An optional note goes through `PATCH deficiencyResponses`.
   - Resubmit stays disabled while any correction is OPEN.
+- **Links** to a field or document (corrections, checklist, AI findings) open the step that shows it and focus the item.
 - **Final states** are read-only. APPROVED is labelled "Scrutiny approved" and explained as not a scholarship award.
+
+## Check my application (A5)
+
+Shown on **Review and submit** while the application is DRAFT or NEEDS_CORRECTION. It calls M4's endpoints:
+- `GET /applications/:id/ai-check`: the latest report or `null`.
+- `POST /applications/:id/ai-check` with `{ expectedRevision }`. `audience` is never sent.
+
+- **Optional and advisory:**
+  - The check never edits fields and never blocks Submit; every message says the applicant can submit without it.
+  - The panel states and their order follow M6's `AiAnalysisPanel` contract: running > error > none > stale > failed > ready (`aiCheck.js`, `components/CheckMyApplicationPanel.jsx`).
+  - Once M6's panel is merged, the page can render it with the same `report`, `state`, `error`, `onRun` and `onOpenTarget` values, and this panel can be removed.
+- **Runs on the saved revision:**
+  - The button is disabled while there are unsaved edits and while a check is running.
+  - Every save, upload or note refetches the GET, so the server's `isStale` drives a "results may be out of date" banner.
+- **Errors:** each AI error code has fixed wording, and the server's text is not shown. `CONFLICT` and `AI_SOURCE_CHANGED` offer **Reload application**. A failed run is shown only for the revision it ran on.
+- **Safety:**
+  - Model text is rendered as plain React text.
+  - Links come only from the finding's `target`.
+  - Evidence is described in plain words; a missing value is shown as "unknown", never 0.
+  - Mock reports carry `provider: 'fixture'` and are labelled "Fixture — not live AI output".
+- **Correction mode:** a banner explains the scope. A finding about an item outside the correction request gets no edit link; it tells the applicant to mention it in the note to the officer.
 
 ## Mocks and tests
 
 - `mocks/applicationFixtures.json` is **recorded from the real M3 server code** by `mocks/buildFixtures.js`. `tests/mocks.contract.test.js` fails if the two drift apart. To regenerate, run `node client/src/features/applications/mocks/writeFixtures.mjs`.
 - `mocks/handlers.js` contains MSW handlers that serve only recorded responses. Any other write returns 501 `MOCK_NOT_AVAILABLE`, so the mocks never invent a result.
-- Tests: `fields.test.js` (form logic), `api.test.js` (paths, bodies, multipart), `pages.test.jsx` (the screens, driven by the recorded fixtures) and `mocks.contract.test.js`.
+- `mocks/aiCheckFixtures.js` contains applicant AI reports. M4 is not merged, so they cannot be recorded from the server. Instead `tests/aiCheckFixtures.contract.test.js` checks each report against:
+  - the server's own `validateReport` (APPLICANT audience)
+  - the OpenAPI `AiReportData` required fields
+  - the recorded application they refer to (same ID, revision, scheme version and document IDs)
+- Tests: `aiCheck.test.jsx` (check logic, panel states, correction mode and step links), `fields.test.js` (form logic), `api.test.js` (paths, bodies, multipart), `pages.test.jsx` (the screens, driven by the recorded fixtures) and `mocks.contract.test.js`.
 
 ## Not in this PR
 
-- **A5:** the *Check my application* button (M4's `/ai-check` endpoints and M6's `AiAnalysisPanel`), plus the stale-report UX.
+- M6's shared `AiAnalysisPanel` is not used yet: it is still on an unmerged branch.
+- The optional OCR "Extract fields" button (`/documents/:id/extract`) is not included.
 - No browser visual review yet. The routes are not wired until the lead edits `AppRouter.jsx`.

@@ -3,6 +3,7 @@
 // return 501 MOCK_NOT_AVAILABLE for anything else: they never invent a result.
 import { http, HttpResponse } from 'msw';
 import fixtures from './applicationFixtures.json';
+import { aiCheckEnvelope, aiCheckReports } from './aiCheckFixtures.js';
 
 const detailExamples = fixtures['GET /applications/:id'];
 const byId = new Map(Object.values(detailExamples).map((example) => [example.data.id, example]));
@@ -23,5 +24,16 @@ export const applicationsHandlers = [
   http.post('*/api/v1/applications/:id/submit', notAvailable),
   http.post('*/api/v1/applications/:id/resubmit', notAvailable),
   http.post('*/api/v1/applications/:id/documents', notAvailable),
-  http.get('*/api/v1/documents/:id/content', notAvailable)
+  http.get('*/api/v1/documents/:id/content', notAvailable),
+  // AI check: no saved report until a check runs; a run answers with the fixture report for that
+  // revision (labelled "Fixture — not live AI output" on screen) or 409 if the revision is stale.
+  http.get('*/api/v1/applications/:id/ai-check', () => HttpResponse.json(aiCheckEnvelope(null))),
+  http.post('*/api/v1/applications/:id/ai-check', async ({ params, request }) => {
+    const { expectedRevision } = await request.json().catch(() => ({}));
+    const match = Object.values(aiCheckReports).find(({ data }) =>
+      data.applicationId === params.id && data.applicationRevision === expectedRevision && !data.isStale && data.findings.length > 0);
+    return match
+      ? HttpResponse.json(aiCheckEnvelope(match.data))
+      : HttpResponse.json({ error: { code: 'CONFLICT', message: 'No recorded check for this revision.' }, meta: { requestId: 'mock-request-id' } }, { status: 409 });
+  })
 ];

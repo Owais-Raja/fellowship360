@@ -33,6 +33,8 @@ function useDetailWrite(id, mutationFn) {
     onSuccess: (detail) => {
       client.setQueryData(applicationKeys.detail(id), detail);
       client.invalidateQueries({ queryKey: applicationKeys.mine() });
+      // The saved source changed, so the server recalculates whether the AI report is stale.
+      client.invalidateQueries({ queryKey: applicationKeys.aiCheck(id) });
     }
   });
 }
@@ -72,7 +74,32 @@ export function useUploadDocument(id) {
     mutationFn: (input) => api.upload(id, input),
     onSuccess: () => Promise.all([
       client.invalidateQueries({ queryKey: applicationKeys.detail(id) }),
-      client.invalidateQueries({ queryKey: applicationKeys.mine() })
+      client.invalidateQueries({ queryKey: applicationKeys.mine() }),
+      client.invalidateQueries({ queryKey: applicationKeys.aiCheck(id) })
     ])
+  });
+}
+
+/**
+ * Latest applicant AI report, or null. GET recalculates isStale on the server.
+ * Errors are reported to the panel but never block the application screens.
+ */
+export function useAiCheck(id, { enabled = true } = {}) {
+  const api = useApplicationsApi();
+  return useQuery({
+    queryKey: applicationKeys.aiCheck(id),
+    queryFn: ({ signal }) => api.getAiCheck(id, { signal }),
+    enabled: Boolean(id) && enabled,
+    retry: retryTransient
+  });
+}
+
+/** POST runs the check on the saved revision. Never retried automatically (quota, 30 s budget). */
+export function useRunAiCheck(id) {
+  const api = useApplicationsApi();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ expectedRevision }) => api.runAiCheck(id, { expectedRevision }),
+    onSuccess: (report) => client.setQueryData(applicationKeys.aiCheck(id), report)
   });
 }
