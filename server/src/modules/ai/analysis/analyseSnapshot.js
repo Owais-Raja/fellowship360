@@ -60,9 +60,10 @@ export async function analyseSnapshot({ snapshot, audience, provider, signal, li
   try {
     for (let modelCalls = 0; modelCalls < budgets.maxModelCalls; modelCalls += 1) {
       checkDeadline();
+      const allowTools = rounds < budgets.maxToolRounds && modelCalls + 1 < budgets.maxModelCalls;
       let raw;
       try {
-        raw = await generate(provider, { messages: structuredClone(messages), tools: structuredClone(analysisTools), signal: runSignal });
+        raw = await generate(provider, { messages: structuredClone(messages), tools: allowTools ? structuredClone(analysisTools) : [], signal: runSignal });
       } catch (error) {
         checkDeadline();
         if (error instanceof AppError && ['AI_RATE_LIMITED', 'AI_TIMEOUT', 'AI_UNAVAILABLE'].includes(error.code)) throw error;

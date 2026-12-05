@@ -107,7 +107,7 @@ The lead-owned `analyseSnapshot({ snapshot, audience, provider, signal, limits }
 
 - **Selected provider/model:** `AI_PROVIDER=groq`, `AI_MODEL=openai/gpt-oss-120b` (131,072 context window; observed account limits: 1,000 requests/day, 8,000 tokens/minute).
 - **Live check:** Tested `analyseSnapshot` end-to-end against live Groq with synthetic `officerMismatchExample` (`readEvidence` + `readRuleChecks` tool calls, 3,293 total tokens, 3.17s) and `applicantPreflightExample` (`readEvidence` tool call, 1,774 total tokens, 1.54s). Both passed `aiReportContentSchema` and target/evidence ID validation.
-- **Groq adapter note for Member 3:** Groq rejects `response_format: { type: 'json_object' }` when `tools` are supplied on the same request (`json mode cannot be combined with tool/function calling`). Use tool calling (`tool_choice: 'auto'`) without `response_format` when tools are attached.
+- **Groq adapter note for Member 3:** Groq rejects `response_format: { type: 'json_object' }` when `tools` are supplied on the same request (`json mode cannot be combined with tool/function calling`). Use tool calling (`tool_choice: 'auto'`) without `response_format` when tools are attached. Note also that `openai/gpt-oss-120b` can occasionally emit a pseudo-tool call `"json"` on Groq (returning `400 tool_use_failed` on the provider transport); map that cleanly to `AI_UNAVAILABLE` / `AI_INVALID_OUTPUT` or omit `tools` once the run reaches its final model-call budget (`maxModelCalls - 1`).
 - **xAI/Grok key check:** Returned `403 permission-denied` (monthly spending limit / credits exhausted), so Groq is configured as the active provider.
 
 ### Pending setup and verification
