@@ -1,7 +1,7 @@
 # Merge guide: integrating feature branches into `dev`
 
 **Audience:** the lead and any teammate who merges or rebases a feature branch.
-**Last checked:** 2026-12-05 against `origin/dev` at `0f0dde5`. Re-check the branch table before you merge, because it goes out of date quickly.
+**Last checked:** 2026-12-06 against `origin/dev` at `0f0dde5`. Re-check the branch table before you merge, because it goes out of date quickly.
 
 ## 1. Branch rules (from PROJECT-CONTEXT.md §15)
 
@@ -29,7 +29,9 @@
 | `feature/m1-starter-contracts` | 0 / 3 | Already merged into `dev` | Delete when the lead agrees |
 | `feature/m1-schemes-rules` | 6 / 4 | **Stale.** Its content was integrated into `dev` (from `ac595ee`) with later fixes. A trial merge gives **10 conflicts** | **Do not merge.** For new M2 changes, branch again from `dev` |
 | `feature/m5-review-contracts` | 7 / 0 | Ready for review | Merges cleanly |
-| `feature/m4-ocr-ai-spike` | 2 / 0 | Ready for review (this PR) | Merges cleanly |
+| `feature/m4-ocr-ai-spike` | 2 / 0 | PR #12, ready for review | Merges cleanly |
+| `feature/m4-ocr-worker-ai-endpoints` | stacked on #12 | Ready for review (O2–O5) | **Merge #12 first.** The PR diff then shrinks to O2–O5 only. New files only; no shared files changed |
+| M3 applications/documents (#8), M6 panels (#10) | none | No branch pushed yet | M4 and M5 depend on M3's ports; see `docs/m4-ocr-ai-handoff.md` §3 |
 
 **Trial merge, actually run:** `origin/dev` + `feature/m5-review-contracts` + `feature/m4-ocr-ai-spike`, in **either order**, produced no conflicts. On the merged result, `npm ci && npm run lint && npm test && npm run build` passed:
 - server Vitest: 85 tests;
@@ -71,7 +73,10 @@ Before you approve a PR:
 - The diff stays inside the author's owned paths, or the shared-file edits are agreed.
 - No `.env`, credentials, uploads or real personal data are committed. Fixtures are synthetic.
 
-## 5. Notes for whoever merges M4 (`feature/m4-ocr-ai-spike`)
+## 5. Notes for whoever merges M4 (`feature/m4-ocr-ai-spike`, then `feature/m4-ocr-worker-ai-endpoints`)
+
+- Merge order: #12 (O1), then the O2–O5 PR. Then the lead adds the mount and startup lines from `docs/m4-ocr-ai-handoff.md` §2 to the shared `routes/index.js` and `server.js`. M4 does not edit those files.
+- The OCR/AI Mongo repository tests start their own throwaway `mongodb-memory-server`, the same tool M2's tests use. They never touch `MONGODB_URI`.
 
 - Adds new files only. It changes no shared file, manifest or lockfile.
 - Its tests are Vitest files in `server/src/modules/ocr/tests` and `server/src/modules/ai/tests`. They run offline; they neither start Tesseract nor call the network.

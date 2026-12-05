@@ -81,7 +81,8 @@ export const ocrExtractionSchema = z.object({
   candidates: z.array(ocrCandidateSchema),
   // Read-time comparison with the application's current declared values.
   flags: z.array(ocrFlagSchema),
-  // True when the caller's application now points at a newer document version.
+  // GET only serves the current document version's extraction (a replacement inherits nothing),
+  // so this is true on fresh reads; a client compares it after the document changes.
   isCurrentVersion: z.boolean(),
   error: ocrErrorSchema.nullable()
 }).strict();
