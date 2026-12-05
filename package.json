@@ -1,0 +1,24 @@
+{
+  "name": "fellowship360",
+  "version": "0.1.0",
+  "private": true,
+  "description": "TribalScholar AI — Scholarship application and scrutiny prototype for NFST and NOS",
+  "workspaces": [
+    "server",
+    "client"
+  ],
+  "engines": {
+    "node": ">=20.18.0",
+    "npm": ">=10.0.0"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n server,client -c cyan,green \"npm run dev --workspace=server\" \"npm run dev --workspace=client\"",
+    "lint": "npm run lint --workspace=server && npm run lint --workspace=client",
+    "test": "npm run test --workspace=server && npm run test --workspace=client",
+    "build": "npm run build --workspace=client && npm run build --workspace=server",
+    "seed": "npm run seed --workspace=server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}

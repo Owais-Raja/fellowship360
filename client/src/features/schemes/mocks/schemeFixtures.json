@@ -1,0 +1,680 @@
+{
+  "_note": "Generated from server/src/modules/schemes (service + api-examples.json) for MSW and tests. Do not edit by hand; tests/mocks.contract.test.js fails if it drifts from the server.",
+  "list": [
+    {
+      "code": "NFST",
+      "name": "National Fellowship for Scheduled Tribes (demo)",
+      "version": "demo-v1",
+      "demoLabel": "Demo configuration — official notification prevails.",
+      "openCycles": [
+        {
+          "id": "NFST-2026-27",
+          "year": 2026,
+          "status": "OPEN",
+          "opensOn": "2026-12-01",
+          "closesOn": "2027-01-31",
+          "schemeVersion": "demo-v1"
+        }
+      ]
+    },
+    {
+      "code": "NOS",
+      "name": "National Overseas Scholarship for Scheduled Tribes (demo)",
+      "version": "demo-v1",
+      "demoLabel": "Demo configuration — official notification prevails.",
+      "openCycles": [
+        {
+          "id": "NOS-2026-27",
+          "year": 2026,
+          "status": "OPEN",
+          "opensOn": "2026-12-01",
+          "closesOn": "2027-01-31",
+          "schemeVersion": "demo-v1"
+        }
+      ]
+    }
+  ],
+  "details": {
+    "NFST": {
+      "code": "NFST",
+      "name": "National Fellowship for Scheduled Tribes (demo)",
+      "version": "demo-v1",
+      "status": "PUBLISHED",
+      "demoLabel": "Demo configuration — official notification prevails.",
+      "description": "Illustrative demo configuration for full-time research scholars. Not validated against current official policy.",
+      "rules": {
+        "id": "NFST.ROOT",
+        "all": [
+          {
+            "id": "NFST.CATEGORY_ST",
+            "field": "profile.category",
+            "op": "equals",
+            "value": "ST",
+            "source": {
+              "text": "Applicant must belong to a Scheduled Tribe (demo rule)."
+            }
+          },
+          {
+            "id": "NFST.QUALIFICATION_PG",
+            "field": "academics.qualificationLevel",
+            "op": "equals",
+            "value": "PG",
+            "source": {
+              "text": "Applicant must hold a postgraduate qualification (demo rule)."
+            }
+          },
+          {
+            "id": "NFST.RESEARCH_PROGRAM",
+            "field": "admission.programLevel",
+            "op": "in",
+            "value": [
+              "MPHIL",
+              "PHD"
+            ],
+            "source": {
+              "text": "Applicant must be admitted to an M.Phil. or Ph.D. research programme (demo rule)."
+            }
+          },
+          {
+            "id": "NFST.FULL_TIME",
+            "field": "admission.mode",
+            "op": "equals",
+            "value": "FULL_TIME",
+            "source": {
+              "text": "Research admission must be full-time (demo rule)."
+            }
+          }
+        ]
+      },
+      "documentRequirements": [
+        {
+          "type": "PHOTO",
+          "label": "Recent passport-size photograph",
+          "required": true
+        },
+        {
+          "type": "DOB_PROOF",
+          "label": "Date of birth evidence",
+          "required": true
+        },
+        {
+          "type": "CATEGORY_CERTIFICATE",
+          "label": "Scheduled Tribe certificate",
+          "required": true
+        },
+        {
+          "type": "MARKSHEET",
+          "label": "Postgraduate marksheet",
+          "required": true
+        },
+        {
+          "type": "ADMISSION_LETTER",
+          "label": "Full-time M.Phil./Ph.D. admission letter",
+          "required": true
+        }
+      ],
+      "meritStrategy": {
+        "id": "NFST_PG_PERCENT_DESC",
+        "description": "Officer-confirmed postgraduate percentage, highest first.",
+        "inputSource": "OFFICER_CONFIRMED",
+        "tieMethod": "COMPETITION",
+        "sortKeys": [
+          {
+            "field": "academics.pgPercent",
+            "direction": "DESC"
+          }
+        ]
+      },
+      "cycles": [
+        {
+          "id": "NFST-2026-27",
+          "schemeVersion": "demo-v1",
+          "year": 2026,
+          "status": "OPEN",
+          "opensOn": "2026-12-01",
+          "closesOn": "2027-01-31",
+          "ageAsOfDate": "2026-07-01"
+        }
+      ]
+    },
+    "NOS": {
+      "code": "NOS",
+      "name": "National Overseas Scholarship for Scheduled Tribes (demo)",
+      "version": "demo-v1",
+      "status": "PUBLISHED",
+      "demoLabel": "Demo configuration — official notification prevails.",
+      "description": "Illustrative demo configuration for overseas Master's/Ph.D. study. Institution ranks are synthetic demo data, not live QS data.",
+      "rules": {
+        "id": "NOS.ROOT",
+        "all": [
+          {
+            "id": "NOS.CATEGORY",
+            "field": "profile.category",
+            "op": "in",
+            "value": [
+              "ST",
+              "PVTG"
+            ],
+            "source": {
+              "text": "Applicant must belong to a Scheduled Tribe or PVTG (demo rule)."
+            }
+          },
+          {
+            "id": "NOS.INCOME_MAX",
+            "field": "profile.familyIncome",
+            "op": "lte",
+            "value": 600000,
+            "source": {
+              "text": "Total family income must not exceed INR 6,00,000 per year (demo rule)."
+            }
+          },
+          {
+            "id": "NOS.QUALIFYING_PERCENT_MIN",
+            "field": "academics.qualifyingPercent",
+            "op": "gte",
+            "value": 55,
+            "source": {
+              "text": "Qualifying examination percentage must be at least 55% (demo rule)."
+            }
+          },
+          {
+            "id": "NOS.AGE_LIMIT",
+            "any": [
+              {
+                "id": "NOS.AGE_MASTERS",
+                "all": [
+                  {
+                    "id": "NOS.AGE_MASTERS.LEVEL",
+                    "field": "admission.programLevel",
+                    "op": "equals",
+                    "value": "MASTERS",
+                    "source": {
+                      "text": "Age limit for Master's applicants applies to Master's programmes (demo rule)."
+                    }
+                  },
+                  {
+                    "id": "NOS.AGE_MASTERS.MAX",
+                    "field": "derived.ageYears",
+                    "op": "lte",
+                    "value": 32,
+                    "source": {
+                      "text": "Master's applicants must be at most 32 years old on the cycle's age-as-of date (demo rule)."
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "NOS.AGE_PHD",
+                "all": [
+                  {
+                    "id": "NOS.AGE_PHD.LEVEL",
+                    "field": "admission.programLevel",
+                    "op": "equals",
+                    "value": "PHD",
+                    "source": {
+                      "text": "Age limit for Ph.D. applicants applies to Ph.D. programmes (demo rule)."
+                    }
+                  },
+                  {
+                    "id": "NOS.AGE_PHD.MAX",
+                    "field": "derived.ageYears",
+                    "op": "lte",
+                    "value": 35,
+                    "source": {
+                      "text": "Ph.D. applicants must be at most 35 years old on the cycle's age-as-of date (demo rule)."
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "NOS.QS_RANK_MAX",
+            "field": "admission.institutionQsRank",
+            "op": "lte",
+            "value": 1000,
+            "source": {
+              "text": "Admitting institution must have a configured QS rank of 1,000 or better. Demo ranks are synthetic, not live QS data."
+            }
+          }
+        ]
+      },
+      "documentRequirements": [
+        {
+          "type": "PHOTO",
+          "label": "Recent passport-size photograph",
+          "required": true
+        },
+        {
+          "type": "DOB_PROOF",
+          "label": "Date of birth evidence",
+          "required": true
+        },
+        {
+          "type": "CATEGORY_CERTIFICATE",
+          "label": "Scheduled Tribe / PVTG certificate",
+          "required": true
+        },
+        {
+          "type": "MARKSHEET",
+          "label": "Qualifying examination marksheet",
+          "required": true
+        },
+        {
+          "type": "INCOME_CERTIFICATE",
+          "label": "Family income certificate",
+          "required": true
+        },
+        {
+          "type": "ADMISSION_LETTER",
+          "label": "Overseas Master's/Ph.D. admission letter",
+          "required": true
+        }
+      ],
+      "meritStrategy": {
+        "id": "NOS_QS_RANK_ASC_PERCENT_DESC",
+        "description": "Officer-confirmed QS rank, best (lowest) first; then qualifying percentage, highest first.",
+        "inputSource": "OFFICER_CONFIRMED",
+        "tieMethod": "COMPETITION",
+        "sortKeys": [
+          {
+            "field": "admission.institutionQsRank",
+            "direction": "ASC"
+          },
+          {
+            "field": "academics.qualifyingPercent",
+            "direction": "DESC"
+          }
+        ]
+      },
+      "cycles": [
+        {
+          "id": "NOS-2026-27",
+          "schemeVersion": "demo-v1",
+          "year": 2026,
+          "status": "OPEN",
+          "opensOn": "2026-12-01",
+          "closesOn": "2027-01-31",
+          "ageAsOfDate": "2027-04-01"
+        }
+      ]
+    }
+  },
+  "evaluations": {
+    "examplePass": {
+      "request": {
+        "params": {
+          "code": "NFST"
+        },
+        "body": {
+          "cycleId": "NFST-2026-27",
+          "inputs": {
+            "profile": {
+              "category": "ST",
+              "dateOfBirth": "1997-08-20"
+            },
+            "academics": {
+              "qualificationLevel": "PG",
+              "pgPercent": 78
+            },
+            "admission": {
+              "programLevel": "PHD",
+              "mode": "FULL_TIME"
+            }
+          }
+        }
+      },
+      "data": {
+        "schemeCode": "NFST",
+        "schemeVersion": "demo-v1",
+        "cycleId": "NFST-2026-27",
+        "ageAsOfDate": "2026-07-01",
+        "inputSource": "DECLARED",
+        "outcome": "PASS",
+        "derived": {
+          "ageYears": 28
+        },
+        "demoLabel": "Demo configuration — official notification prevails.",
+        "evaluatedAt": "2026-12-05T10:00:00.000Z",
+        "groups": [
+          {
+            "checkId": "NFST.ROOT",
+            "type": "all",
+            "parentId": null,
+            "outcome": "PASS"
+          }
+        ],
+        "checks": [
+          {
+            "checkId": "NFST.CATEGORY_ST",
+            "parentId": "NFST.ROOT",
+            "field": "profile.category",
+            "operator": "equals",
+            "expected": "ST",
+            "actual": "ST",
+            "outcome": "PASS",
+            "reason": null,
+            "source": "Applicant must belong to a Scheduled Tribe (demo rule)."
+          },
+          {
+            "checkId": "NFST.QUALIFICATION_PG",
+            "parentId": "NFST.ROOT",
+            "field": "academics.qualificationLevel",
+            "operator": "equals",
+            "expected": "PG",
+            "actual": "PG",
+            "outcome": "PASS",
+            "reason": null,
+            "source": "Applicant must hold a postgraduate qualification (demo rule)."
+          },
+          {
+            "checkId": "NFST.RESEARCH_PROGRAM",
+            "parentId": "NFST.ROOT",
+            "field": "admission.programLevel",
+            "operator": "in",
+            "expected": [
+              "MPHIL",
+              "PHD"
+            ],
+            "actual": "PHD",
+            "outcome": "PASS",
+            "reason": null,
+            "source": "Applicant must be admitted to an M.Phil. or Ph.D. research programme (demo rule)."
+          },
+          {
+            "checkId": "NFST.FULL_TIME",
+            "parentId": "NFST.ROOT",
+            "field": "admission.mode",
+            "operator": "equals",
+            "expected": "FULL_TIME",
+            "actual": "FULL_TIME",
+            "outcome": "PASS",
+            "reason": null,
+            "source": "Research admission must be full-time (demo rule)."
+          }
+        ]
+      }
+    },
+    "exampleFail": {
+      "request": {
+        "params": {
+          "code": "NFST"
+        },
+        "body": {
+          "cycleId": "NFST-2026-27",
+          "inputs": {
+            "profile": {
+              "category": "ST",
+              "dateOfBirth": "1997-08-20"
+            },
+            "academics": {
+              "qualificationLevel": "PG",
+              "pgPercent": 71
+            },
+            "admission": {
+              "programLevel": "PHD",
+              "mode": "PART_TIME"
+            }
+          }
+        }
+      },
+      "data": {
+        "schemeCode": "NFST",
+        "schemeVersion": "demo-v1",
+        "cycleId": "NFST-2026-27",
+        "ageAsOfDate": "2026-07-01",
+        "inputSource": "DECLARED",
+        "outcome": "FAIL",
+        "derived": {
+          "ageYears": 28
+        },
+        "demoLabel": "Demo configuration — official notification prevails.",
+        "evaluatedAt": "2026-12-05T10:00:00.000Z",
+        "groups": [
+          {
+            "checkId": "NFST.ROOT",
+            "type": "all",
+            "parentId": null,
+            "outcome": "FAIL"
+          }
+        ],
+        "checks": [
+          {
+            "checkId": "NFST.CATEGORY_ST",
+            "parentId": "NFST.ROOT",
+            "field": "profile.category",
+            "operator": "equals",
+            "expected": "ST",
+            "actual": "ST",
+            "outcome": "PASS",
+            "reason": null,
+            "source": "Applicant must belong to a Scheduled Tribe (demo rule)."
+          },
+          {
+            "checkId": "NFST.QUALIFICATION_PG",
+            "parentId": "NFST.ROOT",
+            "field": "academics.qualificationLevel",
+            "operator": "equals",
+            "expected": "PG",
+            "actual": "PG",
+            "outcome": "PASS",
+            "reason": null,
+            "source": "Applicant must hold a postgraduate qualification (demo rule)."
+          },
+          {
+            "checkId": "NFST.RESEARCH_PROGRAM",
+            "parentId": "NFST.ROOT",
+            "field": "admission.programLevel",
+            "operator": "in",
+            "expected": [
+              "MPHIL",
+              "PHD"
+            ],
+            "actual": "PHD",
+            "outcome": "PASS",
+            "reason": null,
+            "source": "Applicant must be admitted to an M.Phil. or Ph.D. research programme (demo rule)."
+          },
+          {
+            "checkId": "NFST.FULL_TIME",
+            "parentId": "NFST.ROOT",
+            "field": "admission.mode",
+            "operator": "equals",
+            "expected": "FULL_TIME",
+            "actual": "PART_TIME",
+            "outcome": "FAIL",
+            "reason": null,
+            "source": "Research admission must be full-time (demo rule)."
+          }
+        ]
+      }
+    },
+    "exampleUnknown": {
+      "request": {
+        "params": {
+          "code": "NOS"
+        },
+        "body": {
+          "cycleId": "NOS-2026-27",
+          "inputs": {
+            "profile": {
+              "category": "ST",
+              "dateOfBirth": "1999-03-15"
+            },
+            "academics": {
+              "qualificationLevel": "UG",
+              "qualifyingPercent": 68
+            },
+            "admission": {
+              "programLevel": "MASTERS",
+              "mode": "FULL_TIME",
+              "institutionQsRank": 240
+            }
+          }
+        }
+      },
+      "data": {
+        "schemeCode": "NOS",
+        "schemeVersion": "demo-v1",
+        "cycleId": "NOS-2026-27",
+        "ageAsOfDate": "2027-04-01",
+        "inputSource": "DECLARED",
+        "outcome": "UNKNOWN",
+        "derived": {
+          "ageYears": 28
+        },
+        "demoLabel": "Demo configuration — official notification prevails.",
+        "evaluatedAt": "2026-12-05T10:00:00.000Z",
+        "groups": [
+          {
+            "checkId": "NOS.ROOT",
+            "type": "all",
+            "parentId": null,
+            "outcome": "UNKNOWN"
+          },
+          {
+            "checkId": "NOS.AGE_LIMIT",
+            "type": "any",
+            "parentId": "NOS.ROOT",
+            "outcome": "PASS"
+          },
+          {
+            "checkId": "NOS.AGE_MASTERS",
+            "type": "all",
+            "parentId": "NOS.AGE_LIMIT",
+            "outcome": "PASS"
+          },
+          {
+            "checkId": "NOS.AGE_PHD",
+            "type": "all",
+            "parentId": "NOS.AGE_LIMIT",
+            "outcome": "FAIL"
+          }
+        ],
+        "checks": [
+          {
+            "checkId": "NOS.CATEGORY",
+            "parentId": "NOS.ROOT",
+            "field": "profile.category",
+            "operator": "in",
+            "expected": [
+              "ST",
+              "PVTG"
+            ],
+            "actual": "ST",
+            "outcome": "PASS",
+            "reason": null,
+            "source": "Applicant must belong to a Scheduled Tribe or PVTG (demo rule)."
+          },
+          {
+            "checkId": "NOS.INCOME_MAX",
+            "parentId": "NOS.ROOT",
+            "field": "profile.familyIncome",
+            "operator": "lte",
+            "expected": 600000,
+            "actual": null,
+            "outcome": "UNKNOWN",
+            "reason": "MISSING_INPUT",
+            "source": "Total family income must not exceed INR 6,00,000 per year (demo rule)."
+          },
+          {
+            "checkId": "NOS.QUALIFYING_PERCENT_MIN",
+            "parentId": "NOS.ROOT",
+            "field": "academics.qualifyingPercent",
+            "operator": "gte",
+            "expected": 55,
+            "actual": 68,
+            "outcome": "PASS",
+            "reason": null,
+            "source": "Qualifying examination percentage must be at least 55% (demo rule)."
+          },
+          {
+            "checkId": "NOS.AGE_MASTERS.LEVEL",
+            "parentId": "NOS.AGE_MASTERS",
+            "field": "admission.programLevel",
+            "operator": "equals",
+            "expected": "MASTERS",
+            "actual": "MASTERS",
+            "outcome": "PASS",
+            "reason": null,
+            "source": "Age limit for Master's applicants applies to Master's programmes (demo rule)."
+          },
+          {
+            "checkId": "NOS.AGE_MASTERS.MAX",
+            "parentId": "NOS.AGE_MASTERS",
+            "field": "derived.ageYears",
+            "operator": "lte",
+            "expected": 32,
+            "actual": 28,
+            "outcome": "PASS",
+            "reason": null,
+            "source": "Master's applicants must be at most 32 years old on the cycle's age-as-of date (demo rule)."
+          },
+          {
+            "checkId": "NOS.AGE_PHD.LEVEL",
+            "parentId": "NOS.AGE_PHD",
+            "field": "admission.programLevel",
+            "operator": "equals",
+            "expected": "PHD",
+            "actual": "MASTERS",
+            "outcome": "FAIL",
+            "reason": null,
+            "source": "Age limit for Ph.D. applicants applies to Ph.D. programmes (demo rule)."
+          },
+          {
+            "checkId": "NOS.AGE_PHD.MAX",
+            "parentId": "NOS.AGE_PHD",
+            "field": "derived.ageYears",
+            "operator": "lte",
+            "expected": 35,
+            "actual": 28,
+            "outcome": "PASS",
+            "reason": null,
+            "source": "Ph.D. applicants must be at most 35 years old on the cycle's age-as-of date (demo rule)."
+          },
+          {
+            "checkId": "NOS.QS_RANK_MAX",
+            "parentId": "NOS.ROOT",
+            "field": "admission.institutionQsRank",
+            "operator": "lte",
+            "expected": 1000,
+            "actual": 240,
+            "outcome": "PASS",
+            "reason": null,
+            "source": "Admitting institution must have a configured QS rank of 1,000 or better. Demo ranks are synthetic, not live QS data."
+          }
+        ]
+      }
+    }
+  },
+  "errors": {
+    "schemeNotFound": {
+      "error": {
+        "code": "SCHEME_NOT_FOUND",
+        "message": "No scheme with code UNKNOWN"
+      }
+    },
+    "validation": {
+      "error": {
+        "code": "VALIDATION_ERROR",
+        "message": "Check the highlighted fields",
+        "fields": {
+          "cycleId": "Required",
+          "inputs.derived": "Derived values are computed by the server and cannot be supplied"
+        }
+      }
+    },
+    "cycleNotFound": {
+      "error": {
+        "code": "CYCLE_NOT_FOUND",
+        "message": "No cycle NOS-2026-27 for scheme NFST"
+      }
+    },
+    "unauthenticated": {
+      "error": {
+        "code": "UNAUTHENTICATED",
+        "message": "Sign in to continue"
+      }
+    }
+  }
+}
