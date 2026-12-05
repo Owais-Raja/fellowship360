@@ -1,0 +1,169 @@
+// Pure review operations. Persistence, authorization and application transitions
+// are supplied by the owning modules when the shared scaffold lands.
+export class ReviewError extends Error {
+  constructor(code, message) {
+    super(message);
+    this.name = 'ReviewError';
+    this.code = code;
+    this.status = code === 'INVALID_INPUT' ? 400 : code === 'FORBIDDEN' ? 403 : 409;
+  }
+}
+
+const requireText = (value, name) => {
+  if (typeof value !== 'string' || !value.trim()) {
+    throw new ReviewError('INVALID_INPUT', `${name} is required`);
+  }
+  return value.trim();
+};
+
+const requireVersion = (value, name) => {
+  if (!Number.isSafeInteger(value) || value < 1) {
+    throw new ReviewError('INVALID_INPUT', `${name} must be a positive integer`);
+  }
+  return value;
+};
+
+const requireRevision = (application, expectedRevision) => {
+  if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 1) {
+    throw new ReviewError('INVALID_INPUT', 'expectedRevision must be a positive integer');
+  }
+  if (application.revision !== expectedRevision) {
+    throw new ReviewError('STALE_REVISION', 'Application revision changed; refresh the review');
+  }
+};
+
+const requireOfficer = (actor) => {
+  if (!actor || !['officer', 'admin'].includes(actor.role) || !actor.id) {
+    throw new ReviewError('FORBIDDEN', 'Officer or admin access required');
+  }
+};
+
+const requireUnderReview = (application) => {
+  if (application.status !== 'UNDER_REVIEW') {
+    throw new ReviewError('INVALID_STATE', 'Application must be under review');
+  }
+};
+
+const currentDocument = (documents, id, version) => {
+  const document = documents.find((item) => item.id === id && item.isCurrent);
+  if (!document || document.version !== version) {
+    throw new ReviewError('STALE_DOCUMENT', 'Document version changed; refresh the review');
+  }
+  return document;
+};
+
+const actionMeta = (actor, now) => {
+  requireOfficer(actor);
+  const at = new Date(now);
+  if (Number.isNaN(at.getTime())) throw new ReviewError('INVALID_INPUT', 'Invalid action time');
+  return { actorId: actor.id, at: at.toISOString() };
+};
+
+export function prepareStartReview({ application, expectedRevision, actor, now }) {
+  requireOfficer(actor);
+  requireRevision(application, expectedRevision);
+  if (!['SUBMITTED', 'RESUBMITTED'].includes(application.status)) {
+    throw new ReviewError('INVALID_STATE', 'Only submitted applications can enter review');
+  }
+  return { applicationId: application.id, expectedRevision, transition: 'UNDER_REVIEW', ...actionMeta(actor, now) };
+}
+
+export function prepareDeficiencies({ application, documents, items, expectedRevision, actor, now, validateAnalysis }) {
+  requireOfficer(actor);
+  requireRevision(application, expectedRevision);
+  requireUnderReview(application);
+  if (!Array.isArray(items) || !items.length) {
+    throw new ReviewError('INVALID_INPUT', 'At least one deficiency is required');
+  }
+  const meta = actionMeta(actor, now);
+  return items.map((item) => {
+    const target = item?.target;
+    if (!target || Boolean(target.field) === Boolean(target.documentId)) {
+      throw new ReviewError('INVALID_INPUT', 'Exactly one field or document target is required');
+    }
+    const normalizedTarget = target.field
+      ? { field: requireText(target.field, 'target.field') }
+      : { documentId: requireText(target.documentId, 'target.documentId'), documentVersion: requireVersion(target.documentVersion, 'target.documentVersion') };
+    if (normalizedTarget.documentId) {
+      currentDocument(documents, normalizedTarget.documentId, normalizedTarget.documentVersion);
+    }
+    if (item.aiProvenance) {
+      const analysisId = requireText(item.aiProvenance.analysisId, 'analysisId');
+      const sourceFingerprint = requireText(item.aiProvenance.sourceFingerprint, 'sourceFingerprint');
+      if (typeof validateAnalysis !== 'function' || !validateAnalysis({
+        analysisId, sourceFingerprint, applicationId: application.id, audience: 'OFFICER'
+      })) {
+        throw new ReviewError('STALE_ANALYSIS', 'AI analysis is unavailable or stale; refresh and re-analyse');
+      }
+    }
+    return {
+      applicationId: application.id,
+      target: normalizedTarget,
+      reason: requireText(item.reason, 'reason'),
+      expectedAction: requireText(item.expectedAction, 'expectedAction'),
+      status: 'OPEN',
+      opened: meta,
+      ...(item.aiProvenance ? { aiProvenance: {
+        analysisId: requireText(item.aiProvenance.analysisId, 'analysisId'),
+        sourceFingerprint: requireText(item.aiProvenance.sourceFingerprint, 'sourceFingerprint')
+      } } : {})
+    };
+  });
+}
+
+export function prepareResolution({ application, deficiency, documents, expectedRevision, resolutionNote, actor, now }) {
+  requireOfficer(actor);
+  requireRevision(application, expectedRevision);
+  requireUnderReview(application);
+  if (deficiency.applicationId !== application.id || deficiency.status !== 'RESPONDED') {
+    throw new ReviewError('INVALID_STATE', 'Only a responded deficiency in this application can be resolved');
+  }
+  if (deficiency.target.documentId) {
+    const replacement = documents.find((item) => item.id === deficiency.target.documentId && item.isCurrent);
+    if (!replacement || replacement.version <= deficiency.target.documentVersion || replacement.verificationStatus !== 'VERIFIED_BY_OFFICER') {
+      throw new ReviewError('REVIEW_REQUIRED', 'Verify the current replacement before resolving');
+    }
+  }
+  return { deficiencyId: deficiency.id, status: 'RESOLVED', resolutionNote: requireText(resolutionNote, 'resolutionNote'), resolved: actionMeta(actor, now) };
+}
+
+export function prepareVerification({ application, document, documentVersion, status, method, reason, evidenceRef, actor, now }) {
+  requireUnderReview(application);
+  requireOfficer(actor);
+  if (!document.isCurrent || document.version !== documentVersion) {
+    throw new ReviewError('STALE_DOCUMENT', 'Document version changed; refresh the review');
+  }
+  if (!['VERIFIED_BY_OFFICER', 'NEEDS_CORRECTION'].includes(status)) {
+    throw new ReviewError('INVALID_INPUT', 'Invalid verification status');
+  }
+  return {
+    documentId: document.id,
+    documentVersion: requireVersion(documentVersion, 'documentVersion'),
+    status,
+    method: requireText(method, 'method'),
+    reason: requireText(reason, 'reason'),
+    evidenceRef: evidenceRef == null ? null : requireText(evidenceRef, 'evidenceRef'),
+    ...actionMeta(actor, now)
+  };
+}
+
+export function officerReviewSnapshot({ application, documents, deficiencies, review }) {
+  return {
+    applicationId: application.id,
+    revision: application.revision,
+    status: application.status,
+    schemeCode: application.schemeCode,
+    schemeVersion: application.schemeVersion,
+    documents: structuredClone(documents),
+    deficiencies: structuredClone(deficiencies),
+    review: structuredClone(review)
+  };
+}
+
+export function applicantDeficiencies(deficiencies) {
+  return deficiencies.map(({ id, target, status, reason, expectedAction, response, resolution }) => ({
+    id, target: structuredClone(target), status, reason, expectedAction,
+    ...(response ? { response: structuredClone(response) } : {}),
+    ...(resolution?.applicantVisibleReason ? { resolutionReason: resolution.applicantVisibleReason } : {})
+  }));
+}
