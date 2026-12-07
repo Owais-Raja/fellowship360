@@ -7,26 +7,49 @@ import { RequireAuth } from '../auth/RequireAuth.jsx';
 import { SchemesApiProvider } from '../features/schemes/SchemesApiContext.jsx';
 import { SchemesPage } from '../features/schemes/pages/SchemesPage.jsx';
 import { SchemeDetailPage } from '../features/schemes/pages/SchemeDetailPage.jsx';
+import { ApplicationPage, MyApplicationsPage, NewApplicationPage } from '../features/applications';
+import { AiAnalysisPanel } from '../features/ai';
+import { EvidencePanel } from '../features/ocr';
+import { createOfficerReviewApi, OfficerReviewApp } from '../features/review';
 import { apiRequest } from '../api/client.js';
 
 const requestSchemeData = async (path, options) => (await apiRequest(path, options)).data;
+const officerReviewApi = createOfficerReviewApi(apiRequest);
 
 export function AppRouter() {
   return (
     <BrowserRouter>
       <SchemesApiProvider request={requestSchemeData}>
-      <Routes>
-        <Route element={<Layout />}>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route element={<RequireAuth />}>
-            <Route path="/account" element={<AccountPage />} />
-            <Route path="/schemes" element={<SchemesPage />} />
-            <Route path="/schemes/:code" element={<SchemeDetailPage getStartApplicationHref={null} />} />
+        <Routes>
+          <Route element={<Layout />}>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/login" element={<LoginPage />} />
+            <Route element={<RequireAuth />}>
+              <Route path="/account" element={<AccountPage />} />
+              <Route path="/schemes" element={<SchemesPage />} />
+              <Route path="/schemes/:code" element={<SchemeDetailPage />} />
+            </Route>
+            <Route element={<RequireAuth roles={['APPLICANT']} />}>
+              <Route path="/applications" element={<MyApplicationsPage />} />
+              <Route path="/applications/new" element={<NewApplicationPage />} />
+              <Route path="/applications/:id" element={<ApplicationPage />} />
+            </Route>
+            <Route element={<RequireAuth roles={['OFFICER', 'ADMIN']} />}>
+              <Route path="/officer" element={<Navigate to="/officer/review" replace />} />
+              <Route
+                path="/officer/review"
+                element={(
+                  <OfficerReviewApp
+                    api={officerReviewApi}
+                    EvidencePanel={EvidencePanel}
+                    AiAnalysisPanel={AiAnalysisPanel}
+                  />
+                )}
+              />
+            </Route>
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Route>
-      </Routes>
+        </Routes>
       </SchemesApiProvider>
     </BrowserRouter>
   );

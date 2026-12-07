@@ -25,8 +25,9 @@ it('opens scheme details through the app router and authenticated shared client'
   await screen.findAllByRole('article');
   fireEvent.click(document.querySelector('a[href="/schemes/NFST"]'));
   expect(await screen.findByRole('heading', { name: 'Who can apply' })).toBeInTheDocument();
-  expect(screen.getByText('Application creation is not available yet.')).toBeInTheDocument();
-  expect(screen.queryByRole('link', { name: /Start application/ })).not.toBeInTheDocument();
+  const startLinks = screen.getAllByRole('link', { name: /Start application/i });
+  expect(startLinks.length).toBeGreaterThan(0);
+  expect(startLinks[0].getAttribute('href')).toMatch(/^\/applications\/new\?cycleId=/);
   for (const [, options] of fetch.mock.calls.filter(([url]) => url.includes('/schemes'))) {
     expect(options.headers.Authorization).toBe('Bearer integration-token');
   }

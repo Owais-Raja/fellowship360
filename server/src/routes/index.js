@@ -1,40 +1,117 @@
+import path from 'node:path';
 import { Router } from 'express';
+import mongoose from 'mongoose';
 import { sendSuccess } from '../shared/response.js';
 import { createAuth } from '../modules/auth/auth.js';
 import { userRepository } from '../modules/auth/User.js';
-import mongoose from 'mongoose';
 import { createSchemesModule } from '../modules/schemes/index.js';
+import { createApplicationsModule } from '../modules/applications/index.js';
+import { createOcrModule } from '../modules/ocr/index.js';
+import { createAiModule } from '../modules/ai/index.js';
+import { createReviewModule } from '../modules/review/index.js';
+import { createApplicationsDashboardSource, createDashboardRouter } from '../modules/reports/index.js';
 
-export function createApiRouter({ env, getDbStatus, users = userRepository, schemesRepository }) {
+export function createApiRouter({
+  env,
+  db = mongoose,
+  getDbStatus,
+  users = userRepository,
+  schemesRepository,
+  applicationsRepository,
+  storage,
+  ocrRepository,
+  ocrRecognizer,
+  analysisRepository,
+  aiProvider,
+  reviewRepository,
+  appendAudit
+}) {
   const router = Router();
+  const moduleEnv = {
+    uploadDir: env.uploadDir || path.resolve(process.cwd(), 'uploads'),
+    maxUploadBytes: env.maxUploadBytes || 5 * 1024 * 1024,
+    ocrEnabled: env.ocrEnabled !== false,
+    ocrLang: env.ocrLang || 'eng',
+    aiEnabled: Boolean(env.aiEnabled),
+    aiProvider: env.aiProvider || 'groq',
+    aiModel: env.aiModel || '',
+    aiApiKey: env.aiApiKey || '',
+    aiTimeoutMs: env.aiTimeoutMs || 30000,
+    aiMaxModelCalls: env.aiMaxModelCalls || 3,
+    ...env
+  };
+
   const auth = createAuth({ env, users, getDbStatus });
   router.use('/auth', auth.router);
-  const schemes = createSchemesModule({ db: mongoose, repository: schemesRepository });
+
+  const schemes = createSchemesModule({ db, repository: schemesRepository });
   router.use(schemes.router({ Router, requireAuth: auth.authenticate }));
 
+  let review;
+  const applications = createApplicationsModule({
+    db,
+    env: moduleEnv,
+    schemes: schemes.service,
+    repository: applicationsRepository,
+    storage,
+    ...(appendAudit ? { appendAudit } : {}),
+    loadReviewNotes: (applicationId) => review?.loadReviewNotes(applicationId) ?? []
+  });
+  router.use(applications.router({ Router, authenticate: auth.authenticate }));
+
+  const ocr = createOcrModule({
+    db,
+    env: moduleEnv,
+    ports: applications.aiPorts,
+    repository: ocrRepository,
+    recognizer: ocrRecognizer
+  });
+  router.use(ocr.router({ Router, authenticate: auth.authenticate }));
+
+  const ai = createAiModule({
+    db,
+    env: moduleEnv,
+    ports: { loadCase: applications.aiPorts.loadCase },
+    schemes: schemes.service,
+    ocr: ocr.service,
+    repository: analysisRepository,
+    provider: aiProvider
+  });
+  router.use(ai.router({ Router, authenticate: auth.authenticate }));
+
+  review = createReviewModule({
+    db,
+    applications,
+    schemes: schemes.service,
+    ai,
+    ocr: ocr.service,
+    repository: reviewRepository,
+    ...(appendAudit ? { appendAudit } : {})
+  });
+  router.use('/officer', review.router({ Router, authenticate: auth.authenticate }));
+
+  router.use(createDashboardRouter({
+    Router,
+    requireAuth: auth.authenticate,
+    source: createApplicationsDashboardSource(applications.repository)
+  }));
+
   router.get('/health', (_req, res) => {
-    const db = typeof getDbStatus === 'function' ? getDbStatus() : { configured: false, connected: false };
+    const dbStatus = typeof getDbStatus === 'function' ? getDbStatus() : { configured: false, connected: false };
 
     return sendSuccess(res, {
       status: 'ok',
       service: 'tribalscholar-api',
       environment: env.nodeEnv,
-      db,
+      db: dbStatus,
       ai: {
-        enabled: env.aiEnabled,
+        enabled: Boolean(env.aiEnabled),
         provider: env.aiProvider,
         modelConfigured: Boolean(env.aiModel)
       }
     });
   });
 
-  // Module route mount registry (Lead owns shared route registration):
-  // M1: Authentication mounted above.
-  // M2: Schemes mounted above with shared authentication.
-  // M3: router.use('/applications', applicationsRouter); router.use('/documents', documentsRouter);
-  // M4: OCR + AI routes mounted via M4 module routers
-  // M5: router.use('/officer', officerRouter);
-  // M6: router.use('/dashboard', dashboardRouter);
-
+  router.modules = { auth, schemes, applications, ocr, ai, review };
   return router;
 }

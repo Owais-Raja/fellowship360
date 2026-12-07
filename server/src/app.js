@@ -8,7 +8,7 @@ import { requestIdMiddleware } from './middleware/requestId.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { createApiRouter } from './routes/index.js';
 
-export function createApp({ env = defaultEnv, getDbStatus, users, schemesRepository } = {}) {
+export function createApp({ env = defaultEnv, getDbStatus, ...deps } = {}) {
   const app = express();
 
   app.disable('x-powered-by');
@@ -27,7 +27,9 @@ export function createApp({ env = defaultEnv, getDbStatus, users, schemesReposit
     connected: mongoose.connection.readyState === 1
   });
 
-  app.use('/api/v1', createApiRouter({ env, users, schemesRepository, getDbStatus: getDbStatus || defaultDbStatus }));
+  const apiRouter = createApiRouter({ env, getDbStatus: getDbStatus || defaultDbStatus, ...deps });
+  app.locals.modules = apiRouter.modules;
+  app.use('/api/v1', apiRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

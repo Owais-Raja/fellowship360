@@ -3,6 +3,8 @@ import { useAuth } from '../auth/AuthContext.js';
 
 export function Layout() {
   const { user, signOut } = useAuth();
+  const isOfficer = user && ['OFFICER', 'ADMIN'].includes(user.role);
+
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
       <div className="bg-amber-100 border-b border-amber-300 px-4 py-1.5 text-center text-xs font-medium text-amber-900">
@@ -17,9 +19,23 @@ export function Layout() {
             <Link to="/" className="hover:text-slate-950">
               Overview
             </Link>
-            {user ? <><Link to="/schemes">Schemes</Link><Link to="/account">My account</Link><button onClick={signOut}>Sign out</button></> : <Link to="/login" className="hover:text-slate-950">
-              Sign in
-            </Link>}
+            {user ? (
+              <>
+                <Link to="/schemes" className="hover:text-slate-950">Schemes</Link>
+                {user.role === 'APPLICANT' ? (
+                  <Link to="/applications" className="hover:text-slate-950">My applications</Link>
+                ) : null}
+                {isOfficer ? (
+                  <Link to="/officer/review" className="hover:text-slate-950">Officer review</Link>
+                ) : null}
+                <Link to="/account" className="hover:text-slate-950">My account</Link>
+                <button type="button" onClick={signOut}>Sign out</button>
+              </>
+            ) : (
+              <Link to="/login" className="hover:text-slate-950">
+                Sign in
+              </Link>
+            )}
           </nav>
         </div>
       </header>

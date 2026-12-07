@@ -25,6 +25,7 @@ export function loadEnv(overrides = {}) {
     seedConfirmDb: source.SEED_CONFIRM_DB || '',
     seedOfficerPassword: source.SEED_OFFICER_PASSWORD || '',
     seedAdminPassword: source.SEED_ADMIN_PASSWORD || '',
+    seedApplicantPassword: source.SEED_APPLICANT_PASSWORD || '',
     jwtSecret: source.JWT_SECRET || '',
     jwtExpiresIn: source.JWT_EXPIRES_IN || '8h',
     uploadDir: path.resolve(repoRoot, source.UPLOAD_DIR || 'server/uploads'),
