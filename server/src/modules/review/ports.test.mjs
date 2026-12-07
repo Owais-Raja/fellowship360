@@ -1,0 +1,235 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { createApplicationsModule, createMemoryApplicationsRepository, createMemoryStorage } from '../applications/index.js';
+import { createAuditWriter } from '../audit/audit.js';
+import { createFixtureRepository, createSchemesService } from '../schemes/index.js';
+import { createMemoryReviewRepository, createReviewModule, ReviewError } from './index.js';
+
+const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+const applicant = { id: 'applicant-1', role: 'APPLICANT' };
+const officer = { id: 'officer-1', role: 'OFFICER' };
+const now = () => new Date('2026-12-07T10:00:00.000Z');
+
+async function buildWorld() {
+  const auditEvents = [];
+  const appendAudit = createAuditWriter({ insert: async (event) => { auditEvents.push(event); }, now });
+  const schemes = createSchemesService({ repository: createFixtureRepository(), now });
+  const repository = createMemoryApplicationsRepository();
+  const storage = createMemoryStorage();
+  let reviewModule;
+  const applications = createApplicationsModule({
+    env: { uploadDir: 'unused', maxUploadBytes: 64 * 1024 },
+    schemes,
+    repository,
+    storage,
+    appendAudit,
+    now,
+    loadReviewNotes: (id) => reviewModule?.loadReviewNotes(id) ?? []
+  });
+  const analyses = new Map();
+  const ai = {
+    async getAnalysis(id) {
+      return analyses.get(id) ?? null;
+    }
+  };
+  const extractions = new Map();
+  const ocr = {
+    async latestForDocuments(docs) {
+      return docs.map((doc) => extractions.get(`${doc.id}:${doc.version}`)).filter(Boolean);
+    }
+  };
+  const reviewRepo = createMemoryReviewRepository();
+  reviewModule = createReviewModule({
+    applications,
+    schemes,
+    ai,
+    ocr,
+    repository: reviewRepo,
+    appendAudit,
+    clock: now
+  });
+
+  const draft = await applications.service.createApplication(
+    { user: applicant, requestId: 'req-1' },
+    { schemeCode: 'NFST', cycleId: 'NFST-2026-27' }
+  );
+  await applications.service.updateApplication(
+    { user: applicant, requestId: 'req-2' },
+    draft.id,
+    {
+      expectedRevision: 1,
+      declaredData: {
+        profile: { category: 'ST', dateOfBirth: '1998-01-20' },
+        academics: { qualificationLevel: 'PG', pgPercent: 74 },
+        admission: { programLevel: 'PHD', mode: 'FULL_TIME' }
+      }
+    }
+  );
+  let revision = 2;
+  const docs = {};
+  for (const type of ['PHOTO', 'DOB_PROOF', 'CATEGORY_CERTIFICATE', 'MARKSHEET', 'ADMISSION_LETTER']) {
+    const uploaded = await applications.service.uploadDocument(
+      { user: applicant, requestId: 'req-upload' },
+      draft.id,
+      { documentType: type },
+      { buffer: PNG, size: PNG.length }
+    );
+    docs[type] = uploaded.document.id;
+    revision = uploaded.application.revision;
+  }
+  const submitted = await applications.service.submitApplication(
+    { user: applicant, requestId: 'req-submit' },
+    draft.id,
+    { expectedRevision: revision }
+  );
+
+  return { applications, reviewModule, auditEvents, analyses, extractions, applicationId: submitted.id, revision: submitted.revision, docs };
+}
+
+test('production M5 adapter completes full scrutiny, correction, confirmation, approval, and merit flow against real M2/M3', async () => {
+  const { applications, reviewModule, auditEvents, analyses, extractions, applicationId, revision, docs } = await buildWorld();
+  const { service } = reviewModule;
+
+  // Drafts are hidden; submitted application appears in queue.
+  const queue = await service.queue({ actor: officer, schemeCode: 'NFST' });
+  assert.equal(queue.length, 1);
+  assert.equal(queue[0].id, applicationId);
+
+  // Start review
+  const started = await service.start({ actor: officer, applicationId, expectedRevision: revision });
+  assert.equal(started.application.status, 'UNDER_REVIEW');
+
+  // Request AI-assisted deficiency (without expectedAction, verifying OpenAPI/M3 alignment)
+  analyses.set('analysis-1', {
+    analysisId: 'analysis-1',
+    applicationId,
+    audience: 'OFFICER',
+    sourceFingerprint: 'fp-1',
+    current: true
+  });
+  const requested = await service.requestDeficiencies({
+    actor: officer,
+    applicationId,
+    expectedRevision: started.application.revision,
+    items: [{
+      target: { field: 'academics.pgPercent', documentId: docs.MARKSHEET, documentVersion: 1 },
+      reason: 'Verify marksheet scan.',
+      aiProvenance: { analysisId: 'analysis-1', sourceFingerprint: 'fp-1' }
+    }]
+  });
+  assert.equal(requested.application.status, 'NEEDS_CORRECTION');
+  const deficiencyId = requested.deficiencies[0].id;
+
+  // Applicant uploads replacement marksheet and resubmits
+  const replaced = await applications.service.uploadDocument(
+    { user: applicant, requestId: 'req-replace' },
+    applicationId,
+    { documentType: 'MARKSHEET', targetDeficiencyId: deficiencyId },
+    { buffer: PNG, size: PNG.length }
+  );
+  const resubmitted = await applications.service.resubmitApplication(
+    { user: applicant, requestId: 'req-resubmit' },
+    applicationId,
+    { expectedRevision: replaced.application.revision }
+  );
+
+  // Re-start review
+  let current = await service.start({ actor: officer, applicationId, expectedRevision: resubmitted.revision });
+
+  // Attach M4 array-format OCR extraction for marksheet v2 (reading 74%)
+  extractions.set(`${docs.MARKSHEET}:2`, {
+    extractionId: 'ext-1',
+    documentId: docs.MARKSHEET,
+    documentVersion: 2,
+    extractionVersion: 1,
+    status: 'COMPLETED',
+    source: 'LIVE_OCR',
+    engine: { name: 'tesseract.js', version: '5.1.1', lang: 'eng' },
+    requestedAt: now().toISOString(),
+    completedAt: now().toISOString(),
+    durationMs: 120,
+    meanConfidence: 95,
+    rawText: '74%',
+    candidates: [{ field: 'percentage', status: 'FOUND', value: 74, confidence: 95, sourceText: '74%' }],
+    error: null
+  });
+
+  // Verify every current document
+  for (const type of ['PHOTO', 'DOB_PROOF', 'CATEGORY_CERTIFICATE', 'MARKSHEET', 'ADMISSION_LETTER']) {
+    const doc = current.documents.find((item) => item.id === docs[type] && item.isCurrent);
+    current = await service.verify({
+      actor: officer,
+      documentId: doc.id,
+      documentVersion: doc.version,
+      status: 'VERIFIED_BY_OFFICER',
+      method: 'MANUAL_DOCUMENT_INSPECTION',
+      reason: 'Verified against uploaded document.'
+    });
+  }
+
+  // Resolve responded deficiency
+  current = await service.resolve({
+    actor: officer,
+    deficiencyId,
+    expectedRevision: current.application.revision,
+    resolutionNote: 'Replacement marksheet v2 verified at 74%.'
+  });
+
+  // Confirm inputs: differing from OCR 74% without override reason is rejected
+  await assert.rejects(
+    service.confirm({
+      actor: officer,
+      applicationId,
+      expectedRevision: current.application.revision,
+      confirmedInputs: [{
+        field: 'academics.pgPercent',
+        value: 76,
+        sourceDocumentId: docs.MARKSHEET,
+        sourceDocumentVersion: 2
+      }]
+    }),
+    (error) => error instanceof ReviewError && error.code === 'INVALID_INPUT'
+  );
+
+  // Confirm inputs matching OCR 74%
+  const catDoc = current.documents.find((item) => item.id === docs.CATEGORY_CERTIFICATE && item.isCurrent);
+  const admDoc = current.documents.find((item) => item.id === docs.ADMISSION_LETTER && item.isCurrent);
+  const confirmed = await service.confirm({
+    actor: officer,
+    applicationId,
+    expectedRevision: current.application.revision,
+    confirmedInputs: [
+      { field: 'profile.category', value: 'ST', sourceDocumentId: catDoc.id, sourceDocumentVersion: catDoc.version },
+      { field: 'academics.qualificationLevel', value: 'PG', sourceDocumentId: docs.MARKSHEET, sourceDocumentVersion: 2 },
+      { field: 'academics.pgPercent', value: 74, sourceDocumentId: docs.MARKSHEET, sourceDocumentVersion: 2 },
+      { field: 'admission.programLevel', value: 'PHD', sourceDocumentId: admDoc.id, sourceDocumentVersion: admDoc.version },
+      { field: 'admission.mode', value: 'FULL_TIME', sourceDocumentId: admDoc.id, sourceDocumentVersion: admDoc.version }
+    ]
+  });
+  assert.equal(confirmed.review.eligibility, 'PASS');
+
+  // Approve scrutiny
+  const approved = await service.decide({
+    actor: officer,
+    applicationId,
+    expectedRevision: confirmed.application.revision,
+    decision: 'APPROVED',
+    reason: 'All NFST criteria and documents verified.'
+  });
+  assert.equal(approved.application.status, 'APPROVED');
+
+  // Merit preview returns ranked result
+  const merit = await service.merit({ actor: officer, cycleId: 'NFST-2026-27' });
+  assert.equal(merit.ranked.length, 1);
+  assert.equal(merit.ranked[0].applicationId, applicationId);
+  assert.equal(merit.ranked[0].rank, 1);
+
+  // Audit events recorded for every officer action
+  const actions = auditEvents.map((event) => event.action);
+  assert.ok(actions.includes('REVIEW_STARTED'));
+  assert.ok(actions.includes('CORRECTION_REQUESTED'));
+  assert.ok(actions.includes('DOCUMENT_VERIFIED'));
+  assert.ok(actions.includes('CORRECTION_RESOLVED'));
+  assert.ok(actions.includes('INPUTS_CONFIRMED'));
+  assert.ok(actions.includes('SCRUTINY_APPROVED'));
+});

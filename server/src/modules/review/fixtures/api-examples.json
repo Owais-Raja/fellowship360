@@ -1,0 +1,74 @@
+{
+  "queue": {
+    "data": [
+      { "id": "app-synthetic-1", "schemeCode": "NFST", "status": "SUBMITTED", "revision": 3 }
+    ],
+    "meta": { "requestId": "req-review-1" }
+  },
+  "review": {
+    "data": {
+      "applicationId": "app-synthetic-1",
+      "revision": 4,
+      "status": "UNDER_REVIEW",
+      "cycleId": "cycle-nfst-synthetic",
+      "schemeCode": "NFST",
+      "schemeVersion": 1,
+      "allowedFieldTargets": ["academics.pgPercent"],
+      "allowedConfirmedInputFields": ["academics.pgPercent"],
+      "declared": { "academics": { "pgPercent": 78 } },
+      "evaluation": null,
+      "documents": [
+        { "id": "doc-synthetic-1", "type": "PG_MARKSHEET", "version": 1, "isCurrent": true, "verificationStatus": "PENDING_REVIEW" }
+      ],
+      "deficiencies": [],
+      "review": { "confirmedInputs": [], "decisions": [] }
+    },
+    "meta": { "requestId": "req-review-2" }
+  },
+  "startReviewRequest": { "expectedRevision": 3 },
+  "deficiencyRequest": {
+    "expectedRevision": 4,
+    "items": [
+      {
+        "target": { "field": "academics.pgPercent", "documentId": "doc-synthetic-1", "documentVersion": 1 },
+        "reason": "The declared percentage differs from the synthetic marksheet.",
+        "expectedAction": "Upload a clear replacement marksheet."
+      }
+    ]
+  },
+  "verificationRequest": {
+    "documentVersion": 2,
+    "status": "VERIFIED_BY_OFFICER",
+    "method": "MANUAL_DOCUMENT_INSPECTION",
+    "reason": "The replacement values match the declared data.",
+    "evidenceRef": "doc-synthetic-1:v2"
+  },
+  "resolveRequest": {
+    "expectedRevision": 7,
+    "resolutionNote": "Reviewed and verified replacement version 2."
+  },
+  "confirmedInputsRequest": {
+    "expectedRevision": 7,
+    "confirmedInputs": [
+      { "field": "academics.pgPercent", "value": 72, "sourceDocumentId": "doc-synthetic-1", "sourceDocumentVersion": 2, "ocrOverrideReason": "Checked the clear replacement directly." }
+    ]
+  },
+  "decisionRequest": { "expectedRevision": 8, "decision": "APPROVED", "reason": "All mandatory documents verified and confirmed NFST rules PASS." },
+  "meritPreview": {
+    "data": {
+      "cycleId": "cycle-nfst-synthetic",
+      "schemeVersion": 1,
+      "strategyId": "NFST_PG_PERCENT_DESC",
+      "label": "Illustrative merit preview — not an award",
+      "generatedAt": "2026-01-01T00:00:00.000Z",
+      "ranked": [{ "applicationId": "app-synthetic-1", "rank": 1, "rankingInputs": [{ "field": "academics.pgPercent", "value": 72, "sourceDocumentId": "doc-synthetic-1", "sourceDocumentVersion": 2 }], "tieReason": null }],
+      "excluded": []
+    },
+    "meta": { "requestId": "req-merit-1" }
+  },
+  "errors": {
+    "forbidden": { "error": { "code": "FORBIDDEN", "message": "Officer or admin access required" } },
+    "staleDocument": { "error": { "code": "CONFLICT", "message": "Document version changed; refresh the review" } },
+    "staleAnalysis": { "error": { "code": "CONFLICT", "message": "AI analysis is unavailable or stale; refresh and re-analyse" } }
+  }
+}

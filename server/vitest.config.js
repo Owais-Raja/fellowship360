@@ -1,5 +1,5 @@
 import { defineConfig, configDefaults } from 'vitest/config';
 
 export default defineConfig({
-  test: { exclude: [...configDefaults.exclude, 'src/modules/schemes/tests/**'] }
+  test: { exclude: [...configDefaults.exclude, 'src/modules/schemes/tests/**', 'src/modules/review/**'] }
 });
