@@ -109,7 +109,7 @@ describe('demo scenario matrix', () => {
   it('a resubmitted replacement is PENDING_REVIEW with no inherited extraction', () => {
     const d = DEMO_SCENARIOS.find((s) => s.id === 'nfst-d-resubmitted');
     const marksheet = d.documents.find((doc) => doc.type === 'MARKSHEET');
-    expect(marksheet).toMatchObject({ currentVersion: 2, verificationStatus: 'PENDING_REVIEW', ocrFixture: null });
+    expect(marksheet).toMatchObject({ currentVersion: 2, verificationStatus: 'PENDING_REVIEW', ocrFixture: 'corrected' });
     expect(d.deficiencies.every((def) => def.status === 'RESPONDED')).toBe(true);
   });
 });

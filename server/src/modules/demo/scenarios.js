@@ -9,6 +9,7 @@
 // - Replacement creates a new version, PENDING_REVIEW, with no inherited extraction.
 // - Deficiency OPEN → RESPONDED (applicant) → RESOLVED (officer re-review only).
 // - Merit: APPROVED + complete confirmed inputs only; competition ranking (1, 2, 2, 4).
+// - Applicant A declares 74 because the synthetic marksheet image (ocr/fixtures/marksheet-a-clean.png) shows 74%.
 // - `aiFixture` names a MOCK report in client/src/features/ai/mocks/aiReportFixtures.js
 //   for panel development only. Mock reports are never seeded as live AI results.
 import { APPLICATION_STATUS as S, DOCUMENT_VERIFICATION_STATUS as D, DEFICIENCY_STATUS as DEF } from '../../shared/enums.js';
@@ -55,10 +56,10 @@ export const DEMO_SCENARIOS = Object.freeze([
     cycleId: 'NFST-2026-27',
     status: S.APPROVED,
     purpose: 'Clear case: all documents verified, eligibility PASS, scrutiny approved.',
-    declared: nfstDeclared(76),
+    declared: nfstDeclared(74),
     documents: docs(NFST_DOCS, D.VERIFIED_BY_OFFICER, { MARKSHEET: { ocrFixture: 'clean' } }),
     deficiencies: [],
-    confirmedInputs: confirmedNfst(76),
+    confirmedInputs: confirmedNfst(74),
     aiFixture: 'applicantClean',
     merit: { expectedRank: 1, tieWith: ['nfst-g-tied'] }
   },
@@ -102,7 +103,7 @@ export const DEMO_SCENARIOS = Object.freeze([
     purpose: 'Checkpoint: replacement marksheet v2 uploaded and resubmitted; previous AI report is stale.',
     declared: nfstDeclared(72),
     documents: docs(NFST_DOCS, D.VERIFIED_BY_OFFICER, {
-      MARKSHEET: { currentVersion: 2, verificationStatus: D.PENDING_REVIEW, ocrFixture: null, history: [{ version: 1, verificationStatus: D.NEEDS_CORRECTION, ocrFixture: 'mismatch' }] }
+      MARKSHEET: { currentVersion: 2, verificationStatus: D.PENDING_REVIEW, ocrFixture: 'corrected', history: [{ version: 1, verificationStatus: D.NEEDS_CORRECTION, ocrFixture: 'mismatch' }] }
     }),
     deficiencies: [{ status: DEF.RESPONDED, target: { field: 'academics.pgPercent', documentType: 'MARKSHEET', documentVersion: 1 } }],
     confirmedInputs: [],
@@ -145,10 +146,10 @@ export const DEMO_SCENARIOS = Object.freeze([
     cycleId: 'NFST-2026-27',
     status: S.APPROVED,
     purpose: 'Merit tie: same confirmed PG percentage as nfst-a-clean; both share rank 1.',
-    declared: nfstDeclared(76),
-    documents: docs(NFST_DOCS, D.VERIFIED_BY_OFFICER),
+    declared: nfstDeclared(74),
+    documents: docs(NFST_DOCS, D.VERIFIED_BY_OFFICER, { MARKSHEET: { ocrFixture: 'clean' } }),
     deficiencies: [],
-    confirmedInputs: confirmedNfst(76),
+    confirmedInputs: confirmedNfst(74),
     aiFixture: null,
     merit: { expectedRank: 1, tieWith: ['nfst-a-clean'] }
   },
