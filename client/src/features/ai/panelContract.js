@@ -23,9 +23,15 @@ export function isFixtureReport(report) {
   return report?.provider === FIXTURE_PROVIDER;
 }
 
-/** Evidence kinds an APPLICANT report may contain (proposed; lead to confirm). */
+/**
+ * Evidence kinds an APPLICANT report may contain. Taken from what the real server sends
+ * (buildSnapshot.js): the applicant's own fields, documents, corrections and OCR results.
+ * REVIEW_NOTE (internal officer notes) is officer-only and is never shown to an applicant.
+ */
 export const APPLICANT_VISIBLE_EVIDENCE_KINDS = Object.freeze([
   'APPLICATION_FIELD',
+  'DOCUMENT',
+  'DEFICIENCY',
   'OCR_FIELD',
   'OCR_STATUS',
   'CHECKLIST'
