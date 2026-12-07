@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<!-- Synthetic OCR fixture template. Not a real document. Render with render-fixtures.md. -->
+<html><head><meta charset="utf-8"><style>
+  body { margin:0; background:#fff; font-family: Arial, Helvetica, sans-serif; color:#111; }
+  .sheet { width: 1100px; padding: 48px 56px; box-sizing: border-box; }
+  .banner { border: 3px solid #111; padding: 8px 12px; font-weight: bold; font-size: 22px; text-align:center; margin-bottom: 24px; }
+  h1 { font-size: 34px; text-align:center; margin: 0 0 6px; }
+  h2 { font-size: 26px; text-align:center; margin: 0 0 28px; font-weight: normal; }
+  .meta { font-size: 24px; line-height: 1.8; margin-bottom: 24px; }
+  table { width:100%; border-collapse: collapse; font-size: 24px; }
+  th, td { border: 2px solid #111; padding: 10px 14px; text-align:left; }
+  td.n, th.n { text-align:right; }
+  .result { font-size: 28px; margin-top: 28px; line-height: 1.7; font-weight: bold; }
+</style></head><body><div class="sheet">
+  <div class="banner">SYNTHETIC TEST DOCUMENT - NOT VALID FOR ANY PURPOSE</div>
+  <h1>Demo State University</h1>
+  <h2>Statement of Marks - Master of Science (Final)</h2>
+  <div class="meta">
+    Candidate Name: {{NAME}}<br>
+    Roll Number: {{ROLL}}<br>
+    Examination Year: 2025
+  </div>
+  <table>
+    <tr><th>Subject</th><th class="n">Max Marks</th><th class="n">Marks Obtained</th></tr>
+    {{ROWS}}
+    <tr><th>Total</th><th class="n">{{MAX}}</th><th class="n">{{TOTAL}}</th></tr>
+  </table>
+  <div class="result">
+    Percentage: {{PERCENT}}%<br>
+    Result: PASS
+  </div>
+</div></body></html>
