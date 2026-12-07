@@ -73,3 +73,21 @@ test('confirmed inputs need current verified evidence and reasons for OCR correc
   throwsCode(() => prepareConfirmedInputs({ ...args, confirmedInputs: [{ ...input, sourceDocumentVersion: 1 }] }), 'STALE_DOCUMENT');
   throwsCode(() => prepareConfirmedInputs({ ...args, confirmedInputs: [input, input] }), 'INVALID_INPUT');
 });
+
+test('confirmed inputs read M4 array OCR candidates and allow optional expectedAction', () => {
+  const m4Doc = { ...document, extraction: { candidates: [{ field: 'percentage', status: 'FOUND', value: 78, confidence: 92, sourceText: '78%' }] } };
+  const nfstInput = { field: 'academics.pgPercent', value: 72, sourceDocumentId: document.id, sourceDocumentVersion: 2 };
+  throwsCode(() => prepareConfirmedInputs({ application, documents: [m4Doc], confirmedInputs: [nfstInput], expectedRevision: 4, actor, now }), 'INVALID_INPUT');
+  const [ok] = prepareConfirmedInputs({ application, documents: [m4Doc], confirmedInputs: [{ ...nfstInput, value: 78 }], expectedRevision: 4, actor, now });
+  assert.equal(ok.value, 78);
+
+  const nosApp = { ...application, schemeCode: 'NOS' };
+  const nosInput = { field: 'academics.qualifyingPercent', value: 72, sourceDocumentId: document.id, sourceDocumentVersion: 2 };
+  throwsCode(() => prepareConfirmedInputs({ application: nosApp, documents: [m4Doc], confirmedInputs: [nosInput], expectedRevision: 4, actor, now }), 'INVALID_INPUT');
+
+  const [optionalDef] = prepareDeficiencies({
+    application, documents: [document], expectedRevision: 4, actor, now,
+    items: [{ target: { field: 'academics.pgPercent' }, reason }]
+  });
+  assert.equal(optionalDef.expectedAction, undefined);
+});

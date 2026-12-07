@@ -1,8 +1,17 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { deriveAiPanelState } from '../ai/panelContract.js';
 
 const emptyCorrection = { field: '', documentId: '', reason: '', expectedAction: '', aiProvenance: null };
 const inputStyle = { display: 'block', width: '100%', margin: '0.35rem 0 0.75rem', padding: '0.45rem' };
 const buttonStyle = { marginRight: '0.5rem', marginBottom: '0.5rem' };
+
+function declaredForDocument(declared, document, schemeCode) {
+  if (document?.type !== 'MARKSHEET' || !declared) return undefined;
+  const percentage = schemeCode === 'NOS'
+    ? declared?.academics?.qualifyingPercent
+    : declared?.academics?.pgPercent;
+  return percentage == null ? undefined : { percentage };
+}
 
 export function OfficerReviewApp({ api, EvidencePanel, AiAnalysisPanel }) {
   const [queue, setQueue] = useState([]);
@@ -10,6 +19,10 @@ export function OfficerReviewApp({ api, EvidencePanel, AiAnalysisPanel }) {
   const [selectedId, setSelectedId] = useState(null);
   const [review, setReview] = useState(null);
   const [analysis, setAnalysis] = useState(null);
+  const [aiRunning, setAiRunning] = useState(false);
+  const [aiError, setAiError] = useState(null);
+  const [extractions, setExtractions] = useState({});
+  const [retryingDocs, setRetryingDocs] = useState({});
   const [correction, setCorrection] = useState(emptyCorrection);
   const [verification, setVerification] = useState({});
   const [confirmed, setConfirmed] = useState({ field: '', value: '', sourceDocumentId: '', ocrOverrideReason: '' });
@@ -17,29 +30,64 @@ export function OfficerReviewApp({ api, EvidencePanel, AiAnalysisPanel }) {
   const [merit, setMerit] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const correctionSectionRef = useRef(null);
+  const docRefs = useRef({});
 
   const loadQueue = useCallback(async () => setQueue(await api.queue(filters)), [api, filters]);
   const loadReview = useCallback(async (applicationId) => setReview(await api.review(applicationId)), [api]);
   useEffect(() => { loadQueue().catch((failure) => setError(failure.message)); }, [loadQueue]);
+
   useEffect(() => {
     if (!selectedId) return;
+    let active = true;
     setReview(null);
     setAnalysis(null);
+    setAiRunning(false);
+    setAiError(null);
+    setExtractions({});
+    setRetryingDocs({});
     setMerit(null);
-    loadReview(selectedId).catch((failure) => setError(failure.message));
-  }, [selectedId, loadReview]);
+    loadReview(selectedId).catch((failure) => { if (active) setError(failure.message); });
+    if (typeof api.latestAnalysis === 'function') {
+      api.latestAnalysis(selectedId)
+        .then((latest) => { if (active && latest) setAnalysis(latest); })
+        .catch(() => {});
+    }
+    return () => { active = false; };
+  }, [selectedId, loadReview, api]);
+
+  useEffect(() => {
+    if (!review || typeof api.getExtraction !== 'function') return;
+    let active = true;
+    const currentDocs = (review.documents || []).filter((doc) => doc.isCurrent);
+    Promise.all(currentDocs.map(async (doc) => {
+      try {
+        const result = await api.getExtraction(doc.id);
+        return [doc.id, result];
+      } catch {
+        return [doc.id, doc.extraction ?? null];
+      }
+    })).then((entries) => {
+      if (active) setExtractions(Object.fromEntries(entries));
+    });
+    return () => { active = false; };
+  }, [review, api]);
 
   async function act(work, keepAnalysis = false) {
     setBusy(true);
     setError('');
     try {
       await work();
-      if (!keepAnalysis) setAnalysis(null);
+      if (!keepAnalysis) {
+        setAnalysis(null);
+        setAiError(null);
+      }
       if (selectedId) await loadReview(selectedId);
       await loadQueue();
     } catch (failure) {
       if (failure.status === 409) {
         setAnalysis(null);
+        setAiError(null);
         setCorrection(emptyCorrection);
         if (selectedId) await loadReview(selectedId).catch(() => {});
       }
@@ -49,15 +97,65 @@ export function OfficerReviewApp({ api, EvidencePanel, AiAnalysisPanel }) {
     }
   }
 
+  async function runAnalysis() {
+    if (!review || !selectedId) return;
+    setAiRunning(true);
+    setAiError(null);
+    setError('');
+    try {
+      const result = await api.analyse(selectedId, review.revision);
+      setAnalysis(result);
+    } catch (failure) {
+      if (AiAnalysisPanel) {
+        setAiError(failure);
+      } else {
+        setError(failure.message);
+      }
+      if (failure.status === 409) {
+        await loadReview(selectedId).catch(() => {});
+      }
+    } finally {
+      setAiRunning(false);
+    }
+  }
+
+  async function triggerExtraction(document) {
+    if (typeof api.extract !== 'function') return;
+    setRetryingDocs((prev) => ({ ...prev, [document.id]: true }));
+    setError('');
+    try {
+      await api.extract(document.id, { documentVersion: document.version });
+      if (typeof api.getExtraction === 'function') {
+        const latest = await api.getExtraction(document.id);
+        setExtractions((prev) => ({ ...prev, [document.id]: latest }));
+      }
+    } catch (failure) {
+      setError(failure.message);
+    } finally {
+      setRetryingDocs((prev) => ({ ...prev, [document.id]: false }));
+    }
+  }
+
   function populateDraft(draft) {
     const target = draft.target || {};
     const current = review.documents.find((document) => document.id === target.documentId && document.isCurrent);
     setCorrection({
-      field: target.field || '', documentId: target.documentId || '',
-      reason: draft.message || '', expectedAction: '',
+      field: target.field || '',
+      documentId: target.documentId || '',
+      reason: draft.message || '',
+      expectedAction: '',
       documentVersion: current?.version,
-      aiProvenance: { analysisId: analysis.analysisId, sourceFingerprint: analysis.sourceFingerprint }
+      aiProvenance: analysis ? { analysisId: analysis.analysisId, sourceFingerprint: analysis.sourceFingerprint } : null
     });
+    correctionSectionRef.current?.scrollIntoView?.({ behavior: 'smooth' });
+  }
+
+  function handleOpenTarget(target = {}) {
+    if (target.documentId && docRefs.current[target.documentId]) {
+      docRefs.current[target.documentId].scrollIntoView?.({ behavior: 'smooth' });
+    } else if (target.field) {
+      correctionSectionRef.current?.scrollIntoView?.({ behavior: 'smooth' });
+    }
   }
 
   function sendCorrection() {
@@ -67,12 +165,18 @@ export function OfficerReviewApp({ api, EvidencePanel, AiAnalysisPanel }) {
         documentId: correction.documentId, documentVersion: correction.documentVersion
       } : {})
     };
-    const item = { target, reason: correction.reason, expectedAction: correction.expectedAction };
+    const expectedAction = correction.expectedAction.trim();
+    const item = {
+      target,
+      reason: correction.reason,
+      ...(expectedAction ? { expectedAction } : {})
+    };
     if (correction.aiProvenance) item.aiProvenance = correction.aiProvenance;
     return act(async () => {
       await api.deficiency(selectedId, review.revision, [item]);
       setCorrection(emptyCorrection);
       setAnalysis(null);
+      setAiError(null);
     });
   }
 
@@ -102,16 +206,24 @@ export function OfficerReviewApp({ api, EvidencePanel, AiAnalysisPanel }) {
       <h2>{review.applicationId} · {review.status}</h2>
       <p>Revision {review.revision}; scheme {review.schemeCode} version {review.schemeVersion}</p>
       {['SUBMITTED', 'RESUBMITTED'].includes(review.status) && <button disabled={busy} type="button" onClick={() => act(() => api.start(selectedId, review.revision))}>Start review</button>}
-      {review.status === 'UNDER_REVIEW' && <button disabled={busy} type="button" onClick={() => {
-        setAnalysis(null);
-        act(async () => setAnalysis(await api.analyse(selectedId, review.revision)), true);
-      }}>Analyse application</button>}
+      {!AiAnalysisPanel && review.status === 'UNDER_REVIEW' && <button disabled={busy || aiRunning} type="button" onClick={runAnalysis}>Analyse application</button>}
 
       <h3>Documents and evidence</h3>
-      {review.documents.map((document) => <article key={`${document.id}-${document.version}`}>
+      {review.documents.map((document) => <article
+        key={`${document.id}-${document.version}`}
+        ref={(el) => { if (document.isCurrent && el) docRefs.current[document.id] = el; }}
+      >
         <h4>{document.type} · version {document.version}{document.isCurrent ? ' (current)' : ' (historical)'}</h4>
         <p>Verification: {document.verificationStatus}</p>
-        {EvidencePanel ? <EvidencePanel document={document} /> : <pre>{JSON.stringify(document.extraction || {}, null, 2)}</pre>}
+        {EvidencePanel ? (
+          <EvidencePanel
+            document={document}
+            extraction={document.isCurrent ? (extractions[document.id] ?? document.extraction ?? null) : null}
+            declared={declaredForDocument(review.declared, document, review.schemeCode)}
+            onRetry={api.extract && document.isCurrent ? () => triggerExtraction(document) : undefined}
+            retrying={Boolean(retryingDocs[document.id])}
+          />
+        ) : <pre>{JSON.stringify(document.extraction || {}, null, 2)}</pre>}
         {review.status === 'UNDER_REVIEW' && document.isCurrent && <div>
           <label>Method<input style={inputStyle} value={verification[document.id]?.method || ''} onChange={(event) => setVerification({ ...verification, [document.id]: { ...verification[document.id], method: event.target.value } })} placeholder="Actual review method" /></label>
           <label>Reason<input style={inputStyle} value={verification[document.id]?.reason || ''} onChange={(event) => setVerification({ ...verification, [document.id]: { ...verification[document.id], reason: event.target.value } })} /></label>
@@ -119,19 +231,32 @@ export function OfficerReviewApp({ api, EvidencePanel, AiAnalysisPanel }) {
         </div>}
       </article>)}
 
-      {analysis && <section aria-label="AI analysis">
+      {AiAnalysisPanel ? (
+        <section aria-label="AI analysis">
+          <AiAnalysisPanel
+            report={analysis}
+            state={deriveAiPanelState({ report: analysis, isRunning: aiRunning, error: aiError })}
+            error={aiError}
+            audience="OFFICER"
+            onRun={review.status === 'UNDER_REVIEW' ? runAnalysis : undefined}
+            onRetry={review.status === 'UNDER_REVIEW' ? runAnalysis : undefined}
+            onUseDraft={populateDraft}
+            onOpenTarget={handleOpenTarget}
+          />
+        </section>
+      ) : (analysis && <section aria-label="AI analysis">
         <h3>AI analysis — advisory</h3>
-        {AiAnalysisPanel ? <AiAnalysisPanel analysis={analysis} /> : <><p>{analysis.summary}</p>
-          <ul>{(analysis.findings || []).map((item, index) => <li key={index}>{item.message} · Evidence: {(item.evidenceIds || []).join(', ') || 'None cited'}</li>)}</ul>
-          <ul>{(analysis.limitations || []).map((item, index) => <li key={index}>{item}</li>)}</ul></>}
+        <p>{analysis.summary}</p>
+        <ul>{(analysis.findings || []).map((item, index) => <li key={index}>{item.message} · Evidence: {(item.evidenceIds || []).join(', ') || 'None cited'}</li>)}</ul>
+        <ul>{(analysis.limitations || []).map((item, index) => <li key={index}>{item}</li>)}</ul>
         <h4>Draft corrections</h4>
         {(analysis.correctionDrafts || []).map((draft, index) => <div key={index}>
           <p>{draft.message}</p><small>Evidence: {(draft.evidenceIds || []).join(', ') || 'None cited'}</small>{' '}
           <button disabled={analysis.isStale} type="button" onClick={() => populateDraft(draft)}>Use draft</button>
         </div>)}
-      </section>}
+      </section>)}
 
-      {review.status === 'UNDER_REVIEW' && <section aria-label="Request correction">
+      {review.status === 'UNDER_REVIEW' && <section ref={correctionSectionRef} aria-label="Request correction">
         <h3>Request correction</h3>
         {correction.aiProvenance && <p>AI draft loaded. Inspect and edit before sending.</p>}
         <label>Field target<input style={inputStyle} list="review-field-targets" value={correction.field} onChange={(event) => setCorrection({ ...correction, field: event.target.value })} placeholder="e.g. academics.pgPercent" /></label>
@@ -142,12 +267,12 @@ export function OfficerReviewApp({ api, EvidencePanel, AiAnalysisPanel }) {
         }}><option value="">Select current document</option>{review.documents.filter((item) => item.isCurrent).map((item) => <option key={item.id} value={item.id}>{item.type} v{item.version}</option>)}</select></label>
         <label>Reason<textarea style={inputStyle} value={correction.reason} onChange={(event) => setCorrection({ ...correction, reason: event.target.value })} /></label>
         <label>Expected action<textarea style={inputStyle} value={correction.expectedAction} onChange={(event) => setCorrection({ ...correction, expectedAction: event.target.value })} /></label>
-        <button disabled={busy || !(correction.field || correction.documentId) || !correction.reason.trim() || !correction.expectedAction.trim()} type="button" onClick={sendCorrection}>Send correction</button>
+        <button disabled={busy || !(correction.field || correction.documentId) || !correction.reason.trim()} type="button" onClick={sendCorrection}>Send correction</button>
       </section>}
 
       <h3>Deficiencies</h3>
       {review.deficiencies.length ? <ul>{review.deficiencies.map((item) => <li key={item.id}>
-        {item.status}: {item.reason} — {item.expectedAction}
+        {item.status}: {item.reason}{item.expectedAction ? ` — ${item.expectedAction}` : ''}
         {item.status === 'RESPONDED' && review.status === 'UNDER_REVIEW' && <button disabled={busy} type="button" onClick={() => {
           const resolutionNote = window.prompt('Resolution note after checking the response and replacement');
           if (resolutionNote?.trim()) act(() => api.resolve(item.id, review.revision, resolutionNote));

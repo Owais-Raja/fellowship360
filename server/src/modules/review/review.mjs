@@ -1,5 +1,7 @@
 // Pure review operations. Persistence, authorization and application transitions
 // are supplied by the owning modules when the shared scaffold lands.
+import { OCR_DECLARED_FIELD_BY_SCHEME } from '../ocr/contracts.js';
+
 export class ReviewError extends Error {
   constructor(code, message) {
     super(message);
@@ -113,11 +115,14 @@ export function prepareDeficiencies({ application, documents, items, expectedRev
         throw new ReviewError('STALE_ANALYSIS', 'AI analysis is unavailable or stale; refresh and re-analyse');
       }
     }
+    const expectedAction = item.expectedAction == null || (typeof item.expectedAction === 'string' && !item.expectedAction.trim())
+      ? undefined
+      : requireText(item.expectedAction, 'expectedAction');
     return {
       applicationId: application.id,
       target: normalizedTarget,
       reason: requireText(item.reason, 'reason'),
-      expectedAction: requireText(item.expectedAction, 'expectedAction'),
+      ...(expectedAction ? { expectedAction } : {}),
       status: 'OPEN',
       opened: meta,
       ...(item.aiProvenance ? { aiProvenance: {
@@ -165,6 +170,17 @@ export function prepareVerification({ application, document, documentVersion, st
   };
 }
 
+function readOcrCandidate(document, field, schemeCode) {
+  const candidates = document?.extraction?.candidates;
+  if (Array.isArray(candidates)) {
+    const schemeMap = OCR_DECLARED_FIELD_BY_SCHEME[schemeCode] || {};
+    const match = candidates.find((candidate) => candidate?.status === 'FOUND'
+      && (candidate.field === field || schemeMap[candidate.field] === field));
+    return match ? match.value : undefined;
+  }
+  return candidates?.[field];
+}
+
 export function prepareConfirmedInputs({ application, documents, confirmedInputs, expectedRevision, actor, now }) {
   requireOfficer(actor);
   requireRevision(application, expectedRevision);
@@ -187,7 +203,7 @@ export function prepareConfirmedInputs({ application, documents, confirmedInputs
     if (document.verificationStatus !== 'VERIFIED_BY_OFFICER') {
       throw new ReviewError('REVIEW_REQUIRED', 'Confirm inputs only from verified current documents');
     }
-    const ocrCandidate = document.extraction?.candidates?.[field];
+    const ocrCandidate = readOcrCandidate(document, field, application.schemeCode);
     const differsFromOcr = ocrCandidate !== undefined && ocrCandidate !== null && ocrCandidate !== input.value;
     const ocrOverrideReason = input.ocrOverrideReason == null ? null : requireText(input.ocrOverrideReason, 'ocrOverrideReason');
     if (differsFromOcr && !ocrOverrideReason) {

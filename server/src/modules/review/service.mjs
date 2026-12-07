@@ -29,7 +29,7 @@ export function createReviewService({ ports, clock = () => new Date() }) {
   const now = () => clock().toISOString();
   const apply = (type, record, expectedRevision, payload, actor, at) => ports.apply({
     type, applicationId: record.application.id, expectedRevision, payload,
-    actorId: actor.id, at
+    actorId: actor.id, actorRole: actor.role, at
   });
 
   return {
