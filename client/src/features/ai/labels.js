@@ -68,7 +68,10 @@ const EVIDENCE_KIND_LABELS = Object.freeze({
   APPLICATION_FIELD: 'Declared in application',
   OCR_FIELD: 'Read from document (OCR)',
   OCR_STATUS: 'OCR status',
-  CHECKLIST: 'Document checklist'
+  CHECKLIST: 'Document checklist',
+  DOCUMENT: 'Uploaded document',
+  DEFICIENCY: 'Correction request',
+  REVIEW_NOTE: 'Officer note (internal)'
 });
 
 export function evidenceKindLabel(kind) {
@@ -87,5 +90,9 @@ export function evidenceSourceLabel(item) {
 /** The value an evidence item carries: OCR_STATUS / CHECKLIST items carry `status`, others `value`. */
 export function evidenceValue(item) {
   if (item.kind === 'OCR_STATUS' || item.kind === 'CHECKLIST') return item.status ?? item.value;
+  // Kinds the real server sends that carry no `value` (server/src/modules/ai/snapshots/buildSnapshot.js).
+  if (item.kind === 'DOCUMENT') return [item.documentType, item.verificationStatus].filter(Boolean).join(': ');
+  if (item.kind === 'DEFICIENCY') return item.reason;
+  if (item.kind === 'REVIEW_NOTE') return item.text;
   return item.value;
 }
