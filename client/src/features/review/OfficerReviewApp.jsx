@@ -21,6 +21,7 @@ export function OfficerReviewApp({ api, EvidencePanel, AiAnalysisPanel }) {
   const schemeCode = schemeCodes.includes(searchParams.get('schemeCode')) ? searchParams.get('schemeCode') : '';
   const status = reviewStatuses.includes(searchParams.get('status')) ? searchParams.get('status') : '';
   const [queue, setQueue] = useState([]);
+  const [queueLoading, setQueueLoading] = useState(true);
   const [selectedId, setSelectedId] = useState(null);
   const [review, setReview] = useState(null);
   const [analysis, setAnalysis] = useState(null);
@@ -37,10 +38,36 @@ export function OfficerReviewApp({ api, EvidencePanel, AiAnalysisPanel }) {
   const [error, setError] = useState('');
   const correctionSectionRef = useRef(null);
   const docRefs = useRef({});
+  const queueRequest = useRef(0);
+  const filterKey = `${schemeCode}:${status}`;
+  const currentFilter = useRef(filterKey);
+  currentFilter.current = filterKey;
+  const currentSelection = useRef(selectedId);
+  currentSelection.current = selectedId;
 
-  const loadQueue = useCallback(async () => setQueue(await api.queue({ schemeCode, status })), [api, schemeCode, status]);
-  const loadReview = useCallback(async (applicationId) => setReview(await api.review(applicationId)), [api]);
-  useEffect(() => { loadQueue().catch((failure) => setError(failure.message)); }, [loadQueue]);
+  const loadQueue = useCallback(async () => {
+    if (currentFilter.current !== filterKey) return;
+    const request = ++queueRequest.current;
+    setQueueLoading(true);
+    try {
+      const cases = await api.queue({ schemeCode, status });
+      if (request === queueRequest.current && currentFilter.current === filterKey) setQueue(cases);
+    } catch (failure) {
+      if (request === queueRequest.current && currentFilter.current === filterKey) setError(failure.message);
+    } finally {
+      if (request === queueRequest.current && currentFilter.current === filterKey) setQueueLoading(false);
+    }
+  }, [api, schemeCode, status, filterKey]);
+  const loadReview = useCallback((applicationId) => api.review(applicationId), [api]);
+  useEffect(() => {
+    setQueue([]);
+    loadQueue();
+    return () => { queueRequest.current += 1; };
+  }, [loadQueue]);
+  useEffect(() => {
+    setSelectedId(null);
+    setReview(null);
+  }, [schemeCode, status]);
 
   function setFilter(key, value) {
     setSearchParams((current) => {
@@ -61,7 +88,13 @@ export function OfficerReviewApp({ api, EvidencePanel, AiAnalysisPanel }) {
     setExtractions({});
     setRetryingDocs({});
     setMerit(null);
-    loadReview(selectedId).catch((failure) => { if (active) setError(failure.message); });
+    setCorrection(emptyCorrection);
+    setVerification({});
+    setConfirmed({ field: '', value: '', sourceDocumentId: '', ocrOverrideReason: '' });
+    setDecisionReason('');
+    loadReview(selectedId)
+      .then((record) => { if (active) setReview(record); })
+      .catch((failure) => { if (active) setError(failure.message); });
     if (typeof api.latestAnalysis === 'function') {
       api.latestAnalysis(selectedId)
         .then((latest) => { if (active && latest) setAnalysis(latest); })
@@ -88,6 +121,7 @@ export function OfficerReviewApp({ api, EvidencePanel, AiAnalysisPanel }) {
   }, [review, api]);
 
   async function act(work, keepAnalysis = false) {
+    const actionCaseId = selectedId;
     setBusy(true);
     setError('');
     try {
@@ -96,14 +130,20 @@ export function OfficerReviewApp({ api, EvidencePanel, AiAnalysisPanel }) {
         setAnalysis(null);
         setAiError(null);
       }
-      if (selectedId) await loadReview(selectedId);
+      if (actionCaseId) {
+        const record = await loadReview(actionCaseId);
+        if (currentSelection.current === actionCaseId) setReview(record);
+      }
       await loadQueue();
     } catch (failure) {
       if (failure.status === 409) {
         setAnalysis(null);
         setAiError(null);
         setCorrection(emptyCorrection);
-        if (selectedId) await loadReview(selectedId).catch(() => {});
+        if (actionCaseId) {
+          const record = await loadReview(actionCaseId).catch(() => null);
+          if (record && currentSelection.current === actionCaseId) setReview(record);
+        }
       }
       setError(failure.status === 409 ? `${failure.message} Refresh and re-analyse before using an AI draft.` : failure.message);
     } finally {
@@ -113,23 +153,26 @@ export function OfficerReviewApp({ api, EvidencePanel, AiAnalysisPanel }) {
 
   async function runAnalysis() {
     if (!review || !selectedId) return;
+    const applicationId = selectedId;
     setAiRunning(true);
     setAiError(null);
     setError('');
     try {
-      const result = await api.analyse(selectedId, review.revision);
-      setAnalysis(result);
+      const result = await api.analyse(applicationId, review.revision);
+      if (currentSelection.current === applicationId) setAnalysis(result);
     } catch (failure) {
+      if (currentSelection.current !== applicationId) return;
       if (AiAnalysisPanel) {
         setAiError(failure);
       } else {
         setError(failure.message);
       }
       if (failure.status === 409) {
-        await loadReview(selectedId).catch(() => {});
+        const record = await loadReview(applicationId).catch(() => null);
+        if (record && currentSelection.current === applicationId) setReview(record);
       }
     } finally {
-      setAiRunning(false);
+      if (currentSelection.current === applicationId) setAiRunning(false);
     }
   }
 
@@ -211,8 +254,8 @@ export function OfficerReviewApp({ api, EvidencePanel, AiAnalysisPanel }) {
           {reviewStatuses.map((item) => <option key={item}>{item}</option>)}
         </select>
       </label>
-      {queue.length ? <ul>{queue.map((item) => <li key={item.id}>
-        <button type="button" onClick={() => setSelectedId(item.id)}>{item.id}</button> — {item.schemeCode} · {item.status} · revision {item.revision}
+      {queueLoading ? <p role="status">Loading queue…</p> : queue.length ? <ul>{queue.map((item) => <li key={item.id}>
+        <button disabled={busy} type="button" onClick={() => setSelectedId(item.id)}>{item.id}</button> — {item.schemeCode} · {item.status} · revision {item.revision}
       </li>)}</ul> : <p>No applications in this queue.</p>}
     </section>
 

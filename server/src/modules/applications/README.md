@@ -134,11 +134,12 @@ loadCase(applicationId) -> { application: { id, ownerId, status, revision, cycle
 | `getCaseByDocument(id)`, `getCaseByDeficiency(id)` | Resolve the application from the database |
 | `transitionApplication({ applicationId, expectedRevision, to, actor, deficiencies?, session? })` | Officer/admin only. `to` ∈ UNDER_REVIEW, NEEDS_CORRECTION, APPROVED, REJECTED, checked against `ALLOWED_APPLICATION_TRANSITIONS`. NEEDS_CORRECTION needs 1–20 `{ target: { field?, documentId?, documentVersion? }, reason, expectedAction? }`. A stale `documentVersion` gets 409. APPROVED is refused while any deficiency is OPEN or RESPONDED. Returns the saved case |
 | `resolveDeficiency({ deficiencyId, expectedRevision, actor, session? })` | UNDER_REVIEW only; RESPONDED → RESOLVED |
+| `recordReviewConfirmation({ applicationId, expectedRevision, actor, session? })` | UNDER_REVIEW only; advances the application revision for an M5 confirmed-input save without changing status |
 | `recordDocumentVerification({ documentId, documentVersion, status, expectedRevision, actor, session? })` | UNDER_REVIEW only; exact current version; `VERIFIED_BY_OFFICER` or `NEEDS_CORRECTION` |
 
 - Each call increments `revision` once. A stale `expectedRevision` gets 409.
 - Pass M5's transaction `session`; without one, M3 opens its own.
-- **These ports write no audit event.** M5's `apply()` writes `REVIEW_STARTED`, `CORRECTION_REQUESTED`, `DOCUMENT_VERIFIED`, `CORRECTION_RESOLVED` or `SCRUTINY_*` in the same session, so nothing is logged twice.
+- **These ports write no audit event.** M5's `apply()` writes `REVIEW_STARTED`, `CORRECTION_REQUESTED`, `DOCUMENT_VERIFIED`, `CORRECTION_RESOLVED`, `INPUTS_CONFIRMED` or `SCRUTINY_*` in the same session, so nothing is logged twice.
 
 ## 7. Open questions (proposals: please confirm or correct)
 
