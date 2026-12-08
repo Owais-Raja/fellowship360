@@ -315,6 +315,7 @@ export function createReviewPorts({
                   throw new ReviewError('REVIEW_REQUIRED', 'Confirm inputs only from verified current documents');
                 }
               }
+              savedCase = await m3.recordReviewConfirmation({ applicationId, expectedRevision, actor, session });
               const current = await loadReview();
               reviewRecord = await reviewRepository.save({
                 ...current,
@@ -326,9 +327,8 @@ export function createReviewPorts({
                 actorId, actorRole, entityType: 'REVIEW', entityId: applicationId,
                 action: 'INPUTS_CONFIRMED', reasonCode: 'OFFICER_REVIEW',
                 changedFields: ['confirmedInputs'],
-                revision: currentCase.application.revision
+                revision: savedCase.application.revision
               }, opts(session));
-              savedCase = currentCase;
               break;
             }
 

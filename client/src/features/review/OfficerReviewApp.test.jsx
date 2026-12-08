@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { Link, MemoryRouter, useLocation } from 'react-router-dom';
 import { AiAnalysisPanel } from '../ai/AiAnalysisPanel.jsx';
@@ -99,6 +99,12 @@ function SearchLocation() {
   return <output data-testid="queue-search">{location.search}</output>;
 }
 
+function deferred() {
+  let resolve;
+  const promise = new Promise((done) => { resolve = done; });
+  return { promise, resolve };
+}
+
 describe('officer queue deep links', () => {
   it('loads dashboard filters from the URL and updates them when card links change', async () => {
     const api = { queue: vi.fn().mockResolvedValue([]) };
@@ -119,5 +125,64 @@ describe('officer queue deep links', () => {
     fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'APPROVED' } });
     await waitFor(() => expect(api.queue).toHaveBeenCalledWith({ schemeCode: 'NOS', status: 'APPROVED' }));
     expect(screen.getByTestId('queue-search')).toHaveProperty('textContent', '?schemeCode=NOS&status=APPROVED');
+  });
+
+  it('ignores a late response from the previous dashboard filter', async () => {
+    const nfst = deferred();
+    const nos = deferred();
+    const api = { queue: vi.fn(({ schemeCode }) => schemeCode === 'NFST' ? nfst.promise : nos.promise) };
+    render(<MemoryRouter initialEntries={['/officer/review?schemeCode=NFST']}>
+      <Link to="/officer/review?schemeCode=NOS">NOS card</Link>
+      <OfficerReviewApp api={api} />
+    </MemoryRouter>);
+
+    expect(screen.getByRole('status')).toHaveProperty('textContent', 'Loading queue…');
+    fireEvent.click(screen.getByRole('link', { name: 'NOS card' }));
+    await act(async () => {
+      nos.resolve([{ id: 'nos-case', schemeCode: 'NOS', status: 'SUBMITTED', revision: 1 }]);
+      await nos.promise;
+    });
+    expect(screen.getByRole('button', { name: 'nos-case' })).toBeTruthy();
+
+    await act(async () => {
+      nfst.resolve([{ id: 'nfst-case', schemeCode: 'NFST', status: 'SUBMITTED', revision: 1 }]);
+      await nfst.promise;
+    });
+    expect(screen.queryByRole('button', { name: 'nfst-case' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'nos-case' })).toBeTruthy();
+  });
+
+  it('ignores a late case response and closes the workspace when filters change', async () => {
+    const first = deferred();
+    const second = deferred();
+    const api = {
+      queue: vi.fn().mockResolvedValue([
+        { id: 'app-a', schemeCode: 'NFST', status: 'UNDER_REVIEW', revision: 4 },
+        { id: 'app-b', schemeCode: 'NFST', status: 'UNDER_REVIEW', revision: 4 }
+      ]),
+      review: vi.fn((id) => id === 'app-a' ? first.promise : second.promise)
+    };
+    render(<MemoryRouter initialEntries={['/officer/review?schemeCode=NFST']}>
+      <Link to="/officer/review?schemeCode=NOS">NOS card</Link>
+      <OfficerReviewApp api={api} />
+    </MemoryRouter>);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'app-a' }));
+    fireEvent.click(screen.getByRole('button', { name: 'app-b' }));
+    await act(async () => {
+      second.resolve({ ...review, applicationId: 'app-b' });
+      await second.promise;
+    });
+    expect(screen.getByRole('heading', { name: /app-b · UNDER_REVIEW/ })).toBeTruthy();
+
+    await act(async () => {
+      first.resolve({ ...review, applicationId: 'app-a' });
+      await first.promise;
+    });
+    expect(screen.queryByRole('heading', { name: /app-a · UNDER_REVIEW/ })).toBeNull();
+
+    fireEvent.click(screen.getByRole('link', { name: 'NOS card' }));
+    await waitFor(() => expect(screen.queryByRole('heading', { name: /app-b · UNDER_REVIEW/ })).toBeNull());
+    expect(screen.getByLabelText('Scheme')).toHaveProperty('value', 'NOS');
   });
 });

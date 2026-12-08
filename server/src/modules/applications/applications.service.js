@@ -543,6 +543,20 @@ export function createApplicationsService({
     });
   }
 
+  /** An officer input confirmation is a write even though the application status stays the same. */
+  async function recordReviewConfirmation({ applicationId, expectedRevision, actor, session }) {
+    requireReviewer(actor);
+    requireRevision(expectedRevision);
+    return inTransaction(session, async (tx) => {
+      const app = await repository.findApplication(applicationId, { session: tx });
+      if (!app) throw createNotFoundError('Application not found');
+      if (app.status !== S.UNDER_REVIEW) throw createConflictError('Inputs are confirmed during review');
+      assertRevision(app, expectedRevision);
+      const updated = await save(app, { ...structuredClone(app), revision: app.revision + 1, updatedAt: now() }, tx);
+      return buildReviewCase(updated, tx);
+    });
+  }
+
   /** Officer verification bound to the exact current document version. */
   async function recordDocumentVerification({ documentId, documentVersion, status, expectedRevision, actor, session }) {
     requireReviewer(actor);
@@ -620,6 +634,7 @@ export function createApplicationsService({
     },
     transitionApplication,
     resolveDeficiency,
+    recordReviewConfirmation,
     recordDocumentVerification
   };
 

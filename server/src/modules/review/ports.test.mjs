@@ -207,6 +207,7 @@ test('production M5 adapter completes full scrutiny, correction, confirmation, a
     ]
   });
   assert.equal(confirmed.review.eligibility, 'PASS');
+  assert.equal(confirmed.application.revision, current.application.revision + 1);
 
   // Approve scrutiny
   const approved = await service.decide({
@@ -232,4 +233,32 @@ test('production M5 adapter completes full scrutiny, correction, confirmation, a
   assert.ok(actions.includes('CORRECTION_RESOLVED'));
   assert.ok(actions.includes('INPUTS_CONFIRMED'));
   assert.ok(actions.includes('SCRUTINY_APPROVED'));
+});
+
+test('competing confirmed-input saves cannot reuse one application revision', async () => {
+  const { reviewModule, applicationId, revision, docs, auditEvents } = await buildWorld();
+  const { service } = reviewModule;
+  await service.start({ actor: officer, applicationId, expectedRevision: revision });
+  const verified = await service.verify({
+    actor: officer, documentId: docs.MARKSHEET, documentVersion: 1,
+    status: 'VERIFIED_BY_OFFICER', method: 'MANUAL_DOCUMENT_INSPECTION', reason: 'Checked.'
+  });
+  const request = {
+    actor: officer, applicationId, expectedRevision: verified.application.revision,
+    confirmedInputs: [{ field: 'academics.pgPercent', value: 74,
+      sourceDocumentId: docs.MARKSHEET, sourceDocumentVersion: 1 }]
+  };
+  const results = await Promise.allSettled([service.confirm(request), service.confirm(request)]);
+  const saved = results.filter((result) => result.status === 'fulfilled');
+  const rejected = results.filter((result) => result.status === 'rejected');
+  assert.equal(saved.length, 1);
+  assert.equal(saved[0].value.application.revision, verified.application.revision + 1);
+  assert.equal(rejected.length, 1);
+  assert.ok(['STALE_REVISION', 'CONFLICT'].includes(rejected[0].reason.code));
+  assert.equal(auditEvents.filter((event) => event.action === 'INPUTS_CONFIRMED').length, 1);
+  await assert.rejects(
+    service.decide({ actor: officer, applicationId, expectedRevision: verified.application.revision,
+      decision: 'APPROVED', reason: 'Stale approval attempt.' }),
+    (error) => error instanceof ReviewError && error.code === 'STALE_REVISION'
+  );
 });
