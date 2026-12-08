@@ -6,6 +6,7 @@ import { demoUserInputs, seedDemoUsers } from '../src/modules/auth/seedUsers.js'
 import { appendAudit } from '../src/modules/audit/audit.js';
 import { createSchemesModule, defineSchemeModels, seedSchemes } from '../src/modules/schemes/index.js';
 import { createApplicationsModule, createDiskStorage } from '../src/modules/applications/index.js';
+import { createMongooseReviewRepository, defineReviewModels } from '../src/modules/review/index.js';
 import {
   createDiskManifest,
   createMongooseDemoUsers,
@@ -50,6 +51,9 @@ async function runSeed() {
     if (env.seedApplicantPassword) {
       const applications = createApplicationsModule({ db: mongoose, env, schemes: schemesModule.service });
       await applications.initialize();
+      const reviewModels = defineReviewModels(mongoose);
+      await reviewModels.ReviewRecord.init();
+      const reviews = createMongooseReviewRepository(reviewModels);
       const summary = await seedDemoApplications({
         databaseName: targetDb,
         confirmDb: env.seedConfirmDb,
@@ -64,6 +68,7 @@ async function runSeed() {
         }),
         files: await loadSyntheticFiles(),
         manifest: createDiskManifest(env.uploadDir),
+        reviews,
         log: console.log
       });
       console.log(`[seed] Applications: ${summary.created.length} created, ${summary.skipped.length} unchanged; ${summary.files} files.`);

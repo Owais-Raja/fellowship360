@@ -9,12 +9,14 @@ import { SchemesPage } from '../features/schemes/pages/SchemesPage.jsx';
 import { SchemeDetailPage } from '../features/schemes/pages/SchemeDetailPage.jsx';
 import { ApplicationPage, MyApplicationsPage, NewApplicationPage } from '../features/applications';
 import { AiAnalysisPanel } from '../features/ai';
+import { ApplicantDashboard, createDashboardApi, OfficerDashboard } from '../features/dashboard';
 import { EvidencePanel } from '../features/ocr';
 import { createOfficerReviewApi, OfficerReviewApp } from '../features/review';
 import { apiRequest } from '../api/client.js';
 
 const requestSchemeData = async (path, options) => (await apiRequest(path, options)).data;
 const officerReviewApi = createOfficerReviewApi(apiRequest);
+const dashboardApi = createDashboardApi(apiRequest);
 
 export function AppRouter() {
   return (
@@ -30,12 +32,14 @@ export function AppRouter() {
               <Route path="/schemes/:code" element={<SchemeDetailPage />} />
             </Route>
             <Route element={<RequireAuth roles={['APPLICANT']} />}>
+              <Route path="/dashboard" element={<ApplicantDashboard api={dashboardApi} />} />
               <Route path="/applications" element={<MyApplicationsPage />} />
               <Route path="/applications/new" element={<NewApplicationPage />} />
               <Route path="/applications/:id" element={<ApplicationPage />} />
             </Route>
             <Route element={<RequireAuth roles={['OFFICER', 'ADMIN']} />}>
               <Route path="/officer" element={<Navigate to="/officer/review" replace />} />
+              <Route path="/officer/dashboard" element={<OfficerDashboard api={dashboardApi} />} />
               <Route
                 path="/officer/review"
                 element={(

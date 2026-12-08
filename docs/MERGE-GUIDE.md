@@ -1,7 +1,7 @@
 # Merge guide: integrating feature branches into `dev`
 
 **Audience:** the lead and any teammate who merges or rebases a feature branch.
-**Last checked:** 2026-12-08 against `origin/dev` at `9827a76`. Re-check `git branch -a` and `git log` before you merge, because branch state changes quickly.
+**Last checked:** 2026-12-08 against `origin/dev`. Re-check `git branch -a` and `git log` before you merge, because branch state changes quickly.
 
 ## 1. Branch rules (from PROJECT-CONTEXT.md §15)
 
@@ -24,7 +24,7 @@
 
 ## 2. Current branch status
 
-All module PRs (`#1`, `#2`, `#12`–`#21`) are now merged into `dev` (`9827a76`), and all shared backend/client/seed entrypoints are wired (pending Lead mounting of `/dashboard` and `/officer/dashboard` plus passing `reviews` in `server/scripts/seed.js`).
+All module PRs (`#1`, `#2`, `#12`–`#21`) are now merged into `dev`, and all shared backend/client/seed entrypoints (including `/dashboard`, `/officer/dashboard`, and `reviews` in `server/scripts/seed.js`) are wired.
 
 | Branch | Status | Action |
 |---|---|---|
@@ -35,11 +35,11 @@ All module PRs (`#1`, `#2`, `#12`–`#21`) are now merged into `dev` (`9827a76`)
 | `feature/m6-panel-contract-fixtures` (PR #15), `feature/m6-demo-seed-applications` (PR #18), `feature/m6-d3-merit-inputs-dashboard-tests` (PR #19), `feature/m6-dashboard-screens` (PR #20), `feature/m6-demo-expected-counts` (PR #21) | Merged into `dev` (`9827a76`) | Safe to delete; branch new M6 work from `dev` |
 | `feature/m5-review-contracts` (PR #2) | Synced, production adapter + M6 panel props added, merged into `dev` (`0adaced`) | Safe to delete; branch new M5 work from `dev` |
 
-**Verified on `dev` (`9827a76`):** `npm run lint && npm test && npm run build` passes:
+**Verified on `dev`:** `npm run lint && npm test && npm run build` passes:
 - server Vitest: `350` passed, `1` skipped (`ocr.worker.test.js` live Tesseract test requires `OCR_LIVE_TEST=1`) across 37 files;
 - M2 `test:schemes`: `196` passed;
 - M5 `test:review`: `22` passed;
-- client Vitest: `258` passed across 25 files;
+- client Vitest: `260` passed across 26 files;
 - lint: `0` errors (`2` pre-existing Fast Refresh warnings in `client/src/features/schemes/`);
 - build: exit `0`.
 

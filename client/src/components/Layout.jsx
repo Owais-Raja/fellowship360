@@ -23,10 +23,16 @@ export function Layout() {
               <>
                 <Link to="/schemes" className="hover:text-slate-950">Schemes</Link>
                 {user.role === 'APPLICANT' ? (
-                  <Link to="/applications" className="hover:text-slate-950">My applications</Link>
+                  <>
+                    <Link to="/dashboard" className="hover:text-slate-950">Dashboard</Link>
+                    <Link to="/applications" className="hover:text-slate-950">My applications</Link>
+                  </>
                 ) : null}
                 {isOfficer ? (
-                  <Link to="/officer/review" className="hover:text-slate-950">Officer review</Link>
+                  <>
+                    <Link to="/officer/dashboard" className="hover:text-slate-950">Dashboard</Link>
+                    <Link to="/officer/review" className="hover:text-slate-950">Officer review</Link>
+                  </>
                 ) : null}
                 <Link to="/account" className="hover:text-slate-950">My account</Link>
                 <button type="button" onClick={signOut}>Sign out</button>
