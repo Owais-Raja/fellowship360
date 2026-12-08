@@ -606,6 +606,22 @@ paths:
                 $ref: '#/components/schemas/SuccessEnvelope'
         '409':
           $ref: '#/components/responses/ConflictError'
+        '429':
+          description: OCR_BUSY — bounded OCR queue is full; retry after the indicated delay
+          headers:
+            Retry-After:
+              schema: { type: integer }
+              description: Seconds before retrying
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '503':
+          description: OCR_DISABLED — extraction is disabled; manual review remains available
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
 
   /documents/{id}/extraction:
     get:
@@ -803,7 +819,7 @@ paths:
                       target:
                         type: object
                         properties:
-                          field: { type: string, example: academics.qualifyingPercent }
+                          field: { type: string, example: academics.pgPercent }
                           documentId: { type: string, example: doc-1 }
                           documentVersion: { type: integer, example: 1 }
                       reason: { type: string, example: Declared 78% differs from extracted marksheet 72%. }
@@ -906,7 +922,7 @@ paths:
                     type: object
                     required: [field, value, sourceDocumentId, sourceDocumentVersion]
                     properties:
-                      field: { type: string, example: academics.qualifyingPercent }
+                      field: { type: string, example: academics.pgPercent }
                       value: { example: 72 }
                       sourceDocumentId: { type: string, example: doc-1 }
                       sourceDocumentVersion: { type: integer, example: 2 }

@@ -2,8 +2,8 @@ import { z } from 'zod';
 import { AI_AUDIENCE, AI_FINDING_PRIORITY } from '../../../shared/enums.js';
 
 export const PROMPT_VERSIONS = Object.freeze({
-  [AI_AUDIENCE.APPLICANT]: 'check-v1',
-  [AI_AUDIENCE.OFFICER]: 'review-v1'
+  [AI_AUDIENCE.APPLICANT]: 'check-v2',
+  [AI_AUDIENCE.OFFICER]: 'review-v2'
 });
 
 export const DEFAULT_AI_LIMITS = Object.freeze({

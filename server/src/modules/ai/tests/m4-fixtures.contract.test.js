@@ -87,7 +87,7 @@ describe('M4 provider fixtures with the lead engine (offline, scripted provider)
     const report = await run(scenarios.officerMismatch, provider);
     expect(report.findings[0]).toMatchObject({ code: 'VALUE_MISMATCH', evidenceIds: ['e-pg-percent', 'e-ocr-percentage'] });
     expect(report.correctionDrafts).toHaveLength(1);
-    expect(report.promptVersion).toBe('review-v1');
+    expect(report.promptVersion).toBe('review-v2');
     expect(report.toolTrace).toEqual([{ name: 'readRuleChecks', checkIds: ['NFST.ROOT'] }]);
     expect(report.usage.totalTokens).toBe(1251 + 1710);
     // The model only sees evidence metadata; values come through tools.
@@ -101,7 +101,7 @@ describe('M4 provider fixtures with the lead engine (offline, scripted provider)
     const outOfScope = { ...content, correctionDrafts: [], findings: [{ ...content.findings[0], target: { field: 'profile.category' } }] };
     await expect(run(scenarios.applicantCorrection, scripted({ type: 'final', content: outOfScope }))).rejects.toMatchObject({ code: 'AI_INVALID_OUTPUT' });
     const ok = { ...content, correctionDrafts: [] };
-    await expect(run(scenarios.applicantCorrection, scripted({ type: 'final', content: ok }))).resolves.toMatchObject({ promptVersion: 'check-v1' });
+    await expect(run(scenarios.applicantCorrection, scripted({ type: 'final', content: ok }))).resolves.toMatchObject({ promptVersion: 'check-v2' });
   });
 
   it('applicant snapshot tools cannot read officer-only evidence ids', async () => {

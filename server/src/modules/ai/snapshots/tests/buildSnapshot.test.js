@@ -117,7 +117,7 @@ describe('buildSnapshot: applicant audience', () => {
     const ocrId = byKind(s, 'OCR_FIELD')[0].id;
     const report = { summary: 'Check your percentage.', findings: [{ code: 'VALUE_MISMATCH', priority: 'REVIEW', message: 'Declared 78, marksheet reads 72.', target: { field: 'academics.pgPercent', documentId: 'doc-marksheet' }, evidenceIds: ['field:academics.pgPercent', ocrId] }], correctionDrafts: [], limitations: ['OCR needs officer confirmation.'] };
     const provider = { generate: async () => ({ type: 'final', content: report }) };
-    await expect(analyseSnapshot({ snapshot: s, audience: 'APPLICANT', provider, signal: new AbortController().signal })).resolves.toMatchObject({ promptVersion: 'check-v1' });
+    await expect(analyseSnapshot({ snapshot: s, audience: 'APPLICANT', provider, signal: new AbortController().signal })).resolves.toMatchObject({ promptVersion: 'check-v2' });
   });
 });
 
