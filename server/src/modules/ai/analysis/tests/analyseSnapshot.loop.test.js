@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { analyseSnapshot } from '../analyseSnapshot.js';
+import { AppError } from '../../../../shared/errors.js';
 
 const examples = JSON.parse(readFileSync(new URL('../../evaluation/cases/day1-examples.json', import.meta.url), 'utf8'));
 const snapshot = examples.officerMismatchExample.snapshot;
@@ -11,6 +12,32 @@ const run = (provider, options = {}) => analyseSnapshot({ snapshot, audience: 'O
 const scripted = (...responses) => ({ generate: vi.fn(async () => structuredClone(responses.shift())) });
 
 describe('bounded read-only analysis loop', () => {
+  it('removes tools once all immutable sources have been read, leaving a final report turn', async () => {
+    const provider = scripted(turn(
+      tool('evidence', 'readEvidence', { evidenceIds: snapshot.evidence.map(({ id }) => id) }),
+      tool('rules', 'readRuleChecks', { checkIds: snapshot.ruleChecks.map(({ checkId }) => checkId) })
+    ), final);
+    await expect(run(provider)).resolves.toHaveProperty('promptVersion', 'review-v2');
+    expect(provider.generate.mock.calls[0][0].tools).toHaveLength(2);
+    expect(provider.generate.mock.calls[1][0].tools).toEqual([]);
+  });
+
+  it('preserves the provider invalid-output error without retrying or relabeling it unavailable', async () => {
+    const provider = { generate: vi.fn(async () => { throw new AppError({ statusCode: 503, code: 'AI_INVALID_OUTPUT', message: 'AI returned an unsupported analysis; manual review remains available.' }); }) };
+    await expect(run(provider)).rejects.toMatchObject({ code: 'AI_INVALID_OUTPUT' });
+    expect(provider.generate).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps tools on round 2 when rule checks were not yet read and propagates AI_INVALID_OUTPUT if round 2 fails', async () => {
+    const provider = {
+      generate: vi.fn()
+        .mockResolvedValueOnce(turn(tool('evidence', 'readEvidence', { evidenceIds: snapshot.evidence.map(({ id }) => id) })))
+        .mockRejectedValueOnce(new AppError({ statusCode: 503, code: 'AI_INVALID_OUTPUT', message: 'AI returned an unsupported analysis; manual review remains available.' }))
+    };
+    await expect(run(provider)).rejects.toMatchObject({ code: 'AI_INVALID_OUTPUT' });
+    expect(provider.generate).toHaveBeenCalledTimes(2);
+    expect(provider.generate.mock.calls[1][0].tools.map(({ name }) => name)).toEqual(['readEvidence', 'readRuleChecks']);
+  });
   it('reads only requested snapshot records, accumulates usage and returns a safe trace', async () => {
     const provider = scripted(examples.providerGenerateDtoExample.toolCallTurnResponse, final);
     const result = await run(provider);
@@ -28,7 +55,7 @@ describe('bounded read-only analysis loop', () => {
     const provider = scripted(turn(tool('rules', 'readRuleChecks', { checkIds: ['r1'] })), final);
     const promise = run(provider, { snapshot: source });
     source.evidence.length = 0;
-    await expect(promise).resolves.toHaveProperty('promptVersion', 'review-v1');
+    await expect(promise).resolves.toHaveProperty('promptVersion', 'review-v2');
     expect(JSON.parse(provider.generate.mock.calls[1][0].messages.at(-1).content)).toEqual(snapshot.ruleChecks);
   });
 

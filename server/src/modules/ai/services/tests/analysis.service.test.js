@@ -77,7 +77,7 @@ describe('analysis service: officer Analyse application', () => {
     expect(report).toMatchObject({
       analysisId: 'analysis-1', applicationId: 'app-b', audience: 'OFFICER', status: 'COMPLETED',
       sourceFingerprint: expect.stringMatching(/^sha256:/), applicationRevision: 4, schemeVersion: 'demo-v1',
-      generatedAt: '2026-12-06T10:00:00.000Z', provider: 'groq', model: 'test-model', promptVersion: 'review-v1',
+      generatedAt: '2026-12-06T10:00:00.000Z', provider: 'groq', model: 'test-model', promptVersion: 'review-v2',
       isStale: false, cached: false, summary: expect.any(String)
     });
     expect(report.checklist).toContainEqual({ documentType: 'MARKSHEET', status: 'PRESENT' });
@@ -111,7 +111,7 @@ describe('analysis service: applicant Check my application', () => {
   it('returns an applicant report with no drafts and no officer-only evidence', async () => {
     const { service } = setup({ status: 'DRAFT', provider: scriptedProvider({ drafts: false }) });
     const report = await applicantRun(service);
-    expect(report).toMatchObject({ audience: 'APPLICANT', promptVersion: 'check-v1', correctionDrafts: [] });
+    expect(report).toMatchObject({ audience: 'APPLICANT', promptVersion: 'check-v2', correctionDrafts: [] });
     expect(JSON.stringify(report)).not.toMatch(/internal note|note:n1/);
   });
 

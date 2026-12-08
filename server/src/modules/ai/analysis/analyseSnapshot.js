@@ -54,19 +54,23 @@ export async function analyseSnapshot({ snapshot, audience, provider, signal, li
   const messages = buildAnalysisMessages(source, audience);
   const usage = { promptTokens: 0, completionTokens: 0, totalTokens: 0 };
   const toolTrace = [];
+  const readEvidenceIds = new Set();
+  const readCheckIds = new Set();
   const callIds = new Set();
   let rounds = 0;
   let invocations = 0;
   try {
     for (let modelCalls = 0; modelCalls < budgets.maxModelCalls; modelCalls += 1) {
       checkDeadline();
-      const allowTools = rounds < budgets.maxToolRounds && modelCalls + 1 < budgets.maxModelCalls;
+      const allSourcesRead = rounds > 0 && source.evidence.every(({ id }) => readEvidenceIds.has(id)) &&
+        source.ruleChecks.every(({ checkId }) => readCheckIds.has(checkId));
+      const allowTools = !allSourcesRead && rounds < budgets.maxToolRounds && modelCalls + 1 < budgets.maxModelCalls;
       let raw;
       try {
         raw = await generate(provider, { messages: structuredClone(messages), tools: allowTools ? structuredClone(analysisTools) : [], signal: runSignal });
       } catch (error) {
         checkDeadline();
-        if (error instanceof AppError && ['AI_RATE_LIMITED', 'AI_TIMEOUT', 'AI_UNAVAILABLE'].includes(error.code)) throw error;
+        if (error instanceof AppError && ['AI_RATE_LIMITED', 'AI_TIMEOUT', 'AI_UNAVAILABLE', 'AI_INVALID_OUTPUT'].includes(error.code)) throw error;
         throw unavailable();
       }
       checkDeadline();
@@ -96,6 +100,8 @@ export async function analyseSnapshot({ snapshot, audience, provider, signal, li
       calls.forEach((call, index) => {
         messages.push({ role: 'tool', toolCallId: call.id, name: call.name, content: JSON.stringify(results[index].data) });
         toolTrace.push(results[index].trace);
+        for (const id of results[index].trace.evidenceIds || []) readEvidenceIds.add(id);
+        for (const id of results[index].trace.checkIds || []) readCheckIds.add(id);
       });
     }
     throw unavailable();

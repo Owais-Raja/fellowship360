@@ -59,10 +59,11 @@ export function gradeReport(report, expectations = {}) {
 /**
  * @param {{ suite: { cases: object[] }, provider: { id, model, generate }, mode: 'LIVE'|'OFFLINE_SCRIPTED', now?: () => Date, timeoutMs?: number }} options
  */
-export async function runEvaluation({ suite, provider, mode, now = () => new Date(), timeoutMs = 30_000 }) {
+export async function runEvaluation({ suite, provider, mode, now = () => new Date(), timeoutMs = 30_000, paceMs = 0 }) {
   if (!['LIVE', 'OFFLINE_SCRIPTED'].includes(mode)) throw new TypeError('mode must be LIVE or OFFLINE_SCRIPTED');
   const cases = [];
-  for (const testCase of suite.cases) {
+  for (let i = 0; i < suite.cases.length; i += 1) {
+    const testCase = suite.cases[i];
     if (!testCase.snapshot) {
       cases.push({ id: testCase.id, kind: testCase.kind, status: 'NOT_RUN_LIVE', coveredBy: OFFLINE_COVERAGE[testCase.kind] || [] });
       continue;
@@ -88,6 +89,9 @@ export async function runEvaluation({ suite, provider, mode, now = () => new Dat
       });
     } finally {
       clearTimeout(timer);
+    }
+    if (paceMs > 0 && suite.cases.slice(i + 1).some((next) => Boolean(next.snapshot))) {
+      await new Promise((resolve) => setTimeout(resolve, paceMs));
     }
   }
   const totals = { PASS: 0, FAIL: 0, ERROR: 0, NOT_RUN_LIVE: 0 };

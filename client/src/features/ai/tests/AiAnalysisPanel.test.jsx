@@ -48,7 +48,7 @@ describe('READY officer report (declared 78 / OCR 72)', () => {
     expect(screen.getByText('Needs review')).toBeInTheDocument();
     expect(screen.getByText('VALUE_MISMATCH')).toBeInTheDocument();
     const finding = screen.getByText(/differs from the OCR candidate/).closest('li');
-    expect(within(finding).getByText('Qualifying percentage: 78')).toBeInTheDocument();
+    expect(within(finding).getByText('Postgraduate percentage: 78')).toBeInTheDocument();
     expect(within(finding).getByText('Percentage: 72')).toBeInTheDocument();
     expect(within(finding).getByText('Document doc-1 v1 · extraction v1')).toBeInTheDocument();
     expect(screen.getByText('Fixture — not live AI output')).toBeInTheDocument();
@@ -79,9 +79,9 @@ describe('READY officer report (declared 78 / OCR 72)', () => {
   it('target links call onOpenTarget with only the validated target keys', async () => {
     const onOpenTarget = vi.fn();
     renderPanel({ report: F.officerMismatch.data, onOpenTarget });
-    const [first] = screen.getAllByRole('button', { name: 'Go to Qualifying percentage · document doc-1' });
+    const [first] = screen.getAllByRole('button', { name: 'Go to Postgraduate percentage · document doc-1' });
     await userEvent.click(first);
-    expect(onOpenTarget).toHaveBeenCalledWith({ field: 'academics.qualifyingPercent', documentId: 'doc-1' });
+    expect(onOpenTarget).toHaveBeenCalledWith({ field: 'academics.pgPercent', documentId: 'doc-1' });
   });
 
   it('without onUseDraft there is no Use draft button', () => {

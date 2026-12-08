@@ -23,7 +23,7 @@ function fakeGroqFetch() {
     const sent = JSON.parse(body.messages[1].content);
     const ocrId = sent.evidence.find((e) => e.kind === 'OCR_FIELD')?.id;
     const ids = ['field:academics.pgPercent', ocrId].filter(Boolean);
-    const applicant = body.messages[0].content.includes('check-v1');
+    const applicant = body.messages[0].content.includes('check-v2');
     const message = body.tools
       ? { role: 'assistant', content: null, tool_calls: [{ id: `call_${log.length}`, type: 'function', function: { name: 'readEvidence', arguments: JSON.stringify({ evidenceIds: ids }) } }] }
       : { role: 'assistant', content: JSON.stringify({
@@ -93,7 +93,7 @@ describe('M4 journey: extract -> check -> analyse -> replace -> stale -> re-anal
     // 2. Check my application: applicant audience, no drafts, no internal notes.
     const check = await applicant.post('/applications/app-b/ai-check', { expectedRevision: 1 });
     expect(check.status).toBe(200);
-    expect(check.body.data).toMatchObject({ audience: 'APPLICANT', promptVersion: 'check-v1', correctionDrafts: [], isStale: false });
+    expect(check.body.data).toMatchObject({ audience: 'APPLICANT', promptVersion: 'check-v2', correctionDrafts: [], isStale: false });
     expect(JSON.stringify(check.body)).not.toMatch(/internal note/);
     expect(groq.log[0].tools).toHaveLength(2);
 
@@ -105,7 +105,7 @@ describe('M4 journey: extract -> check -> analyse -> replace -> stale -> re-anal
     // 3. Submitted and under review (M3/M5 transitions): officer runs Analyse application.
     Object.assign(m3.application, { status: 'UNDER_REVIEW', revision: 2 });
     const analysis = (await officer.post('/officer/applications/app-b/ai-analysis', { expectedRevision: 2 })).body.data;
-    expect(analysis).toMatchObject({ audience: 'OFFICER', promptVersion: 'review-v1', isStale: false });
+    expect(analysis).toMatchObject({ audience: 'OFFICER', promptVersion: 'review-v2', isStale: false });
     expect(analysis.correctionDrafts[0].evidenceIds).toContain('ocr:doc-marksheet:v1:x1:percentage');
     expect(await ai.getAnalysis(analysis.analysisId)).toMatchObject({ current: true });
 

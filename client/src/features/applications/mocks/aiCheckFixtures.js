@@ -34,7 +34,7 @@ function report(overrides) {
     generatedAt: '2026-12-06T10:05:00.000Z',
     provider: 'fixture',
     model: 'fixture',
-    promptVersion: 'check-v1',
+    promptVersion: 'check-v2',
     isStale: false,
     cached: false,
     summary: 'One value needs checking before you submit.',

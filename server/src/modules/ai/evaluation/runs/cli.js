@@ -11,8 +11,17 @@ if (!provider) {
   console.error('AI is not configured: set AI_ENABLED=true, AI_PROVIDER, AI_MODEL and AI_API_KEY in the repo-root .env. Nothing was run.');
   process.exit(2);
 }
+const paceArg = process.argv.find((arg) => arg.startsWith('--pace-ms='));
+const paceIndex = process.argv.indexOf('--pace-ms');
+const rawPace = paceArg ? paceArg.split('=')[1] : paceIndex >= 0 ? process.argv[paceIndex + 1] : null;
+const paceMs = rawPace == null ? 0 : Number(rawPace);
+if (!Number.isFinite(paceMs) || paceMs < 0) {
+  console.error('Invalid --pace-ms value; expected a non-negative number of milliseconds.');
+  process.exit(2);
+}
+
 const suite = JSON.parse(readFileSync(new URL('../cases/eval-suite.json', import.meta.url), 'utf8'));
-const result = await runEvaluation({ suite, provider, mode: 'LIVE', timeoutMs: env.aiTimeoutMs });
+const result = await runEvaluation({ suite, provider, mode: 'LIVE', timeoutMs: env.aiTimeoutMs, paceMs });
 
 console.log(`LIVE evaluation: provider=${result.provider} model=${result.model} suite=v${result.suiteVersion} at ${result.ranAt}`);
 for (const c of result.cases) {
