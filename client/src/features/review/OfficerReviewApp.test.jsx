@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { Link, MemoryRouter, useLocation } from 'react-router-dom';
 import { AiAnalysisPanel } from '../ai/AiAnalysisPanel.jsx';
 import { aiReportFixtures } from '../ai/mocks/aiReportFixtures.js';
 import { EvidencePanel } from '../ocr/EvidencePanel.jsx';
@@ -22,7 +23,7 @@ describe('officer AI draft', () => {
         correctionDrafts: [{ target: { field: 'academics.pgPercent', documentId: 'doc-1' }, message: 'Please provide a clearer marksheet.', evidenceIds: ['e-1'] }] }),
       deficiency: vi.fn().mockResolvedValue({})
     };
-    render(<OfficerReviewApp api={api} />);
+    render(<MemoryRouter><OfficerReviewApp api={api} /></MemoryRouter>);
     fireEvent.click(await screen.findByRole('button', { name: 'app-1' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Analyse application' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Use draft' }));
@@ -43,7 +44,7 @@ describe('officer AI draft', () => {
       review: vi.fn().mockResolvedValue(review),
       analyse: vi.fn().mockRejectedValue(new Error('AI unavailable'))
     };
-    render(<OfficerReviewApp api={api} />);
+    render(<MemoryRouter><OfficerReviewApp api={api} /></MemoryRouter>);
     fireEvent.click(await screen.findByRole('button', { name: 'app-1' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Analyse application' }));
     expect(await screen.findByRole('alert')).toHaveProperty('textContent', 'AI unavailable');
@@ -71,7 +72,7 @@ describe('officer AI draft', () => {
       analyse: vi.fn().mockResolvedValue(aiReportFixtures.officerMismatch.data),
       deficiency: vi.fn().mockResolvedValue({})
     };
-    render(<OfficerReviewApp api={api} EvidencePanel={EvidencePanel} AiAnalysisPanel={AiAnalysisPanel} />);
+    render(<MemoryRouter><OfficerReviewApp api={api} EvidencePanel={EvidencePanel} AiAnalysisPanel={AiAnalysisPanel} /></MemoryRouter>);
     fireEvent.click(await screen.findByRole('button', { name: 'app-b-nfst' }));
 
     expect(await screen.findByText(/Difference 6 points/i)).toBeTruthy();
@@ -90,5 +91,33 @@ describe('officer AI draft', () => {
         }
       })
     ]));
+  });
+});
+
+function SearchLocation() {
+  const location = useLocation();
+  return <output data-testid="queue-search">{location.search}</output>;
+}
+
+describe('officer queue deep links', () => {
+  it('loads dashboard filters from the URL and updates them when card links change', async () => {
+    const api = { queue: vi.fn().mockResolvedValue([]) };
+    render(<MemoryRouter initialEntries={['/officer/review?schemeCode=NFST&status=SUBMITTED']}>
+      <Link to="/officer/review?schemeCode=NOS&status=UNDER_REVIEW">NOS review card</Link>
+      <SearchLocation />
+      <OfficerReviewApp api={api} />
+    </MemoryRouter>);
+
+    await waitFor(() => expect(api.queue).toHaveBeenCalledWith({ schemeCode: 'NFST', status: 'SUBMITTED' }));
+    expect(screen.getByLabelText('Scheme')).toHaveProperty('value', 'NFST');
+    expect(screen.getByLabelText('Status')).toHaveProperty('value', 'SUBMITTED');
+
+    fireEvent.click(screen.getByRole('link', { name: 'NOS review card' }));
+    await waitFor(() => expect(api.queue).toHaveBeenCalledWith({ schemeCode: 'NOS', status: 'UNDER_REVIEW' }));
+    expect(screen.getByLabelText('Scheme')).toHaveProperty('value', 'NOS');
+
+    fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'APPROVED' } });
+    await waitFor(() => expect(api.queue).toHaveBeenCalledWith({ schemeCode: 'NOS', status: 'APPROVED' }));
+    expect(screen.getByTestId('queue-search')).toHaveProperty('textContent', '?schemeCode=NOS&status=APPROVED');
   });
 });

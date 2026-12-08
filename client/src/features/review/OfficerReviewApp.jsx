@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { deriveAiPanelState } from '../ai/panelContract.js';
 
 const emptyCorrection = { field: '', documentId: '', reason: '', expectedAction: '', aiProvenance: null };
 const inputStyle = { display: 'block', width: '100%', margin: '0.35rem 0 0.75rem', padding: '0.45rem' };
 const buttonStyle = { marginRight: '0.5rem', marginBottom: '0.5rem' };
+const schemeCodes = ['NFST', 'NOS'];
+const reviewStatuses = ['SUBMITTED', 'RESUBMITTED', 'UNDER_REVIEW', 'NEEDS_CORRECTION', 'APPROVED', 'REJECTED'];
 
 function declaredForDocument(declared, document, schemeCode) {
   if (document?.type !== 'MARKSHEET' || !declared) return undefined;
@@ -14,8 +17,10 @@ function declaredForDocument(declared, document, schemeCode) {
 }
 
 export function OfficerReviewApp({ api, EvidencePanel, AiAnalysisPanel }) {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const schemeCode = schemeCodes.includes(searchParams.get('schemeCode')) ? searchParams.get('schemeCode') : '';
+  const status = reviewStatuses.includes(searchParams.get('status')) ? searchParams.get('status') : '';
   const [queue, setQueue] = useState([]);
-  const [filters, setFilters] = useState({ schemeCode: '', status: '' });
   const [selectedId, setSelectedId] = useState(null);
   const [review, setReview] = useState(null);
   const [analysis, setAnalysis] = useState(null);
@@ -33,9 +38,18 @@ export function OfficerReviewApp({ api, EvidencePanel, AiAnalysisPanel }) {
   const correctionSectionRef = useRef(null);
   const docRefs = useRef({});
 
-  const loadQueue = useCallback(async () => setQueue(await api.queue(filters)), [api, filters]);
+  const loadQueue = useCallback(async () => setQueue(await api.queue({ schemeCode, status })), [api, schemeCode, status]);
   const loadReview = useCallback(async (applicationId) => setReview(await api.review(applicationId)), [api]);
   useEffect(() => { loadQueue().catch((failure) => setError(failure.message)); }, [loadQueue]);
+
+  function setFilter(key, value) {
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current);
+      if (value) next.set(key, value);
+      else next.delete(key);
+      return next;
+    }, { replace: true });
+  }
 
   useEffect(() => {
     if (!selectedId) return;
@@ -187,14 +201,14 @@ export function OfficerReviewApp({ api, EvidencePanel, AiAnalysisPanel }) {
     <section aria-label="Review queue">
       <h2>Queue</h2>
       <label>Scheme
-        <select value={filters.schemeCode} onChange={(event) => setFilters({ ...filters, schemeCode: event.target.value })}>
+        <select value={schemeCode} onChange={(event) => setFilter('schemeCode', event.target.value)}>
           <option value="">All</option><option value="NFST">NFST</option><option value="NOS">NOS</option>
         </select>
       </label>{' '}
       <label>Status
-        <select value={filters.status} onChange={(event) => setFilters({ ...filters, status: event.target.value })}>
+        <select value={status} onChange={(event) => setFilter('status', event.target.value)}>
           <option value="">All</option>
-          {['SUBMITTED', 'RESUBMITTED', 'UNDER_REVIEW', 'NEEDS_CORRECTION', 'APPROVED', 'REJECTED'].map((status) => <option key={status}>{status}</option>)}
+          {reviewStatuses.map((item) => <option key={item}>{item}</option>)}
         </select>
       </label>
       {queue.length ? <ul>{queue.map((item) => <li key={item.id}>
