@@ -1,6 +1,6 @@
 # Demo scenarios and seed (M6, Member 5)
 
-Status: **D3. The installer is built and tested. It is not yet called from `server/scripts/seed.js` (lead-owned).**
+Status: **D3 complete. The installer is built and tested, and the lead calls it from `server/scripts/seed.js`. Confirmed merit inputs are installed when the review repository is passed (below).**
 
 All data is synthetic: fictional applicants (`@example.test`), generated or clearly marked test images.
 
@@ -57,9 +57,21 @@ console.log(`[seed] Applications: ${summary.created.length} created, ${summary.s
 2. Approval of `server/src/modules/demo/` as the seed module path.
 3. The audit action list is closed, so seeded applications leave no audit event. Applicants do (`DEMO_USER_SEEDED`). If you want one per application, add an action such as `DEMO_APPLICATION_SEEDED`.
 
-## Not installed yet (returned in `notIncluded`)
+## Confirmed merit inputs (needs one line in `seed.js`)
 
-- **Confirmed merit inputs and review notes** (the `confirmedInputs` and `merit` rows in `scenarios.js`) belong to M5's review module, which is not merged. Until then, merit rankings cannot be demonstrated from the seed.
+Pass Member 4's review repository as `reviews` and the seed also stores each scenario's officer-confirmed ranking inputs (pointing at the current, verified source document). Without it nothing is written and the seed says so in `notIncluded`.
+
+```js
+import { createMongooseReviewRepository, defineReviewModels } from '../src/modules/review/index.js';
+// ... in the seedDemoApplications({ ... }) call:
+reviews: createMongooseReviewRepository(defineReviewModels(mongoose)),
+```
+
+The tests check this through Member 4's real merit preview: NFST A and G tie at rank 1, NOS ranks are 1, 2, 2, 4, the incomplete case is excluded, and the unapproved case is excluded.
+
+## Not installed (returned in `notIncluded`)
+
+- **Review notes and officer decision records** belong to M5 and are created by real review actions.
 - **OCR extractions:** run OCR on the seeded documents. The "live demo" case `nfst-b-mismatch` is a DRAFT precisely so OCR runs live.
 - **AI reports:** the mock reports in `client/src/features/ai/mocks` are for panel development only.
 - **Prompt-injection marksheet image:** `nfst-f-injection` currently gets a text-free placeholder marksheet. A rendered image containing the injection text is a later demo-asset task.
@@ -67,4 +79,5 @@ console.log(`[seed] Applications: ${summary.created.length} created, ${summary.s
 ## Checks
 
 - `tests/seedApplications.test.js` (20): guards, timelines, files and records match, versions, repeatability, rollback, manifest, and officer/applicant dashboard counts computed from the seeded records equal the published examples.
-- `tests/seedApplications.mongoose.test.js` (4): the same seed on a throwaway MongoDB replica set (strict schemas), read back through Member 2's real review and AI ports.
+- `tests/seedMerit.test.js` (7): merit ranks through Member 4's real review ports and merit preview.
+- `tests/seedApplications.mongoose.test.js` (5): the same seed on a throwaway MongoDB replica set (strict schemas), read back through Member 2's real review and AI ports.

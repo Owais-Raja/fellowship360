@@ -27,7 +27,7 @@ export const SEED_MANIFEST_NAME = '.seed-manifest.json';
 
 /** What this seed deliberately does NOT install, and why. Returned to the caller. */
 export const SEED_NOT_INCLUDED = Object.freeze([
-  'Confirmed merit inputs and review notes: owned by M5 (officer review), whose module is not merged yet.',
+  'Review notes and officer decision records: owned by M5 (officer review). Confirmed merit inputs are installed only when the review repository is passed as `reviews`.',
   'OCR extractions: run OCR on the seeded documents so the result is real, not invented.',
   'AI reports: the mock reports in client/src/features/ai/mocks are never seeded as live results.',
   'Prompt-injection marksheet image: needs a rendered image; nfst-f-injection gets a text-free placeholder for now.'
@@ -120,13 +120,15 @@ function deficiencyText(target) {
  * @param {object} deps.users         { applicantId(email) -> id, officerId() -> id }
  * @param {object} deps.files         from loadSyntheticFiles()
  * @param {object} deps.manifest      { read(), write(data) }, usually createDiskManifest(uploadDir)
+ * @param {object} [deps.reviews]     Member 4's review repository ({ save }). When given, the officer-confirmed merit
+ *                                    inputs of each scenario are installed too; without it they are reported in notIncluded
  * @param {Array}  [deps.scenarios]
  * @param {() => Date} [deps.now]
  * @param {() => string} [deps.newId]
  * @param {(line: string) => void} [deps.log]
  */
 export async function seedDemoApplications({
-  databaseName, confirmDb, repository, storage, schemes, users, files, manifest,
+  databaseName, confirmDb, repository, storage, schemes, users, files, manifest, reviews = null,
   scenarios = DEMO_SCENARIOS, now = () => new Date(), newId = () => randomBytes(12).toString('hex'), log = () => {}
 }) {
   assertSeedTarget({ databaseName, confirmDb });
@@ -157,6 +159,8 @@ export async function seedDemoApplications({
       await repository.withTransaction(async (session) => {
         await repository.createApplication(built.application, { session });
         for (const document of built.documents) await repository.createDocument(document, { session });
+        const review = reviews ? toReviewRecord({ scenario, built, officerId }) : null;
+        if (review) await reviews.save(review, { session });
       });
       created.push(scenario.id);
       documentCount += built.documents.length;
@@ -175,6 +179,37 @@ export async function seedDemoApplications({
     scenarioIds: [...new Set([...(existing?.scenarioIds ?? []), ...created, ...skipped])]
   });
   return { databaseName, created, skipped, documents: documentCount, files: fileCount, notIncluded: SEED_NOT_INCLUDED };
+}
+
+/**
+ * The officer-confirmed ranking inputs of one scenario, in Member 4's review record shape.
+ * Each input points at the CURRENT, officer-verified version of its source document, which is
+ * what the merit preview requires; a scenario without confirmed inputs gets no review record.
+ */
+export function toReviewRecord({ scenario, built, officerId }) {
+  if (!scenario.confirmedInputs?.length) return null;
+  const at = built.application.updatedAt.toISOString();
+  return {
+    applicationId: built.application.id,
+    confirmedInputs: scenario.confirmedInputs.map((input) => {
+      const document = built.documents.find((item) => item.type === input.sourceDocumentType);
+      if (!document) throw new Error(`Scenario ${scenario.id}: no ${input.sourceDocumentType} document to confirm ${input.field} from`);
+      return {
+        field: input.field,
+        value: input.value,
+        sourceDocumentId: document.id,
+        sourceDocumentVersion: document.currentVersion,
+        ocrOverrideReason: null,
+        confirmed: { actorId: officerId, at }
+      };
+    }),
+    eligibility: null,
+    verifications: [],
+    resolutions: [],
+    decisions: [],
+    reviewNotes: [],
+    updatedAt: built.application.updatedAt
+  };
 }
 
 async function buildScenario({ scenario, ownerId, officerId, schemes, files, storage, savedKeys, now, newId }) {
