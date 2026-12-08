@@ -82,6 +82,7 @@ export function OfficerReviewApp({ api, EvidencePanel, AiAnalysisPanel }) {
     if (!selectedId) return;
     let active = true;
     setReview(null);
+    setError(''); // an error from the previous case must not stay on screen for this one
     setAnalysis(null);
     setAiRunning(false);
     setAiError(null);

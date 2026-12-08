@@ -152,6 +152,25 @@ describe('officer queue deep links', () => {
     expect(screen.getByRole('button', { name: 'nos-case' })).toBeTruthy();
   });
 
+  it('clears the error of one case when another case is opened', async () => {
+    const api = {
+      queue: vi.fn().mockResolvedValue([
+        { id: 'app-a', schemeCode: 'NFST', status: 'UNDER_REVIEW', revision: 4 },
+        { id: 'app-b', schemeCode: 'NFST', status: 'UNDER_REVIEW', revision: 4 }
+      ]),
+      review: vi.fn(async (id) => ({ ...review, applicationId: id })),
+      analyse: vi.fn().mockRejectedValue(new Error('Request failed with status 500'))
+    };
+    render(<MemoryRouter><OfficerReviewApp api={api} /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: 'app-a' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Analyse application' }));
+    expect(await screen.findByRole('alert')).toHaveProperty('textContent', 'Request failed with status 500');
+
+    fireEvent.click(screen.getByRole('button', { name: 'app-b' }));
+    expect(await screen.findByRole('heading', { name: /app-b · UNDER_REVIEW/ })).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('ignores a late case response and closes the workspace when filters change', async () => {
     const first = deferred();
     const second = deferred();
