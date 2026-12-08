@@ -1,7 +1,7 @@
 # Merge guide: integrating feature branches into `dev`
 
 **Audience:** the lead and any teammate who merges or rebases a feature branch.
-**Last checked:** 2026-12-06 against `origin/dev` at `0f0dde5`. Re-check the branch table before you merge, because it goes out of date quickly.
+**Last checked:** 2026-12-08 against `origin/dev` at `9827a76`. Re-check `git branch -a` and `git log` before you merge, because branch state changes quickly.
 
 ## 1. Branch rules (from PROJECT-CONTEXT.md §15)
 
@@ -24,22 +24,24 @@
 
 ## 2. Current branch status
 
-| Branch | Ahead / behind `dev` | Status | Action |
-|---|---|---|---|
-| `feature/m1-starter-contracts` | 0 / 3 | Already merged into `dev` | Delete when the lead agrees |
-| `feature/m1-schemes-rules` | 6 / 4 | **Stale.** Its content was integrated into `dev` (from `ac595ee`) with later fixes. A trial merge gives **10 conflicts** | **Do not merge.** For new M2 changes, branch again from `dev` |
-| `feature/m5-review-contracts` | 7 / 0 | Ready for review | Merges cleanly |
-| `feature/m4-ocr-ai-spike` | 2 / 0 | PR #12, ready for review | Merges cleanly |
-| `feature/m4-ocr-worker-ai-endpoints` | stacked on #12 | Ready for review (O2–O5) | **Merge #12 first.** The PR diff then shrinks to O2–O5 only. New files only; no shared files changed |
-| M3 applications/documents (#8), M6 panels (#10) | none | No branch pushed yet | M4 and M5 depend on M3's ports; see `docs/m4-ocr-ai-handoff.md` §3 |
+All module PRs (`#1`, `#2`, `#12`–`#21`) are now merged into `dev` (`9827a76`), and all shared backend/client/seed entrypoints are wired (pending Lead mounting of `/dashboard` and `/officer/dashboard` plus passing `reviews` in `server/scripts/seed.js`).
 
-**Trial merge, actually run:** `origin/dev` + `feature/m5-review-contracts` + `feature/m4-ocr-ai-spike`, in **either order**, produced no conflicts. On the merged result, `npm ci && npm run lint && npm test && npm run build` passed:
-- server Vitest: 85 tests;
-- M2 node tests: 196;
-- M5 node tests: 18;
-- client: 54;
-- lint: 0 errors (2 existing warnings);
-- build: exit 0.
+| Branch | Status | Action |
+|---|---|---|
+| `feature/m1-starter-contracts` | Merged into `dev` | Safe to delete when the lead agrees |
+| `feature/m1-schemes-rules` | **Stale.** Content integrated via PR #1 with later fixes | **Do not merge.** For new M2 changes, branch from `dev` |
+| `feature/m4-ocr-ai-spike` (PR #12), `feature/m4-ocr-worker-ai-endpoints` (PR #13) | Merged into `dev` | Safe to delete; branch new M4 work from `dev` |
+| `feature/m3-applications-core` (PR #14), `feature/m3-applicant-screens` (PR #16), `feature/m3-check-my-application` (PR #17) | Merged into `dev` | Safe to delete; branch new M3 work from `dev` |
+| `feature/m6-panel-contract-fixtures` (PR #15), `feature/m6-demo-seed-applications` (PR #18), `feature/m6-d3-merit-inputs-dashboard-tests` (PR #19), `feature/m6-dashboard-screens` (PR #20), `feature/m6-demo-expected-counts` (PR #21) | Merged into `dev` (`9827a76`) | Safe to delete; branch new M6 work from `dev` |
+| `feature/m5-review-contracts` (PR #2) | Synced, production adapter + M6 panel props added, merged into `dev` (`0adaced`) | Safe to delete; branch new M5 work from `dev` |
+
+**Verified on `dev` (`9827a76`):** `npm run lint && npm test && npm run build` passes:
+- server Vitest: `350` passed, `1` skipped (`ocr.worker.test.js` live Tesseract test requires `OCR_LIVE_TEST=1`) across 37 files;
+- M2 `test:schemes`: `196` passed;
+- M5 `test:review`: `22` passed;
+- client Vitest: `258` passed across 25 files;
+- lint: `0` errors (`2` pre-existing Fast Refresh warnings in `client/src/features/schemes/`);
+- build: exit `0`.
 
 ## 3. Files where conflicts happen, and how to resolve them
 
@@ -47,13 +49,13 @@ Most conflicts come from a few shared files. Coordinate on these with the lead b
 
 | File | Why it conflicts | How to resolve |
 |---|---|---|
-| `server/package.json` → `scripts.test` | Each module that uses `node --test` appends a runner (`test:schemes`, `test:review`, …) | **Keep every runner.** Join them with `&&`, for example `vitest run && npm run test:schemes && npm run test:review`. Never drop another module's script |
-| `server/vitest.config.js` → `exclude` | Modules running under `node --test` exclude themselves from Vitest | Union of all entries. Vitest tests (`*.test.js` under `src/modules/{ocr,ai}`) must **not** be excluded |
+| `server/package.json` → `scripts.test` | Each module that uses `node --test` appends a runner (`test:schemes`, `test:review`) | **Keep every runner.** Current chain: `vitest run && npm run test:schemes && npm run test:review`. Never drop another module's script |
+| `server/vitest.config.js` → `exclude` | Modules running under `node --test` exclude themselves from Vitest | Keep the union (`src/modules/schemes/tests/**`, `src/modules/review/**`). Vitest tests (`*.test.js` under `src/modules/{ocr,ai,applications,demo,reports}`) must **not** be excluded |
 | `package-lock.json` | Any dependency change | Do not hand-edit. Take `dev`'s version, then run `npm install` on the merged tree and commit the result. Dependency changes go through the lead |
 | `README.md` | Each PR adds a status section | Keep all sections, ordered by module. Put long module notes in `docs/` or the module README and link to them |
 | `docs/openapi.yaml` | Every module adds paths/schemas | Lead-owned. Propose snippets in your PR description or module doc; the lead applies them in one place |
 | `server/src/shared/enums.js` | New central enums | Add, never rename or reorder existing values. Application, document and OCR statuses stay separate |
-| `server/src/routes/index.js` | Route registration | Lead-owned; one line per module router |
+| `server/src/routes/index.js` | Route registration | Lead-owned; mounts `/auth`, `/schemes`, M3 (`/applications`, `/documents`), M4 (OCR/AI), M5 (`/officer`), and M6 (`/dashboard`) |
 
 ## 4. Steps to merge one branch safely
 
@@ -73,12 +75,11 @@ Before you approve a PR:
 - The diff stays inside the author's owned paths, or the shared-file edits are agreed.
 - No `.env`, credentials, uploads or real personal data are committed. Fixtures are synthetic.
 
-## 5. Notes for whoever merges M4 (`feature/m4-ocr-ai-spike`, then `feature/m4-ocr-worker-ai-endpoints`)
+## 5. Module verification & testing notes
 
-- Merge order: #12 (O1), then the O2–O5 PR. Then the lead adds the mount and startup lines from `docs/m4-ocr-ai-handoff.md` §2 to the shared `routes/index.js` and `server.js`. M4 does not edit those files.
-- The OCR/AI Mongo repository tests start their own throwaway `mongodb-memory-server`, the same tool M2's tests use. They never touch `MONGODB_URI`.
-
-- Adds new files only. It changes no shared file, manifest or lockfile.
-- Its tests are Vitest files in `server/src/modules/ocr/tests` and `server/src/modules/ai/tests`. They run offline; they neither start Tesseract nor call the network.
-- The test in `ai/tests` imports the lead's `analyseSnapshot` and M2's `schemes/index.js`. If either changes its exports, re-run `npx vitest run src/modules/ai/tests`. If M2 changes rule IDs or outcomes, regenerate the fixtures with `node src/modules/ai/snapshots/fixtures/generate-snapshot-fixtures.js`.
-- Open contract questions, especially **NFST `academics.pgPercent` vs `academics.qualifyingPercent`**, are in `docs/m4-o1-ocr-ai-contracts.md` §5. Settle them before M3 (applications) and M4 (O2/O3) land code that depends on them.
+- **MongoDB tests (`applications`, `ocr`, `ai`, `demo`):** repository contract tests start a throwaway `mongodb-memory-server` (replica set for transactions) and never touch `MONGODB_URI`.
+- **OCR / AI offline tests:** Vitest files under `server/src/modules/ocr/tests` and `server/src/modules/ai/tests` run offline with stubbed recognizer/fetch.
+  - Live Tesseract check: `cd server && OCR_LIVE_TEST=1 npx vitest run src/modules/ocr/tests/ocr.worker.test.js`
+  - Live Groq eval (requires `AI_*` in `.env`): `cd server && node src/modules/ai/evaluation/runs/cli.js --write`
+  - Snapshot fixtures regeneration (if M2 rule IDs or outcomes change): `cd server && node src/modules/ai/snapshots/fixtures/generate-snapshot-fixtures.js`
+- **Review module (`M5`):** `server/src/modules/review/*.test.mjs` and `integration/routes.http.test.mjs` run via `npm run test:review --workspace=server` (`node --test`).
