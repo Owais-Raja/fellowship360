@@ -30,6 +30,21 @@ describe('ApplicantDashboard', () => {
     expect(screen.getByRole('link', { name: /Open NFST application/ })).toHaveAttribute('href', `/applications/${application.applicationId}`);
   });
 
+  it('explains each status in the application page wording, except while a correction is waiting', async () => {
+    const base = applicantExample.response200.data.applications[0];
+    const apps = [
+      { ...base, applicationId: 'a1', status: 'DRAFT', openCorrections: 0 },
+      { ...base, applicationId: 'a2', status: 'APPROVED', openCorrections: 0 },
+      { ...base, applicationId: 'a3', status: 'NEEDS_CORRECTION', openCorrections: 2 }
+    ];
+    const data = { ...applicantExample.response200.data, applications: apps };
+    show(<ApplicantDashboard api={{ applicant: async () => data }} />);
+    expect(await screen.findByText(/Save your details, upload documents, then submit/)).toBeInTheDocument();
+    expect(screen.getByText(/This is not a scholarship award/)).toBeInTheDocument();
+    expect(screen.getByText('2 corrections waiting for you')).toBeInTheDocument();
+    expect(screen.queryByText(/Only those items can be changed/)).not.toBeInTheDocument();
+  });
+
   it('shows a way forward when there are no applications', async () => {
     const api = { applicant: vi.fn().mockResolvedValue(applicantExample.response200Empty.data) };
     show(<ApplicantDashboard api={api} />);
@@ -76,6 +91,16 @@ describe('OfficerDashboard', () => {
     for (const key of Object.keys(data.workload)) {
       expect(await screen.findByTestId(`workload-${key}`)).toHaveTextContent(String(data.workload[key]));
     }
+  });
+
+  it('highlights the workload that needs the officer, and only when it is not zero', async () => {
+    const workload = { awaitingReview: 2, documentsPendingReview: 0, openDeficiencies: 5, respondedDeficiencies: 1 };
+    show(<OfficerDashboard api={{ officer: async () => ({ ...data, workload }) }} />);
+    const card = async (key) => (await screen.findByTestId(`workload-${key}`)).parentElement;
+    expect(await card('awaitingReview')).toHaveClass('bg-amber-50');
+    expect(await card('respondedDeficiencies')).toHaveClass('bg-amber-50');
+    expect(await card('documentsPendingReview')).not.toHaveClass('bg-amber-50'); // zero: nothing to do
+    expect(await card('openDeficiencies')).not.toHaveClass('bg-amber-50'); // waiting on applicants, not the officer
   });
 
   it('shows every card under its scheme, and each links to the queue filtered the same way', async () => {

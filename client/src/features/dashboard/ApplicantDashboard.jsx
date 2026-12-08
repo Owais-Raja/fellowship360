@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { EmptyState, ErrorState, LoadingState } from '../schemes/components/StateViews.jsx';
 import { StatusBadge } from '../applications/components/StatusBadge.jsx';
-import { formatDateTime } from '../applications/fields.js';
+import { STATUS_INFO, formatDateTime } from '../applications/fields.js';
 
 // Applicant home: only the caller's own applications. The server decides what is returned
 // (hiding things here would not be a privacy control); this screen only displays it.
@@ -46,7 +46,11 @@ export function ApplicantDashboard({ api, applicationHref = (id) => `/applicatio
                         <p className="text-sm font-medium text-amber-900">
                           {item.openCorrections} correction{item.openCorrections === 1 ? '' : 's'} waiting for you
                         </p>
-                      ) : null}
+                      ) : (
+                        // What this status means and the next step, reusing the wording of the application page.
+                        // Skipped when a correction is waiting: that help text says "items below", which only fits the application page.
+                        STATUS_INFO[item.status]?.help && <p className="max-w-xl text-sm text-gray-700">{STATUS_INFO[item.status].help}</p>
+                      )}
                     </div>
                     <div className="flex items-center gap-3">
                       <StatusBadge status={item.status} />

@@ -4,11 +4,13 @@ import { EmptyState, ErrorState, LoadingState } from '../schemes/components/Stat
 import { STATUS_INFO } from '../applications/fields.js';
 import { OFFICER_QUEUE_PATH, queueHref } from './queueLink.js';
 
+// The third item is `needsAction`: true when the officer has to do something, so a non-zero count is highlighted.
+// Corrections open with applicants are waiting on the applicant, not the officer, so they stay plain.
 const WORKLOAD = Object.freeze([
-  ['awaitingReview', 'Waiting to start review'],
-  ['documentsPendingReview', 'Documents waiting for verification'],
-  ['openDeficiencies', 'Corrections open with applicants'],
-  ['respondedDeficiencies', 'Applicant responses to check']
+  ['awaitingReview', 'Waiting to start review', true],
+  ['documentsPendingReview', 'Documents waiting for verification', true],
+  ['openDeficiencies', 'Corrections open with applicants', false],
+  ['respondedDeficiencies', 'Applicant responses to check', true]
 ]);
 
 const statusLabel = (status) => STATUS_INFO[status]?.label ?? status;
@@ -33,8 +35,11 @@ export function OfficerDashboard({ api, queuePath = OFFICER_QUEUE_PATH }) {
         <>
           <section aria-label="Workload">
             <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
-              {WORKLOAD.map(([key, label]) => (
-                <div key={key} className="rounded-md border border-gray-200 bg-white p-4">
+              {WORKLOAD.map(([key, label, needsAction]) => (
+                <div
+                  key={key}
+                  className={`rounded-md border p-4 ${needsAction && data.workload[key] > 0 ? 'border-amber-300 bg-amber-50' : 'border-gray-200 bg-white'}`}
+                >
                   <dt className="text-sm text-gray-600">{label}</dt>
                   <dd className="text-2xl font-bold text-gray-900" data-testid={`workload-${key}`}>{data.workload[key]}</dd>
                 </div>
@@ -50,10 +55,13 @@ export function OfficerDashboard({ api, queuePath = OFFICER_QUEUE_PATH }) {
                   <li key={`${card.schemeCode}-${card.status}`}>
                     <Link
                       to={queueHref(card.queueFilter, queuePath)}
-                      className="block rounded-md border border-gray-200 bg-white p-4 hover:border-blue-400"
+                      className="group block rounded-md border border-gray-200 bg-white p-4 hover:border-blue-500 hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
                     >
                       <span className="block text-sm text-gray-600">{statusLabel(card.status)}</span>
-                      <span className="block text-2xl font-bold text-gray-900">{card.count}</span>
+                      <span className="flex items-baseline justify-between">
+                        <span className="text-2xl font-bold text-gray-900">{card.count}</span>
+                        <span aria-hidden="true" className="text-sm font-medium text-blue-700 group-hover:underline">View →</span>
+                      </span>
                       <span className="sr-only">{card.schemeCode} applications: {statusLabel(card.status)}. Open the filtered queue.</span>
                     </Link>
                   </li>
