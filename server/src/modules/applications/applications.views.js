@@ -68,7 +68,7 @@ export function applicationSummaryView(app) {
  * @param {string[]} requiredFields declared field paths needed for submission
  * @param {string[]} editableFields declared field paths the applicant may change now
  */
-export function applicationDetailView(app, documents, config, requiredFields, editableFields) {
+export function applicationDetailView(app, documents, config, requiredFields, editableFields, notRequiredWhen = []) {
   const byType = new Map(documents.map((doc) => [doc.type, doc]));
   return {
     ...applicationSummaryView(app),
@@ -80,6 +80,7 @@ export function applicationDetailView(app, documents, config, requiredFields, ed
     requirements: {
       demoLabel: config.demoLabel,
       fields: requiredFields,
+      notRequiredWhen: structuredClone(notRequiredWhen),
       documents: config.documentRequirements.map(({ type, label, required }) => {
         const doc = byType.get(type);
         const current = doc?.versions.find((version) => version.version === doc.currentVersion);

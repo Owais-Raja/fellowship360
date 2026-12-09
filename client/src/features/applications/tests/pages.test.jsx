@@ -89,6 +89,21 @@ describe('ApplicationPage: draft', () => {
     expect(within(screen.getByRole('region', { name: 'Status timeline' })).getByText('Draft')).toBeTruthy();
   });
 
+  it('stops asking for the postgraduate percentage when the applicant chooses undergraduate, and asks again for postgraduate', async () => {
+    const postgraduateNoPercent = { ...draft, declaredData: { ...draft.declaredData, academics: { qualificationLevel: 'PG' } } };
+    renderApp(`/applications/${draft.id}`, { request: fakeRequest({ [`GET /applications/${draft.id}`]: postgraduateNoPercent }) });
+    const level = await screen.findByLabelText(/Highest qualification/);
+    expect(screen.getByLabelText(/Postgraduate percentage/).closest('div').textContent).toMatch(/required/);
+
+    await userEvent.selectOptions(level, 'UG');
+    expect(screen.queryByLabelText(/Postgraduate percentage/)).toBeNull();
+    expect(screen.getByText(/only needed for a postgraduate qualification/)).toBeTruthy();
+
+    await userEvent.selectOptions(level, 'PG');
+    expect(screen.getByLabelText(/Postgraduate percentage/).closest('div').textContent).toMatch(/required/);
+    expect(screen.queryByText(/only needed for a postgraduate qualification/)).toBeNull();
+  });
+
   it('warns about unsaved edits and saves them explicitly with the right revision and types', async () => {
     const saved = { ...draft, revision: draft.revision + 1, declaredData: { ...draft.declaredData, academics: { ...draft.declaredData.academics, pgPercent: 80 } } };
     const request = fakeRequest({ [`GET /applications/${draft.id}`]: draft, [`PATCH /applications/${draft.id}`]: saved });
@@ -215,6 +230,18 @@ describe('ApplicationPage: documents', () => {
     const body = request.calls.find((call) => call.method === 'POST').body;
     expect([body.get('documentType'), body.get('file').name, body.has('targetDeficiencyId')]).toEqual(['PHOTO', 'photo.png', false]);
     await waitFor(() => expect(screen.getByTestId('document-state-PHOTO').textContent).toBe('Version 1 · Waiting for officer review'));
+  });
+
+  it('styles the file chooser like the other buttons instead of the browser default', async () => {
+    renderApp(`/applications/${emptyNos.id}`, { request: fakeRequest({ [`GET /applications/${emptyNos.id}`]: emptyNos }) });
+    await screen.findByRole('heading', { name: 'NOS application' });
+    await userEvent.click(screen.getByRole('button', { name: /Documents/ }));
+    const input = screen.getByLabelText('Upload Recent passport-size photograph');
+    expect(input.type).toBe('file');
+    expect(input.className).toMatch(/file:rounded-md/);
+    expect(input.className).toMatch(/file:border/);
+    expect(input.className).toMatch(/file:bg-/);
+    expect(input.className).toMatch(/hover:file:bg-/);
   });
 
   it('opens an exact version through the authorized content endpoint', async () => {

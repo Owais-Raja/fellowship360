@@ -85,7 +85,8 @@ function DocumentRow({ application, requirement, uploadEnabled, onOpen }) {
       {uploadEnabled && allowed ? (
         <div className="flex flex-wrap items-center gap-2">
           <label htmlFor={inputId} className="sr-only">{doc ? 'Replace' : 'Upload'} {requirement.label}</label>
-          <input id={inputId} ref={inputRef} type="file" accept={ACCEPT_ATTRIBUTE} className="text-sm"
+          <input id={inputId} ref={inputRef} type="file" accept={ACCEPT_ATTRIBUTE}
+            className="text-sm text-gray-700 file:mr-3 file:cursor-pointer file:rounded-md file:border file:border-gray-300 file:bg-gray-100 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-gray-800 hover:file:bg-gray-200"
             onChange={(event) => { setFile(event.target.files?.[0] ?? null); setProblem(null); setDone(null); }} />
           <button type="button" onClick={send} disabled={upload.isPending || !file}
             className="rounded-md bg-blue-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:bg-gray-400">

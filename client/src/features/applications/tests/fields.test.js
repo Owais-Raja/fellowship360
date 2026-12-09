@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildDeclaredPatch, checkFile, correctionForDocument, describeBlockers, dirtyPaths, fieldErrorsFromServer,
-  missingItems, visibleFields
+  missingItems, requiredFieldPaths, visibleFields
 } from '../fields.js';
 import { fixtures } from './renderWithProviders.jsx';
 
@@ -60,5 +60,41 @@ describe('declared-data form logic', () => {
     expect(checkFile(new File([], 'a.png', { type: 'image/png' }))).toMatch(/empty/);
     expect(checkFile(new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'a.png', { type: 'image/png' }))).toMatch(/5 MB/);
     expect(checkFile(null)).toMatch(/Choose a file/);
+  });
+});
+
+describe('fields that are not needed for some answers', () => {
+  const LEVEL = 'academics.qualificationLevel';
+  const PG_PERCENT = 'academics.pgPercent';
+  const withAcademics = (academics) => ({ ...draft, declaredData: { ...draft.declaredData, academics } });
+  const undergraduate = withAcademics({ qualificationLevel: 'UG' });
+  const postgraduateNoPercent = withAcademics({ qualificationLevel: 'PG' });
+
+  it('does not require the postgraduate percentage for an undergraduate, saved or being typed', () => {
+    expect(requiredFieldPaths(draft)).toContain(PG_PERCENT);
+    expect(requiredFieldPaths(undergraduate)).not.toContain(PG_PERCENT);
+    expect(requiredFieldPaths(draft, { [LEVEL]: 'UG' })).not.toContain(PG_PERCENT);
+    expect(requiredFieldPaths(undergraduate)).toContain(LEVEL);
+  });
+
+  it('brings it back when the applicant switches to postgraduate before saving', () => {
+    expect(requiredFieldPaths(undergraduate, { [LEVEL]: 'PG' })).toContain(PG_PERCENT);
+    expect(visibleFields(undergraduate, { [LEVEL]: 'PG' })).toContain(PG_PERCENT);
+  });
+
+  it('hides an empty postgraduate percentage for an undergraduate but keeps a value the applicant already saved', () => {
+    expect(visibleFields(undergraduate)).not.toContain(PG_PERCENT);
+    expect(visibleFields(postgraduateNoPercent)).toContain(PG_PERCENT);
+    expect(visibleFields({ ...undergraduate, declaredData: { ...undergraduate.declaredData, academics: { qualificationLevel: 'UG', pgPercent: 70 } } })).toContain(PG_PERCENT);
+  });
+
+  it('leaves it off the missing-items checklist for an undergraduate only', () => {
+    const keys = (application) => missingItems(application).map((item) => item.key);
+    expect(keys(undergraduate)).not.toContain(`field:${PG_PERCENT}`);
+    expect(keys(postgraduateNoPercent)).toContain(`field:${PG_PERCENT}`);
+  });
+
+  it('changes nothing for a scheme without the condition', () => {
+    expect(requiredFieldPaths(emptyNos)).toEqual(emptyNos.requirements.fields);
   });
 });

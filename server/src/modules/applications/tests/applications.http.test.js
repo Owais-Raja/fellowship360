@@ -292,3 +292,38 @@ describe('submit', () => {
     expect(res.body.data).toMatchObject({ status: 'SUBMITTED', evaluation: { outcome: 'FAIL' } });
   });
 });
+
+describe('undergraduate applicants and the postgraduate percentage', () => {
+  const undergraduate = { ...NFST_DECLARED, academics: { qualificationLevel: 'UG' } };
+
+  it('does not require the postgraduate percentage when the highest qualification is undergraduate', async () => {
+    const { app } = createWorld();
+    const client = as(app, 'a');
+    const { id, revision } = await completeNfstDraft(client, { declared: undergraduate });
+    const detail = (await client.get(`/applications/${id}`).expect(200)).body.data;
+    // The field list stays complete so the form can show the field again if the applicant switches back to postgraduate;
+    // the condition tells the form and the submit check when it is not needed.
+    expect(detail.requirements.fields).toContain('academics.pgPercent');
+    expect(detail.requirements.notRequiredWhen).toEqual([{ field: 'academics.pgPercent', when: { field: 'academics.qualificationLevel', equals: 'UG' } }]);
+    const res = await client.post(`/applications/${id}/submit`, { expectedRevision: revision }).expect(200);
+    // Not eligible under the rules, but that is recorded for the officer, never a hard block (PROJECT-CONTEXT §5).
+    expect(res.body.data).toMatchObject({ status: 'SUBMITTED', evaluation: { outcome: 'FAIL' } });
+  });
+
+  it('still requires the postgraduate percentage for a postgraduate qualification', async () => {
+    const { app } = createWorld();
+    const client = as(app, 'a');
+    const { id, revision } = await completeNfstDraft(client, { declared: { ...NFST_DECLARED, academics: { qualificationLevel: 'PG' } } });
+    expect((await client.get(`/applications/${id}`)).body.data.requirements.fields).toContain('academics.pgPercent');
+    const res = await client.post(`/applications/${id}/submit`, { expectedRevision: revision }).expect(400);
+    expect(res.body.error.fields['declaredData.academics.pgPercent']).toEqual(expect.any(String));
+  });
+
+  it('still requires the qualification level itself, and the percentage while the level is unanswered', async () => {
+    const { app } = createWorld();
+    const client = as(app, 'a');
+    const { id, revision } = await completeNfstDraft(client, { declared: { ...NFST_DECLARED, academics: {} } });
+    const res = await client.post(`/applications/${id}/submit`, { expectedRevision: revision }).expect(400);
+    expect(Object.keys(res.body.error.fields)).toEqual(expect.arrayContaining(['declaredData.academics.qualificationLevel', 'declaredData.academics.pgPercent']));
+  });
+});

@@ -55,14 +55,39 @@ export function toInputValue(value) {
   return value === undefined || value === null ? '' : String(value);
 }
 
-/** Fields to show: those the scheme needs, those already saved and those named by a correction, in a stable order. */
-export function visibleFields(application) {
+/** True when one of the server's `requirements.notRequiredWhen` conditions holds for the saved data plus any unsaved edits. */
+function conditionHolds(rule, application, edits) {
+  const current = edits[rule.when.field] ?? toInputValue(getPath(application.declaredData, rule.when.field));
+  return current === String(rule.when.equals);
+}
+
+/**
+ * Required fields for the answers given so far. The server sends the scheme's full field list plus the conditions under which a
+ * field is not needed (an undergraduate has no postgraduate percentage). Applying them here keeps the form in step with the
+ * answer being typed; the server applies the same rule when the application is submitted.
+ */
+export function requiredFieldPaths(application, edits = {}) {
+  const skipped = new Set((application.requirements?.notRequiredWhen ?? [])
+    .filter((rule) => conditionHolds(rule, application, edits)).map((rule) => rule.field));
+  return (application.requirements?.fields ?? []).filter((path) => !skipped.has(path));
+}
+
+/** Fields to show: those still required, those already saved and those named by a correction, in a stable order. */
+export function visibleFields(application, edits = {}) {
   const wanted = new Set([
-    ...(application.requirements?.fields ?? []),
+    ...requiredFieldPaths(application, edits),
     ...FIELD_ORDER.filter((path) => getPath(application.declaredData, path) !== undefined),
     ...application.deficiencies.map((item) => item.target?.field).filter(Boolean)
   ]);
   return FIELD_ORDER.filter((path) => wanted.has(path));
+}
+
+/** Fields left out because of an answer, for a short explanation next to them. */
+export function fieldsHiddenByAnswers(application, edits = {}) {
+  const shown = new Set(visibleFields(application, edits));
+  return (application.requirements?.notRequiredWhen ?? [])
+    .filter((rule) => conditionHolds(rule, application, edits) && !shown.has(rule.field))
+    .map((rule) => rule.field);
 }
 
 /** Paths whose edited input differs from the saved value. */
@@ -120,7 +145,7 @@ export function describeBlockers(fields, application) {
 
 /** Client-side checklist before submitting. The server repeats every check; this only helps the applicant. */
 export function missingItems(application) {
-  const fields = (application.requirements?.fields ?? [])
+  const fields = requiredFieldPaths(application)
     .filter((path) => toInputValue(getPath(application.declaredData, path)) === '')
     .map((path) => ({ key: `field:${path}`, text: fieldLabel(path), href: `#field-${path}` }));
   const documents = (application.requirements?.documents ?? [])

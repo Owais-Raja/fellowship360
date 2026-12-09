@@ -39,6 +39,7 @@
             "profile.dateOfBirth",
             "admission.institutionQsRank"
           ],
+          "notRequiredWhen": [],
           "documents": [
             {
               "type": "PHOTO",
@@ -283,6 +284,15 @@
             "admission.mode",
             "academics.pgPercent"
           ],
+          "notRequiredWhen": [
+            {
+              "field": "academics.pgPercent",
+              "when": {
+                "field": "academics.qualificationLevel",
+                "equals": "UG"
+              }
+            }
+          ],
           "documents": [
             {
               "type": "PHOTO",
@@ -486,6 +496,15 @@
             "admission.programLevel",
             "admission.mode",
             "academics.pgPercent"
+          ],
+          "notRequiredWhen": [
+            {
+              "field": "academics.pgPercent",
+              "when": {
+                "field": "academics.qualificationLevel",
+                "equals": "UG"
+              }
+            }
           ],
           "documents": [
             {
@@ -709,6 +728,15 @@
             "admission.programLevel",
             "admission.mode",
             "academics.pgPercent"
+          ],
+          "notRequiredWhen": [
+            {
+              "field": "academics.pgPercent",
+              "when": {
+                "field": "academics.qualificationLevel",
+                "equals": "UG"
+              }
+            }
           ],
           "documents": [
             {
@@ -948,6 +976,15 @@
             "admission.mode",
             "academics.pgPercent"
           ],
+          "notRequiredWhen": [
+            {
+              "field": "academics.pgPercent",
+              "when": {
+                "field": "academics.qualificationLevel",
+                "equals": "UG"
+              }
+            }
+          ],
           "documents": [
             {
               "type": "PHOTO",
@@ -1179,6 +1216,15 @@
             "admission.programLevel",
             "admission.mode",
             "academics.pgPercent"
+          ],
+          "notRequiredWhen": [
+            {
+              "field": "academics.pgPercent",
+              "when": {
+                "field": "academics.qualificationLevel",
+                "equals": "UG"
+              }
+            }
           ],
           "documents": [
             {
