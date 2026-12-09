@@ -24,9 +24,10 @@ describe('Client starter shell', () => {
     );
   });
 
-  it('renders demo policy banner and starter heading', async () => {
+  it('renders header and starter status without demo configuration banner', async () => {
     render(<App />);
-    expect(screen.getByText(/Demo configuration — official notification prevails/i)).toBeInTheDocument();
+    expect(screen.getByText('TribalScholar AI')).toBeInTheDocument();
+    expect(screen.queryByText(/Demo configuration — official notification prevails/i)).not.toBeInTheDocument();
     expect(await screen.findByText(/tribalscholar-api/i)).toBeInTheDocument();
   });
 });

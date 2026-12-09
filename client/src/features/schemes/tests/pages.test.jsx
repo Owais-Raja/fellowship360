@@ -8,11 +8,10 @@ import { fakeRequest, renderWithProviders } from './renderWithProviders.jsx';
 import fixtures from '../mocks/schemeFixtures.json';
 
 afterEach(cleanup);
-const DEMO = 'Demo configuration — official notification prevails.';
 const notFound = () => new ApiError({ status: 404, code: 'SCHEME_NOT_FOUND', message: 'No scheme with code XYZ' });
 
 describe('SchemesPage', () => {
-  it('shows loading, then both schemes with the demo label and links', async () => {
+  it('shows loading, then both schemes and links', async () => {
     let release;
     const gate = new Promise((r) => { release = r; });
     const request = fakeRequest({ 'GET /schemes': () => gate.then(() => fixtures.list) });
@@ -24,7 +23,7 @@ describe('SchemesPage', () => {
     expect(cards).toHaveLength(2);
     expect(within(cards[0]).getByRole('heading', { name: 'National Fellowship for Scheduled Tribes (demo)' })).toBeTruthy();
     expect(within(cards[1]).getByRole('heading', { name: 'National Overseas Scholarship for Scheduled Tribes (demo)' })).toBeTruthy();
-    for (const card of cards) expect(within(card).getByRole('note').textContent).toBe(DEMO);
+    expect(screen.queryByText(/Demo configuration — official notification prevails/i)).toBeNull();
     expect(within(cards[1]).getByRole('link').getAttribute('href')).toBe('/schemes/NOS');
     expect(within(cards[0]).getByText('2026 cycle open 1 Dec 2026 – 31 Jan 2027')).toBeTruthy();
   });
@@ -64,7 +63,7 @@ describe('SchemeDetailPage', () => {
   it('NFST: rules, documents without income certificate, ranking and a start link', async () => {
     renderDetail('NFST', { 'GET /schemes/NFST': fixtures.details.NFST });
     expect(await screen.findByRole('heading', { level: 1, name: 'National Fellowship for Scheduled Tribes (demo)' })).toBeTruthy();
-    expect(screen.getByRole('note').textContent).toBe(DEMO);
+    expect(screen.queryByText(/Demo configuration — official notification prevails/i)).toBeNull();
     expect(screen.getByText('Research admission must be full-time (demo rule).')).toBeTruthy();
     expect(screen.queryByText(/income/i)).toBeNull();
     const docs = screen.getByRole('heading', { name: 'Documents you will need' }).parentElement;

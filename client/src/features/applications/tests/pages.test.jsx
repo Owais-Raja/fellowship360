@@ -14,7 +14,6 @@ const responded = details.responded.data;
 const submitted = fixtures['POST /applications/:id/submit'].response200.data;
 const emptyNos = fixtures['POST /applications'].response201.data;
 const myList = fixtures['GET /applications/my'].response200.data;
-const DEMO = 'Demo configuration — official notification prevails.';
 
 const docId = (application, type) => application.documents.find((doc) => doc.type === type).id;
 const step = (name) => userEvent.click(screen.getByRole('button', { name: new RegExp(name) }));
@@ -53,7 +52,7 @@ describe('NewApplicationPage', () => {
     });
     renderApp('/applications/new?cycleId=NOS-2026-27', { request });
     await screen.findByRole('heading', { name: /National Overseas Scholarship/ });
-    expect(screen.getByRole('note').textContent).toBe(DEMO);
+    expect(screen.queryByText(/Demo configuration — official notification prevails/i)).toBeNull();
     expect(request.calls.some((call) => call.method === 'POST')).toBe(false);
     await userEvent.click(screen.getByRole('button', { name: 'Create draft' }));
     expect(await screen.findByRole('heading', { name: 'NOS application' })).toBeTruthy();
@@ -78,10 +77,10 @@ describe('NewApplicationPage', () => {
 });
 
 describe('ApplicationPage: draft', () => {
-  it('shows the requirements, demo label, saved values and timeline', async () => {
+  it('shows the requirements, saved values and timeline', async () => {
     renderApp(`/applications/${draft.id}`, { request: fakeRequest({ [`GET /applications/${draft.id}`]: draft }) });
     expect(await screen.findByRole('heading', { name: 'NFST application' })).toBeTruthy();
-    expect(screen.getByRole('note').textContent).toBe(DEMO);
+    expect(screen.queryByText(/Demo configuration — official notification prevails/i)).toBeNull();
     expect(screen.getByLabelText(/Postgraduate percentage/).value).toBe('78');
     expect(screen.getByLabelText(/Study mode/).value).toBe('FULL_TIME');
     expect(screen.queryByLabelText(/Annual family income/)).toBeNull();

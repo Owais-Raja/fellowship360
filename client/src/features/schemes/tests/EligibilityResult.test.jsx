@@ -8,12 +8,12 @@ const { examplePass, exampleFail, exampleUnknown } = fixtures.evaluations;
 const nosRules = fixtures.details.NOS.rules;
 
 describe('EligibilityResult', () => {
-  it('UNKNOWN: headline, demo label, needs-attention item with a link, unneeded option marked', () => {
+  it('UNKNOWN: headline, needs-attention item with a link, unneeded option marked', () => {
     const { container } = render(
       <EligibilityResult result={exampleUnknown.data} rules={nosRules} getFieldHref={(field) => `#field-${field}`} />,
     );
     expect(screen.getByRole('heading', { name: 'Some requirements could not be checked' })).toBeTruthy();
-    expect(screen.getByRole('note').textContent).toBe('Demo configuration — official notification prevails.');
+    expect(screen.queryByText(/Demo configuration — official notification prevails/i)).toBeNull();
 
     const attention = screen.getByRole('heading', { name: 'Needs attention' }).parentElement;
     expect(within(attention).getAllByRole('listitem')).toHaveLength(1);

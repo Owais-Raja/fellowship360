@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import { DemoPolicyBanner } from './DemoPolicyBanner.jsx';
 import { formatDate } from '../explanations.js';
 
 export function SchemeCard({ scheme }) {
@@ -11,7 +10,6 @@ export function SchemeCard({ scheme }) {
           {scheme.code} · configuration {scheme.version}
         </p>
       </header>
-      <DemoPolicyBanner label={scheme.demoLabel} />
       {scheme.openCycles.length > 0 ? (
         <ul className="text-sm text-gray-700">
           {scheme.openCycles.map((cycle) => (

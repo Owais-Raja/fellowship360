@@ -3,22 +3,22 @@ import { useAuth } from '../auth/AuthContext.js';
 
 export function Layout() {
   const { user, signOut } = useAuth();
+  const isApplicant = user?.role === 'APPLICANT';
   const isOfficer = user && ['OFFICER', 'ADMIN'].includes(user.role);
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
-      <div className="bg-amber-100 border-b border-amber-300 px-4 py-1.5 text-center text-xs font-medium text-amber-900">
-        Demo configuration — official notification prevails. Synthetic records only.
-      </div>
       <header className="bg-white border-b border-slate-200">
         <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
-          <Link to="/" className="text-lg font-semibold text-slate-900">
+          <Link to={isApplicant ? '/dashboard' : '/'} className="text-lg font-semibold text-slate-900">
             TribalScholar AI
           </Link>
           <nav className="flex items-center gap-4 text-sm font-medium text-slate-700">
-            <Link to="/" className="hover:text-slate-950">
-              Overview
-            </Link>
+            {!isApplicant ? (
+              <Link to="/" className="hover:text-slate-950">
+                Overview
+              </Link>
+            ) : null}
             {user ? (
               <>
                 <Link to="/schemes" className="hover:text-slate-950">Schemes</Link>

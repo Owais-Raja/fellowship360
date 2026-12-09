@@ -240,7 +240,7 @@ export function OfficerReviewApp({ api, EvidencePanel, AiAnalysisPanel }) {
 
   return <main style={{ maxWidth: 1000, margin: '0 auto', padding: '1rem' }}>
     <h1>Officer review</h1>
-    <p>Demo configuration — official notification prevails. AI suggestions are advisory.</p>
+    <p>AI suggestions are advisory.</p>
     {error && <p role="alert" style={{ color: '#a21d1d' }}>{error}</p>}
     <section aria-label="Review queue">
       <h2>Queue</h2>

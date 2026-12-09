@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { DemoPolicyBanner } from '../../schemes/components/DemoPolicyBanner.jsx';
 import { EmptyState, ErrorState, LoadingState } from '../../schemes/components/StateViews.jsx';
 import { canRunAiCheck, deriveAiCheckState } from '../aiCheck.js';
 import { CheckMyApplicationPanel } from '../components/CheckMyApplicationPanel.jsx';
@@ -125,7 +124,6 @@ export function ApplicationPage() {
           Cycle {application.cycleId} · configuration {application.schemeVersion} · last saved {formatDateTime(application.updatedAt)}
         </p>
         <p className="text-sm text-gray-700">{info?.help}</p>
-        <DemoPolicyBanner label={application.requirements?.demoLabel} />
       </header>
 
       {dirty ? (

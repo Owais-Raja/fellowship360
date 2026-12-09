@@ -1,6 +1,5 @@
 import { useId, useMemo } from 'react';
 import { OutcomeBadge } from './OutcomeBadge.jsx';
-import { DemoPolicyBanner } from './DemoPolicyBanner.jsx';
 import { CheckRow } from './CheckRow.jsx';
 import { formatDate, groupHeading, summarizeResult } from '../explanations.js';
 import { blockingChecks, buildResultTree, countBlocking } from '../resultTree.js';
@@ -32,8 +31,6 @@ export function EligibilityResult({ result, audience = 'APPLICANT', rules, getFi
           <p className="text-sm text-gray-700">{summary.detail}</p>
         </div>
       </header>
-
-      <DemoPolicyBanner label={result.demoLabel} />
 
       <p className="text-xs text-gray-600">
         {result.schemeCode} configuration {result.schemeVersion} · cycle {result.cycleId} · age calculated on{' '}

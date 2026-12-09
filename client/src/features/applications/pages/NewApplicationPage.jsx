@@ -1,5 +1,4 @@
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { DemoPolicyBanner } from '../../schemes/components/DemoPolicyBanner.jsx';
 import { EmptyState, ErrorState, LoadingState } from '../../schemes/components/StateViews.jsx';
 import { useCreateApplication, useMyApplications, useOpenSchemes } from '../hooks.js';
 
@@ -34,7 +33,6 @@ export function NewApplicationPage() {
         <section className="space-y-3 rounded-md border border-gray-200 bg-white p-4">
           <h2 className="text-lg font-semibold text-gray-900">{scheme.name}</h2>
           <p className="text-sm text-gray-700">{cycle.year} cycle · configuration {cycle.schemeVersion}</p>
-          <DemoPolicyBanner label={scheme.demoLabel} />
           <p className="text-sm text-gray-700">You can have one application per scheme and cycle. Your draft is saved only when you click Save.</p>
           {duplicate ? (
             <div role="alert" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">

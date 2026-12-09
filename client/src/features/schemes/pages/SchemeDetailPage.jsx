@@ -1,6 +1,5 @@
 import { Link, useParams } from 'react-router-dom';
 import { useScheme } from '../hooks.js';
-import { DemoPolicyBanner } from '../components/DemoPolicyBanner.jsx';
 import { DocumentRequirementsList } from '../components/DocumentRequirementsList.jsx';
 import { RuleSummary } from '../components/RuleSummary.jsx';
 import { EmptyState, ErrorState, LoadingState } from '../components/StateViews.jsx';
@@ -39,7 +38,6 @@ export function SchemeDetailPage({ getStartApplicationHref = defaultStartApplica
             <p className="text-xs text-gray-600">
               {scheme.code} · configuration {scheme.version}
             </p>
-            <DemoPolicyBanner label={scheme.demoLabel} />
             {scheme.description ? <p className="text-gray-700">{scheme.description}</p> : null}
           </header>
 

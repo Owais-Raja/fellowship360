@@ -3,6 +3,7 @@ import { Layout } from '../components/Layout.jsx';
 import { HomePage } from '../pages/HomePage.jsx';
 import { LoginPage } from '../pages/LoginPage.jsx';
 import { AccountPage } from '../pages/AccountPage.jsx';
+import { useAuth } from '../auth/AuthContext.js';
 import { RequireAuth } from '../auth/RequireAuth.jsx';
 import { SchemesApiProvider } from '../features/schemes/SchemesApiContext.jsx';
 import { SchemesPage } from '../features/schemes/pages/SchemesPage.jsx';
@@ -18,13 +19,19 @@ const requestSchemeData = async (path, options) => (await apiRequest(path, optio
 const officerReviewApi = createOfficerReviewApi(apiRequest);
 const dashboardApi = createDashboardApi(apiRequest);
 
+function HomeIndex() {
+  const { user } = useAuth();
+  if (user?.role === 'APPLICANT') return <Navigate to="/dashboard" replace />;
+  return <HomePage />;
+}
+
 export function AppRouter() {
   return (
     <BrowserRouter>
       <SchemesApiProvider request={requestSchemeData}>
         <Routes>
           <Route element={<Layout />}>
-            <Route path="/" element={<HomePage />} />
+            <Route path="/" element={<HomeIndex />} />
             <Route path="/login" element={<LoginPage />} />
             <Route element={<RequireAuth />}>
               <Route path="/account" element={<AccountPage />} />
