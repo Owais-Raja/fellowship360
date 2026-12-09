@@ -72,6 +72,7 @@ All require `Authorization: Bearer <jwt>` and answer with `Cache-Control: no-sto
     "requirements": {
       "demoLabel": "Demo configuration — official notification prevails.",
       "fields": ["profile.category", "academics.qualificationLevel", "admission.programLevel", "admission.mode", "academics.pgPercent"],
+      "notRequiredWhen": [{ "field": "academics.pgPercent", "when": { "field": "academics.qualificationLevel", "equals": "UG" } }],
       "documents": [{ "type": "MARKSHEET", "label": "Postgraduate marksheet", "required": true,
         "documentId": "35d04fada2639c12bb45a171", "currentVersion": 1, "verificationStatus": "PENDING_REVIEW" }]
     },
@@ -82,6 +83,7 @@ All require `Authorization: Bearer <jwt>` and answer with `Cache-Control: no-sto
 }
 ```
 
+- `requirements.notRequiredWhen` lists fields that are in `fields` but not needed for some answers. Today: the postgraduate percentage is not needed when the highest qualification is undergraduate (`UG`). The form applies it live; the submit check applies it on the server. An undergraduate can still submit: the NFST qualification rule records `FAIL` for the officer, it does not block (PROJECT-CONTEXT §5). A scheme without such a field returns `[]`.
 - After submission, `evaluation` is `{ outcome, inputSource: "DECLARED", schemeVersion, evaluatedAt }`.
 - A deficiency in the applicant view is `{ id, status, target: { field?, documentId?, documentVersion? }, reason, expectedAction, response: { note, documentId, documentVersion, respondedAt } | null, createdAt, resolvedAt }`. Officer identity is never included.
 - `editableFields` lists all declared paths in DRAFT, only the targeted fields in NEEDS_CORRECTION, and none otherwise. The UI can use it to lock inputs.

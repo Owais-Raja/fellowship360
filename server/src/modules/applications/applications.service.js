@@ -137,6 +137,19 @@ export function createApplicationsService({
     return unique(paths).filter((path) => DECLARED_FIELD_PATHS.includes(path));
   }
 
+  /**
+   * Fields that only apply to some answers. An undergraduate has no postgraduate percentage to declare, so it is not
+   * required of them. The rule check still runs on submit and records FAIL for the officer; it never blocks (PROJECT-CONTEXT §5).
+   * The detail view sends these conditions so the form applies the same rule while the applicant is still typing.
+   */
+  const NOT_REQUIRED_WHEN = Object.freeze([
+    Object.freeze({ field: 'academics.pgPercent', when: Object.freeze({ field: 'academics.qualificationLevel', equals: 'UG' }) })
+  ]);
+  function applicableRequiredFields(app, requiredFields) {
+    const skipped = new Set(NOT_REQUIRED_WHEN.filter((rule) => getPath(app.declaredData, rule.when.field) === rule.when.equals).map((rule) => rule.field));
+    return requiredFields.filter((path) => !skipped.has(path));
+  }
+
   function editableFields(app) {
     if (app.status === S.DRAFT) return [...DECLARED_FIELD_PATHS];
     if (app.status !== S.NEEDS_CORRECTION) return [];
@@ -163,12 +176,13 @@ export function createApplicationsService({
   async function detail(app) {
     const [documents, config] = await Promise.all([repository.listDocuments(app.id), cycleConfig(app.cycleId)]);
     const requiredFields = await requiredFieldsFor(app.cycleId, config);
-    return applicationDetailView(app, documents, config, requiredFields, editableFields(app));
+    const conditions = NOT_REQUIRED_WHEN.filter((rule) => requiredFields.includes(rule.field));
+    return applicationDetailView(app, documents, config, requiredFields, editableFields(app), conditions);
   }
 
   async function assertComplete(app, config) {
     const fields = {};
-    for (const path of await requiredFieldsFor(app.cycleId, config)) {
+    for (const path of applicableRequiredFields(app, await requiredFieldsFor(app.cycleId, config))) {
       if (isMissing(getPath(app.declaredData, path))) fields[`declaredData.${path}`] = 'Required before submission';
     }
     const uploaded = new Set((await repository.listDocuments(app.id)).map((doc) => doc.type));

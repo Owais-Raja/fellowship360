@@ -1,4 +1,4 @@
-import { FIELDS, SECTION_LABELS, getPath, toInputValue, visibleFields } from '../fields.js';
+import { FIELDS, SECTION_LABELS, fieldLabel, fieldsHiddenByAnswers, getPath, requiredFieldPaths, toInputValue, visibleFields } from '../fields.js';
 
 const inputClass = 'mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm disabled:bg-gray-100 disabled:text-gray-600 aria-[invalid=true]:border-red-500';
 
@@ -8,8 +8,9 @@ const inputClass = 'mt-1 block w-full rounded-md border border-gray-300 px-3 py-
  */
 export function DeclaredDataForm({ application, edits, errors, onChange, onSave, saving, dirty }) {
   const editable = new Set(application.editableFields);
-  const required = new Set(application.requirements?.fields ?? []);
-  const fields = visibleFields(application);
+  const required = new Set(requiredFieldPaths(application, edits));
+  const fields = visibleFields(application, edits);
+  const hidden = fieldsHiddenByAnswers(application, edits);
   const sections = Object.keys(SECTION_LABELS)
     .map((section) => ({ section, paths: fields.filter((path) => path.startsWith(`${section}.`)) }))
     .filter(({ paths }) => paths.length > 0);
@@ -30,6 +31,11 @@ export function DeclaredDataForm({ application, edits, errors, onChange, onSave,
       {sections.map(({ section, paths }) => (
         <fieldset key={section} className="space-y-4 rounded-md border border-gray-200 p-4">
           <legend className="px-1 text-sm font-semibold text-gray-800">{SECTION_LABELS[section]}</legend>
+          {hidden.filter((path) => path.startsWith(`${section}.`)).map((path) => (
+            <p key={path} className="rounded-md bg-gray-50 p-3 text-sm text-gray-700">
+              {fieldLabel(path)} is only needed for a postgraduate qualification. Eligibility rules are checked when you submit, and an officer reviews the result.
+            </p>
+          ))}
           {paths.map((path) => {
             const field = FIELDS[path];
             const value = edits[path] ?? toInputValue(getPath(application.declaredData, path));
