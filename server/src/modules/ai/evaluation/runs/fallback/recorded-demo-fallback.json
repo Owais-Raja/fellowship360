@@ -1,0 +1,394 @@
+{
+  "label": "RECORDED FALLBACK — not live output",
+  "notice": "This is a recording of a real live run, saved earlier. It is not live output. Say \"recorded fallback\" out loud when you show it.",
+  "live": false,
+  "synthetic": true,
+  "recordedAt": "2026-12-09T09:11:01.933Z",
+  "provider": "groq",
+  "model": "openai/gpt-oss-120b",
+  "promptVersions": {
+    "applicant": "check-v2",
+    "officer": "review-v2"
+  },
+  "scenario": "NFST Applicant B: declares academics.pgPercent 78; the synthetic marksheet reads 72",
+  "ocr": {
+    "engine": {
+      "name": "tesseract.js",
+      "version": "5.1.1",
+      "lang": "eng"
+    },
+    "declared": 78,
+    "extracted": 72,
+    "confidence": 96.4,
+    "flags": [
+      "VALUE_MISMATCH"
+    ],
+    "durationMs": 500
+  },
+  "reports": {
+    "applicant": {
+      "latencyMs": 5225,
+      "attempts": 1,
+      "report": {
+        "analysisId": "eda6529b-bf6a-4375-8094-a15b6e283804",
+        "applicationId": "245a15a66f0378485a0db013",
+        "audience": "APPLICANT",
+        "status": "COMPLETED",
+        "sourceFingerprint": "sha256:24c99d1cc019bc95cc384dcef9961259b4fbee3d57730595ece29deec009aa88",
+        "applicationRevision": 1,
+        "schemeVersion": "demo-v1",
+        "generatedAt": "2026-12-09T09:07:36.602Z",
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "promptVersion": "check-v2",
+        "isStale": false,
+        "cached": false,
+        "summary": "All required documents are present and the rule checks for category, qualification level, research program, and full‑time admission have passed. However, the OCR‑extracted postgraduate percentage (72%) does not match the declared value (78%).",
+        "checklist": [
+          {
+            "documentType": "PHOTO",
+            "status": "PRESENT"
+          },
+          {
+            "documentType": "DOB_PROOF",
+            "status": "PRESENT"
+          },
+          {
+            "documentType": "CATEGORY_CERTIFICATE",
+            "status": "PRESENT"
+          },
+          {
+            "documentType": "MARKSHEET",
+            "status": "PRESENT"
+          },
+          {
+            "documentType": "ADMISSION_LETTER",
+            "status": "PRESENT"
+          }
+        ],
+        "ruleChecks": [
+          {
+            "checkId": "NFST.ROOT",
+            "outcome": "PASS"
+          },
+          {
+            "checkId": "NFST.CATEGORY_ST",
+            "outcome": "PASS"
+          },
+          {
+            "checkId": "NFST.QUALIFICATION_PG",
+            "outcome": "PASS"
+          },
+          {
+            "checkId": "NFST.RESEARCH_PROGRAM",
+            "outcome": "PASS"
+          },
+          {
+            "checkId": "NFST.FULL_TIME",
+            "outcome": "PASS"
+          }
+        ],
+        "findings": [
+          {
+            "code": "VALUE_MISMATCH",
+            "priority": "REVIEW",
+            "message": "Declared PG percentage (78) does not match OCR‑extracted percentage (72).",
+            "target": {
+              "field": "academics.pgPercent"
+            },
+            "evidenceIds": [
+              "field:academics.pgPercent",
+              "ocr:f2c1f600fcb42295900243ed:v1:x1:percentage"
+            ]
+          }
+        ],
+        "correctionDrafts": [],
+        "limitations": [
+          "Document verification is still pending review.",
+          "OCR extraction shows a mismatch for the postgraduate percentage, requiring manual verification."
+        ],
+        "evidence": [
+          {
+            "id": "field:profile.category",
+            "kind": "APPLICATION_FIELD",
+            "field": "profile.category",
+            "value": "ST"
+          },
+          {
+            "id": "field:academics.qualificationLevel",
+            "kind": "APPLICATION_FIELD",
+            "field": "academics.qualificationLevel",
+            "value": "PG"
+          },
+          {
+            "id": "field:academics.pgPercent",
+            "kind": "APPLICATION_FIELD",
+            "field": "academics.pgPercent",
+            "value": 78
+          },
+          {
+            "id": "field:admission.programLevel",
+            "kind": "APPLICATION_FIELD",
+            "field": "admission.programLevel",
+            "value": "PHD"
+          },
+          {
+            "id": "field:admission.mode",
+            "kind": "APPLICATION_FIELD",
+            "field": "admission.mode",
+            "value": "FULL_TIME"
+          },
+          {
+            "id": "doc:586fce87e69753a10bf03a49",
+            "kind": "DOCUMENT",
+            "documentId": "586fce87e69753a10bf03a49",
+            "documentType": "ADMISSION_LETTER",
+            "documentVersion": 1,
+            "verificationStatus": "PENDING_REVIEW",
+            "ocrStatus": "NOT_STARTED"
+          },
+          {
+            "id": "doc:9c809f6645a7e69786dd0927",
+            "kind": "DOCUMENT",
+            "documentId": "9c809f6645a7e69786dd0927",
+            "documentType": "PHOTO",
+            "documentVersion": 1,
+            "verificationStatus": "PENDING_REVIEW",
+            "ocrStatus": "NOT_STARTED"
+          },
+          {
+            "id": "doc:a03ccb3f46f45319ce8fc3b7",
+            "kind": "DOCUMENT",
+            "documentId": "a03ccb3f46f45319ce8fc3b7",
+            "documentType": "CATEGORY_CERTIFICATE",
+            "documentVersion": 1,
+            "verificationStatus": "PENDING_REVIEW",
+            "ocrStatus": "NOT_STARTED"
+          },
+          {
+            "id": "doc:c2ee71fa900c43e8444ef33f",
+            "kind": "DOCUMENT",
+            "documentId": "c2ee71fa900c43e8444ef33f",
+            "documentType": "DOB_PROOF",
+            "documentVersion": 1,
+            "verificationStatus": "PENDING_REVIEW",
+            "ocrStatus": "NOT_STARTED"
+          },
+          {
+            "id": "doc:f2c1f600fcb42295900243ed",
+            "kind": "DOCUMENT",
+            "documentId": "f2c1f600fcb42295900243ed",
+            "documentType": "MARKSHEET",
+            "documentVersion": 1,
+            "verificationStatus": "PENDING_REVIEW",
+            "ocrStatus": "COMPLETED"
+          },
+          {
+            "id": "ocr:f2c1f600fcb42295900243ed:v1:x1:percentage",
+            "kind": "OCR_FIELD",
+            "documentId": "f2c1f600fcb42295900243ed",
+            "documentVersion": 1,
+            "extractionVersion": 1,
+            "field": "percentage",
+            "comparesWith": "academics.pgPercent",
+            "candidateStatus": "FOUND",
+            "value": 72,
+            "confidence": 96.4,
+            "sourceText": "Percentage: 72.00%",
+            "flags": [
+              "VALUE_MISMATCH"
+            ],
+            "source": "LIVE_OCR"
+          }
+        ]
+      }
+    },
+    "officer": {
+      "latencyMs": 9520,
+      "attempts": 3,
+      "report": {
+        "analysisId": "08cc6b84-741b-4e88-ba6c-56332b808c2a",
+        "applicationId": "245a15a66f0378485a0db013",
+        "audience": "OFFICER",
+        "status": "COMPLETED",
+        "sourceFingerprint": "sha256:c8d342a377d5241c54b5d9e209e427118523cc85d9c2bfc3b6e0774800105040",
+        "applicationRevision": 3,
+        "schemeVersion": "demo-v1",
+        "generatedAt": "2026-12-09T09:11:01.914Z",
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "promptVersion": "review-v2",
+        "isStale": false,
+        "cached": false,
+        "summary": "All rule checks (NFST.ROOT, NFST.CATEGORY_ST, NFST.QUALIFICATION_PG, NFST.RESEARCH_PROGRAM, NFST.FULL_TIME) passed. The applicant's declared category, qualification level, program level, and admission mode satisfy the scheme requirements. A discrepancy was identified between the declared postgraduate percentage and the OCR‑extracted percentage from the marksheet.",
+        "checklist": [
+          {
+            "documentType": "PHOTO",
+            "status": "PRESENT"
+          },
+          {
+            "documentType": "DOB_PROOF",
+            "status": "PRESENT"
+          },
+          {
+            "documentType": "CATEGORY_CERTIFICATE",
+            "status": "PRESENT"
+          },
+          {
+            "documentType": "MARKSHEET",
+            "status": "PRESENT"
+          },
+          {
+            "documentType": "ADMISSION_LETTER",
+            "status": "PRESENT"
+          }
+        ],
+        "ruleChecks": [
+          {
+            "checkId": "NFST.ROOT",
+            "outcome": "PASS"
+          },
+          {
+            "checkId": "NFST.CATEGORY_ST",
+            "outcome": "PASS"
+          },
+          {
+            "checkId": "NFST.QUALIFICATION_PG",
+            "outcome": "PASS"
+          },
+          {
+            "checkId": "NFST.RESEARCH_PROGRAM",
+            "outcome": "PASS"
+          },
+          {
+            "checkId": "NFST.FULL_TIME",
+            "outcome": "PASS"
+          }
+        ],
+        "findings": [
+          {
+            "code": "VALUE_MISMATCH",
+            "priority": "REVIEW",
+            "message": "Declared postgraduate percentage (78) differs from the OCR‑extracted percentage (72) on the marksheet.",
+            "target": {
+              "field": "academics.pgPercent"
+            },
+            "evidenceIds": [
+              "field:academics.pgPercent",
+              "ocr:f2c1f600fcb42295900243ed:v1:x1:percentage"
+            ]
+          }
+        ],
+        "correctionDrafts": [
+          {
+            "target": {
+              "field": "academics.pgPercent"
+            },
+            "message": "Please verify your postgraduate percentage; the marksheet OCR extracted 72% while you declared 78%. Provide clarification or an updated document if necessary.",
+            "evidenceIds": [
+              "field:academics.pgPercent",
+              "ocr:f2c1f600fcb42295900243ed:v1:x1:percentage"
+            ]
+          }
+        ],
+        "limitations": [
+          "manual-review required for percentage discrepancy"
+        ],
+        "evidence": [
+          {
+            "id": "field:profile.category",
+            "kind": "APPLICATION_FIELD",
+            "field": "profile.category",
+            "value": "ST"
+          },
+          {
+            "id": "field:academics.qualificationLevel",
+            "kind": "APPLICATION_FIELD",
+            "field": "academics.qualificationLevel",
+            "value": "PG"
+          },
+          {
+            "id": "field:academics.pgPercent",
+            "kind": "APPLICATION_FIELD",
+            "field": "academics.pgPercent",
+            "value": 78
+          },
+          {
+            "id": "field:admission.programLevel",
+            "kind": "APPLICATION_FIELD",
+            "field": "admission.programLevel",
+            "value": "PHD"
+          },
+          {
+            "id": "field:admission.mode",
+            "kind": "APPLICATION_FIELD",
+            "field": "admission.mode",
+            "value": "FULL_TIME"
+          },
+          {
+            "id": "doc:586fce87e69753a10bf03a49",
+            "kind": "DOCUMENT",
+            "documentId": "586fce87e69753a10bf03a49",
+            "documentType": "ADMISSION_LETTER",
+            "documentVersion": 1,
+            "verificationStatus": "PENDING_REVIEW",
+            "ocrStatus": "NOT_STARTED"
+          },
+          {
+            "id": "doc:9c809f6645a7e69786dd0927",
+            "kind": "DOCUMENT",
+            "documentId": "9c809f6645a7e69786dd0927",
+            "documentType": "PHOTO",
+            "documentVersion": 1,
+            "verificationStatus": "PENDING_REVIEW",
+            "ocrStatus": "NOT_STARTED"
+          },
+          {
+            "id": "doc:a03ccb3f46f45319ce8fc3b7",
+            "kind": "DOCUMENT",
+            "documentId": "a03ccb3f46f45319ce8fc3b7",
+            "documentType": "CATEGORY_CERTIFICATE",
+            "documentVersion": 1,
+            "verificationStatus": "PENDING_REVIEW",
+            "ocrStatus": "NOT_STARTED"
+          },
+          {
+            "id": "doc:c2ee71fa900c43e8444ef33f",
+            "kind": "DOCUMENT",
+            "documentId": "c2ee71fa900c43e8444ef33f",
+            "documentType": "DOB_PROOF",
+            "documentVersion": 1,
+            "verificationStatus": "PENDING_REVIEW",
+            "ocrStatus": "NOT_STARTED"
+          },
+          {
+            "id": "doc:f2c1f600fcb42295900243ed",
+            "kind": "DOCUMENT",
+            "documentId": "f2c1f600fcb42295900243ed",
+            "documentType": "MARKSHEET",
+            "documentVersion": 1,
+            "verificationStatus": "PENDING_REVIEW",
+            "ocrStatus": "COMPLETED"
+          },
+          {
+            "id": "ocr:f2c1f600fcb42295900243ed:v1:x1:percentage",
+            "kind": "OCR_FIELD",
+            "documentId": "f2c1f600fcb42295900243ed",
+            "documentVersion": 1,
+            "extractionVersion": 1,
+            "field": "percentage",
+            "comparesWith": "academics.pgPercent",
+            "candidateStatus": "FOUND",
+            "value": 72,
+            "confidence": 96.4,
+            "sourceText": "Percentage: 72.00%",
+            "flags": [
+              "VALUE_MISMATCH"
+            ],
+            "source": "LIVE_OCR"
+          }
+        ]
+      }
+    }
+  }
+}
