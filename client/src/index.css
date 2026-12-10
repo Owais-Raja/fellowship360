@@ -1,1 +1,159 @@
 @import "tailwindcss";
+
+/*
+ * TribalScholar AI design tokens (approved "warm public service" direction).
+ *
+ * Tokens are Tailwind v4 theme variables, so every token is both a utility
+ * (bg-primary, text-ink-muted, border-line-strong, max-w-reading, shadow-overlay)
+ * and a CSS variable (var(--color-primary)) for the rare hand-written CSS.
+ * Tailwind's default palette and scales stay available so screens that have not
+ * been redesigned yet keep working; new and redesigned UI uses only these tokens.
+ *
+ * Contrast (WCAG 2.2 AA, measured): text pairs >= 4.5:1, control edges >= 3:1.
+ * See client/src/components/ui/README.md for the full specification.
+ */
+@theme {
+  /* Typography: IBM Plex Sans (self-hosted via @fontsource, loaded in main.jsx). */
+  /* The artifact sets 14px text on a 1.5 line height (21px); Tailwind's default is 20px. */
+  --text-sm--line-height: 1.5;
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  --font-display: "Newsreader Variable", "Newsreader", Georgia, "Times New Roman", serif;   /* landing headings */
+  --font-landing: "Inter Variable", "Inter", "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;   /* landing body */
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Surfaces */
+  --color-page: #fafaf7;          /* app background: barely warm, not cream */
+  --color-surface: #ffffff;       /* panels, forms, tables */
+  --color-surface-muted: #f1f2ee; /* table headers, panel footers, disabled controls */
+
+  /* Text */
+  --color-ink: #1b2420;           /* primary text, 15.2:1 on page */
+  --color-ink-muted: #4f5b55;     /* secondary text, hints, metadata, 6.3:1 on surface-muted */
+  --color-ink-disabled: #6b746f;  /* disabled text only (exempt from contrast minimums) */
+
+  /* Lines */
+  --color-line: #e3e6e2;          /* decorative dividers and panel borders */
+  --color-line-strong: #7c8681;   /* form control edges, >= 3.3:1 on every surface */
+
+  /* Brand: one accent. Primary is never used to signal status (it is close to success green). */
+  --color-primary: #1e5b47;       /* buttons, links, current item; 7.6:1 on page */
+  --color-primary-hover: #154335; /* hover / pressed */
+  --color-primary-subtle: #e6f0ec;/* selected rows, current nav item; primary text 6.8:1 on it */
+
+  /* Secondary actions are neutral: ink text on surface with a line-strong border. */
+  --color-secondary: #ffffff;
+  --color-secondary-hover: #f1f2ee;
+
+  /* Status. "-ink" is the text colour to use on the matching "-subtle" background. */
+  --color-success: #2f7d32;
+  --color-success-ink: #25632a;
+  --color-success-subtle: #e9f4ea;
+  --color-success-line: #b8d8ba;
+
+  --color-warning: #9a5b00;       /* reserved for "action needed from you" */
+  --color-warning-ink: #7a4800;
+  --color-warning-subtle: #fdf3e1;
+  --color-warning-line: #ecc98a;
+
+  --color-error: #b3261e;
+  --color-error-hover: #8e1e18;
+  --color-error-ink: #9c2019;
+  --color-error-subtle: #fcecea;
+  --color-error-line: #eeb4ae;
+
+  --color-info: #1f5a96;
+  --color-info-ink: #1f5a96;
+  --color-info-subtle: #e8f0f8;
+  --color-info-line: #b3cbe6;
+
+  /* Brand depth (interface spec v1): the deep band, the hero wash and the connector track.
+     deep-ink on deep is 8.9:1; ink on wash is 14:1; both measured in the spec. */
+  --color-deep: #0f3d2f;
+  --color-deep-ink: #cfe3da;
+  --color-wash: #eef5f1;
+  --color-track: #cfe0d7;
+  --color-line-hover: #cfd5d0;
+
+  --color-neutral-ink: #3a4540;
+  --color-neutral-subtle: #eef0ec;
+  --color-neutral-line: #d3d8d3;
+
+  /* Focus ring: dark ring with a 2px offset, so it reads on every light surface (15:1 on page). */
+  --color-focus: #1b2420;
+  --color-olive: #66794a;         /* landing accent: the italic word in the headline (large text only) */
+
+  /* Layout widths (max-w-reading, max-w-page, max-w-wide) */
+  --container-reading: 45rem;     /* 720px: forms and reading text */
+  --container-page: 70rem;        /* 1120px: applicant pages */
+  --container-wide: 90rem;        /* 1440px: officer work screens */
+
+  /* Elevation: panels are flat; only overlays (menus, dialogs) cast a shadow. */
+  --shadow-overlay: 0 12px 32px rgb(27 36 32 / 0.14), 0 2px 6px rgb(27 36 32 / 0.08);
+  /* Raised: summary and link cards only (application, scheme, tiles). Forms, tables and evidence stay flat. */
+  --shadow-raised: 0 1px 2px rgb(27 36 32 / 0.06), 0 6px 18px rgb(27 36 32 / 0.08);
+  --shadow-primary: 0 4px 12px rgb(30 91 71 / 0.25);
+
+  /* Motion: short, functional, no bounce. */
+  --default-transition-duration: 150ms;
+  --default-transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@layer components {
+  html { scroll-behavior: smooth; }
+  /* Loading shimmer. It runs only while content is loading and stops under reduced motion. */
+  .skeleton {
+    border-radius: var(--radius-sm);
+    background: linear-gradient(90deg, #eceee9 25%, #f7f8f5 50%, #eceee9 75%);
+    background-size: 200% 100%;
+    animation: skeleton-shimmer 1.4s linear infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .skeleton { animation: none; }
+  }
+
+  /* "Action needed" cards: a 4px amber bar inside the left edge, then the raised shadow. Use instead of shadow-raised. */
+  .accent-bar { box-shadow: inset 4px 0 0 var(--color-warning), var(--shadow-raised); }
+  .accent-bar-link { transition: box-shadow 200ms var(--ease-standard), transform 200ms var(--ease-standard), border-color 200ms var(--ease-standard); }
+  .accent-bar-link:hover { box-shadow: inset 4px 0 0 var(--color-warning), var(--shadow-overlay); transform: translateY(-2px); }
+  @media (prefers-reduced-motion: reduce) { .accent-bar-link:hover { transform: none; } }
+
+  /* Native <dialog> enter motion: backdrop fades, panel rises (exit is run by Dialog.jsx). */
+  dialog[open] { animation: dialog-in 200ms var(--ease-standard); }
+  dialog[open]::backdrop { animation: dialog-backdrop-in 150ms var(--ease-standard); }
+
+  /* A disclosure's content fades in as it opens (OCR text, version lists). */
+  details[open] > :not(summary) { animation: disclosure-in 220ms var(--ease-standard); }
+}
+
+@keyframes skeleton-shimmer { to { background-position: -200% 0; } }
+@keyframes dialog-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+@keyframes dialog-backdrop-in { from { opacity: 0; } }
+@keyframes disclosure-in { from { opacity: 0; transform: translateY(-4px); } }
+
+@layer base {
+  /* Preflight already sets html's font to --font-sans. */
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  /* One visible focus indicator for every interactive element. */
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  /* Reference numbers and counts line up. */
+  :where(table, .tabular-nums) {
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
