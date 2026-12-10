@@ -113,6 +113,9 @@ describe('OfficerDashboard', () => {
       const link = links.find((item) => item.getAttribute('href') === href);
       expect(link, href).toBeDefined();
       expect(within(link).getByText(String(card.count), { selector: 'span' })).toBeInTheDocument();
+      // The visible text is a short number: keep a 44px tap target around it.
+      expect(link.className).toMatch(/\bmin-h-11\b/);
+      expect(link.className).toMatch(/\bmin-w-11\b/);
     }
   });
 

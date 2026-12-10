@@ -176,13 +176,14 @@ function SiteHeader() {
   return (
     <header className="border-b border-line">
       <div className="mx-auto flex h-[84px] w-full max-w-[1240px] items-center justify-between px-5 md:px-8">
-        <Link to="/" className="group inline-flex items-center gap-3 text-[1.35rem] font-semibold tracking-[-0.03em] text-deep">
+        <Link to="/" className="group inline-flex items-center gap-3 whitespace-nowrap text-[1.2rem] font-semibold tracking-[-0.03em] text-deep sm:text-[1.35rem]">
           <motion.span whileHover={{ rotate: -6, scale: 1.05 }} transition={{ type: 'spring', stiffness: 380, damping: 22 }} className="inline-flex"><LogoMark className="size-9" /></motion.span>
           TribalScholar AI
         </Link>
         <nav aria-label="Main" className="flex items-center gap-5 sm:gap-8">
-          <a href="#overview" className="text-[0.95rem] font-medium text-ink-muted hover:text-ink">Overview</a>
-          <Link to="/login" className="inline-flex min-h-11 items-center rounded-lg bg-deep px-5 text-[0.95rem] font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-primary active:scale-[0.98]">Sign in</Link>
+          {/* Hidden on phones: "See how it works" in the hero goes to the same place. */}
+          <a href="#overview" className="hidden text-[0.95rem] font-medium text-ink-muted hover:text-ink sm:inline">Overview</a>
+          <Link to="/login" className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg bg-deep px-5 text-[0.95rem] font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-primary active:scale-[0.98]">Sign in</Link>
         </nav>
       </div>
     </header>

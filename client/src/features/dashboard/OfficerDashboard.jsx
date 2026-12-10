@@ -82,7 +82,7 @@ export function OfficerDashboard({ api, queuePath = OFFICER_QUEUE_PATH }) {
                         <tr key={`${card.schemeCode}-${card.status}`}>
                           <Th scope="row" className="font-normal"><StatusBadge status={card.status} /></Th>
                           <Td numeric>
-                            <Link to={queueHref(card.queueFilter, queuePath)} className={cx(linkStyles, 'font-semibold')}>
+                            <Link to={queueHref(card.queueFilter, queuePath)} className={cx(linkStyles, 'inline-flex min-h-11 min-w-11 items-center justify-end font-semibold')}>
                               <span>{card.count}</span>
                               <span className="sr-only"> {card.schemeCode} applications: {statusLabel(card.status)}. Open the filtered queue.</span>
                             </Link>
