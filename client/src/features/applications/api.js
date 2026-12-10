@@ -5,27 +5,11 @@
 // request(path, { method?, body?, signal? }) -> Promise<data>   (body may be FormData)
 // fetchContent(path, { signal? }) -> Promise<Blob>             (document binaries are not JSON)
 
-import { ApiError, apiRequest, getAccessToken } from '../../api/client.js';
+import { apiRequest, fetchDocumentContent } from '../../api/client.js';
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api/v1';
+export { fetchDocumentContent };
 
 export const sharedRequest = async (path, options) => (await apiRequest(path, options)).data;
-
-/** Streams an authorized document version as a Blob. The token goes in a header, never in the URL. */
-export async function fetchDocumentContent(path, { signal } = {}) {
-  const token = getAccessToken();
-  const response = await fetch(`${API_BASE_URL}${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {}, signal });
-  if (!response.ok) {
-    const payload = await response.json().catch(() => null);
-    throw new ApiError({
-      status: response.status,
-      code: payload?.error?.code || 'REQUEST_FAILED',
-      message: payload?.error?.message || 'The document could not be opened.',
-      requestId: payload?.meta?.requestId || response.headers.get('x-request-id')
-    });
-  }
-  return response.blob();
-}
 
 const id = (value) => encodeURIComponent(value);
 

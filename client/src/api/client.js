@@ -70,3 +70,41 @@ export async function apiRequest(path, options = {}) {
 export function getHealth() {
   return apiRequest('/health');
 }
+
+/** Streams an authorized document version as a Blob. The token goes in a header, never in the URL. */
+export async function fetchDocumentContent(path, { signal } = {}) {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
+    signal
+  });
+  if (!response.ok) {
+    const payload = await response.json().catch(() => null);
+    if (response.status === 401 && accessToken) {
+      clearAccessToken();
+      window.dispatchEvent(new Event('auth:expired'));
+    }
+    throw new ApiError({
+      status: response.status,
+      code: payload?.error?.code || 'REQUEST_FAILED',
+      message: payload?.error?.message || 'The document could not be opened.',
+      requestId: payload?.meta?.requestId || response.headers.get('x-request-id')
+    });
+  }
+  return response.blob();
+}
+
+/** Opens a Blob returned by `loadBlob` in a new tab using a popup-safe synchronous window. */
+export async function openDocumentInNewTab(loadBlob) {
+  // Open the tab synchronously (inside the click) so pop-up blockers allow it, then load the file.
+  const tab = window.open('', '_blank');
+  try {
+    const blob = await loadBlob();
+    const url = URL.createObjectURL(blob);
+    if (tab) tab.location.href = url;
+    else window.location.assign(url);
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  } catch (caught) {
+    tab?.close();
+    throw caught;
+  }
+}

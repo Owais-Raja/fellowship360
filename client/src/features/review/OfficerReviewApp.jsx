@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CircleAlert } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { openDocumentInNewTab } from '../../api/client.js';
 import { Alert } from '../../components/ui/Alert.jsx';
 import { Button } from '../../components/ui/Button.jsx';
 import { Dialog } from '../../components/ui/Dialog.jsx';
@@ -26,6 +27,31 @@ const schemeCodes = ['NFST', 'NOS'];
 const reviewStatuses = ['SUBMITTED', 'RESUBMITTED', 'UNDER_REVIEW', 'NEEDS_CORRECTION', 'APPROVED', 'REJECTED'];
 // Background OCR normally finishes in a few seconds; stop polling after about half a minute.
 const OCR_MAX_POLLS = 30;
+const docVersionKey = (document) => `${document.id}:${document.version}`;
+
+function mediaLabel(mediaType) {
+  if (!mediaType) return '';
+  if (mediaType === 'application/pdf') return 'PDF';
+  return mediaType.replace('image/', '').toUpperCase();
+}
+
+function DocumentPreview({ preview, label }) {
+  if (preview.mediaType === 'application/pdf') {
+    return <iframe title={label} src={preview.url} className="h-[32rem] w-full rounded-lg border border-line bg-page" />;
+  }
+  if (preview.mediaType.startsWith('image/')) {
+    return (
+      <div className="overflow-auto rounded-lg border border-line bg-page p-2">
+        <img src={preview.url} alt={label} className="mx-auto max-h-[32rem] w-auto max-w-full object-contain" />
+      </div>
+    );
+  }
+  return (
+    <p className="rounded-lg border border-line bg-surface-muted px-3 py-2 text-sm text-ink-muted">
+      Inline preview is unavailable for this file type. Use Open in new tab to inspect it.
+    </p>
+  );
+}
 
 function declaredForDocument(declared, document, schemeCode) {
   if (document?.type !== 'MARKSHEET' || !declared) return undefined;
@@ -48,6 +74,9 @@ export function OfficerReviewApp({ api, EvidencePanel, AiAnalysisPanel }) {
   const [aiError, setAiError] = useState(null);
   const [extractions, setExtractions] = useState({});
   const [retryingDocs, setRetryingDocs] = useState({});
+  const [previews, setPreviews] = useState({});
+  const [loadingPreview, setLoadingPreview] = useState({});
+  const [previewErrors, setPreviewErrors] = useState({});
   const [correction, setCorrection] = useState(emptyCorrection);
   const [verification, setVerification] = useState({});
   const [confirmed, setConfirmed] = useState({ field: '', value: '', sourceDocumentId: '', ocrOverrideReason: '' });
@@ -61,6 +90,8 @@ export function OfficerReviewApp({ api, EvidencePanel, AiAnalysisPanel }) {
   const [deciding, setDeciding] = useState(null); // 'APPROVED' | 'REJECTED' while the confirmation is open
   const correctionSectionRef = useRef(null);
   const docRefs = useRef({});
+  const previewUrlsRef = useRef({});
+  const mountedRef = useRef(true);
   const queueRequest = useRef(0);
   const filterKey = `${schemeCode}:${status}`;
   const currentFilter = useRef(filterKey);
@@ -101,7 +132,26 @@ export function OfficerReviewApp({ api, EvidencePanel, AiAnalysisPanel }) {
     }, { replace: true });
   }
 
+  const revokeAllPreviews = useCallback(() => {
+    for (const url of Object.values(previewUrlsRef.current)) {
+      URL.revokeObjectURL?.(url);
+    }
+    previewUrlsRef.current = {};
+  }, []);
+
   useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      revokeAllPreviews();
+    };
+  }, [revokeAllPreviews]);
+
+  useEffect(() => {
+    revokeAllPreviews();
+    setPreviews({});
+    setLoadingPreview({});
+    setPreviewErrors({});
     if (!selectedId) return;
     let active = true;
     setReview(null);
@@ -128,7 +178,7 @@ export function OfficerReviewApp({ api, EvidencePanel, AiAnalysisPanel }) {
         .catch(() => {});
     }
     return () => { active = false; };
-  }, [selectedId, loadReview, api]);
+  }, [selectedId, loadReview, api, revokeAllPreviews]);
 
   useEffect(() => {
     if (!review || typeof api.getExtraction !== 'function') return;
@@ -202,6 +252,54 @@ export function OfficerReviewApp({ api, EvidencePanel, AiAnalysisPanel }) {
       }
     } finally {
       if (currentSelection.current === applicationId) setAiRunning(false);
+    }
+  }
+
+  async function togglePreview(document) {
+    if (typeof api.openDocument !== 'function') return;
+    const key = docVersionKey(document);
+    if (previewUrlsRef.current[key]) {
+      URL.revokeObjectURL?.(previewUrlsRef.current[key]);
+      delete previewUrlsRef.current[key];
+      setPreviews((prev) => {
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
+      setPreviewErrors((prev) => ({ ...prev, [key]: '' }));
+      return;
+    }
+    const caseId = selectedId;
+    setLoadingPreview((prev) => ({ ...prev, [key]: true }));
+    setPreviewErrors((prev) => ({ ...prev, [key]: '' }));
+    try {
+      const blob = await api.openDocument(document.id, document.version);
+      if (!mountedRef.current || currentSelection.current !== caseId) return;
+      const url = URL.createObjectURL(blob);
+      previewUrlsRef.current[key] = url;
+      setPreviews((prev) => ({ ...prev, [key]: { url, mediaType: blob.type || document.mediaType || '' } }));
+    } catch (failure) {
+      if (mountedRef.current && currentSelection.current === caseId) {
+        setPreviewErrors((prev) => ({ ...prev, [key]: failure.message || 'The document could not be opened.' }));
+      }
+    } finally {
+      if (mountedRef.current && currentSelection.current === caseId) {
+        setLoadingPreview((prev) => ({ ...prev, [key]: false }));
+      }
+    }
+  }
+
+  async function openDocumentTab(document) {
+    if (typeof api.openDocument !== 'function') return;
+    const key = docVersionKey(document);
+    const caseId = selectedId;
+    setPreviewErrors((prev) => ({ ...prev, [key]: '' }));
+    try {
+      await openDocumentInNewTab(() => api.openDocument(document.id, document.version));
+    } catch (failure) {
+      if (mountedRef.current && currentSelection.current === caseId) {
+        setPreviewErrors((prev) => ({ ...prev, [key]: failure.message || 'The document could not be opened.' }));
+      }
     }
   }
 
@@ -416,8 +514,33 @@ export function OfficerReviewApp({ api, EvidencePanel, AiAnalysisPanel }) {
               <CaseSection id="case-documents" title="Documents and evidence">
                 <div className="space-y-4">
                   {review.documents.map((document) => {
+                    const docKey = docVersionKey(document);
+                    const preview = previews[docKey];
+                    const docFormat = mediaLabel(document.mediaType);
+                    const label = `${documentLabel(document.type)} version ${document.version}`;
                     const officerTools = (
                       <>
+                        {typeof api.openDocument === 'function' ? (
+                          <div className="space-y-3 border-t border-line pt-4">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="text-sm font-medium text-ink">
+                                Uploaded file{docFormat ? ` · ${docFormat}` : ''}
+                              </span>
+                              <div className="flex flex-wrap gap-2">
+                                <Button variant="secondary" size="sm" disabled={Boolean(loadingPreview[docKey])} onClick={() => togglePreview(document)}>
+                                  {loadingPreview[docKey] ? 'Loading preview…' : preview ? 'Hide preview' : 'Preview document'}
+                                  <span className="sr-only"> {label}</span>
+                                </Button>
+                                <Button variant="tertiary" size="sm" onClick={() => openDocumentTab(document)}>
+                                  Open in new tab
+                                  <span className="sr-only"> {label}</span>
+                                </Button>
+                              </div>
+                            </div>
+                            {previewErrors[docKey] ? <ActionError message={previewErrors[docKey]} /> : null}
+                            {preview ? <DocumentPreview preview={preview} label={label} /> : null}
+                          </div>
+                        ) : null}
                         {errorFor(`doc:${document.id}`)}
                         {underReview && document.isCurrent ? (
                           <fieldset className="space-y-3 border-t border-line pt-4">

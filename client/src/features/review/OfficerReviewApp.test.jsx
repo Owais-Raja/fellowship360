@@ -282,3 +282,68 @@ describe('officer decisions and corrections', () => {
     await waitFor(() => expect(api.resolve).toHaveBeenCalledWith('def-1', 4, 'Replacement is legible.'));
   });
 });
+
+describe('officer document viewing', () => {
+  it('previews image and PDF document versions inline, opens in new tab, and revokes object URLs', async () => {
+    const createUrl = vi.fn()
+      .mockReturnValueOnce('blob:marksheet-v2')
+      .mockReturnValueOnce('blob:marksheet-v1')
+      .mockReturnValueOnce('blob:marksheet-tab');
+    const revokeUrl = vi.fn();
+    URL.createObjectURL = createUrl;
+    URL.revokeObjectURL = revokeUrl;
+    const tab = { location: {}, close: vi.fn() };
+    vi.spyOn(window, 'open').mockReturnValue(tab);
+
+    const caseWithDocs = {
+      ...review,
+      documents: [
+        { id: 'doc-1', type: 'MARKSHEET', version: 1, isCurrent: false, mediaType: 'application/pdf', verificationStatus: 'NEEDS_CORRECTION' },
+        { id: 'doc-1', type: 'MARKSHEET', version: 2, isCurrent: true, mediaType: 'image/png', verificationStatus: 'PENDING_REVIEW' }
+      ]
+    };
+    const openDocument = vi.fn(async (_id, version) => new Blob(['bytes'], { type: version === 1 ? 'application/pdf' : 'image/png' }));
+    const api = {
+      queue: vi.fn().mockResolvedValue([{ id: 'app-1', schemeCode: 'NFST', status: 'UNDER_REVIEW', revision: 4 }]),
+      review: vi.fn().mockResolvedValue(caseWithDocs),
+      openDocument,
+      latestAnalysis: vi.fn().mockResolvedValue(null),
+      getExtraction: vi.fn().mockResolvedValue(null)
+    };
+
+    render(<MemoryRouter><OfficerReviewApp api={api} EvidencePanel={EvidencePanel} /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: /^app-1,/ }));
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Preview document Marksheet version 2' }));
+    const img = await screen.findByRole('img', { name: 'Marksheet version 2' });
+    expect(img).toHaveProperty('src', 'blob:marksheet-v2');
+    expect(openDocument).toHaveBeenCalledWith('doc-1', 2);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Preview document Marksheet version 1' }));
+    const frame = await screen.findByTitle('Marksheet version 1');
+    expect(frame.tagName).toBe('IFRAME');
+    expect(frame).toHaveProperty('src', 'blob:marksheet-v1');
+    expect(openDocument).toHaveBeenCalledWith('doc-1', 1);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Hide preview Marksheet version 2' }));
+    expect(screen.queryByRole('img', { name: 'Marksheet version 2' })).toBeNull();
+    expect(revokeUrl).toHaveBeenCalledWith('blob:marksheet-v2');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open in new tab Marksheet version 2' }));
+    await waitFor(() => expect(tab.location.href).toBe('blob:marksheet-tab'));
+  });
+
+  it('shows an error inside the document card when opening a document fails', async () => {
+    vi.spyOn(window, 'open').mockReturnValue({ location: {}, close: vi.fn() });
+    const api = {
+      queue: vi.fn().mockResolvedValue([{ id: 'app-1', schemeCode: 'NFST', status: 'SUBMITTED', revision: 1 }]),
+      review: vi.fn().mockResolvedValue({ ...review, status: 'SUBMITTED' }),
+      openDocument: vi.fn().mockRejectedValue(new Error('Document not found'))
+    };
+
+    render(<MemoryRouter><OfficerReviewApp api={api} /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: /^app-1,/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Preview document Marksheet version 2' }));
+    expect(await screen.findByRole('alert')).toHaveProperty('textContent', 'Document not found');
+  });
+});

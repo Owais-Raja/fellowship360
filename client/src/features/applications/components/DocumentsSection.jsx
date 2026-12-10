@@ -6,6 +6,7 @@ import { cx } from '../../../components/ui/styles.js';
 import { Alert } from '../../../components/ui/Alert.jsx';
 import { Button } from '../../../components/ui/Button.jsx';
 import { Tag } from '../../../components/ui/Tag.jsx';
+import { openDocumentInNewTab } from '../../../api/client.js';
 import { useApplicationsApi } from '../ApplicationsApiContext.jsx';
 import { useUploadDocument } from '../hooks.js';
 import { formatDay } from '../../../lib/format.js';
@@ -17,16 +18,9 @@ function useOpenDocument() {
   const [error, setError] = useState(null);
   const open = async (documentId, version) => {
     setError(null);
-    // Open the tab synchronously (inside the click) so pop-up blockers allow it, then load the file.
-    const tab = window.open('', '_blank');
     try {
-      const blob = await api.openDocument(documentId, version);
-      const url = URL.createObjectURL(blob);
-      if (tab) tab.location.href = url;
-      else window.location.assign(url);
-      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      await openDocumentInNewTab(() => api.openDocument(documentId, version));
     } catch (caught) {
-      tab?.close();
       setError(caught);
     }
   };

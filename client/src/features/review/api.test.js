@@ -17,4 +17,11 @@ describe('officer review API adapter', () => {
       method: 'POST', body: { expectedRevision: 5 }
     });
   });
+
+  it('requests exact document versions through openDocument', async () => {
+    const fetchContent = vi.fn().mockResolvedValue(new Blob(['img'], { type: 'image/png' }));
+    const api = createOfficerReviewApi(vi.fn(), { fetchContent });
+    await api.openDocument('doc-1', 2);
+    expect(fetchContent).toHaveBeenCalledWith('/documents/doc-1/content?version=2', { signal: undefined });
+  });
 });
