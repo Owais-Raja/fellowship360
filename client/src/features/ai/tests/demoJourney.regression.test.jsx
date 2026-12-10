@@ -44,7 +44,7 @@ const officerApi = (overrides = {}) => ({
 
 async function openOfficerCase(api) {
   render(<MemoryRouter><OfficerReviewApp api={api} EvidencePanel={EvidencePanel} AiAnalysisPanel={AiAnalysisPanel} /></MemoryRouter>);
-  fireEvent.click(await screen.findByRole('button', { name: 'app-b' }));
+  fireEvent.click(await screen.findByRole('button', { name: /^app-b,/ }));
 }
 
 describe('step 2: applicant checks the application', () => {

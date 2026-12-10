@@ -1,10 +1,27 @@
+import { motion } from 'framer-motion';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { CircleAlert } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { Alert } from '../../components/ui/Alert.jsx';
+import { Button } from '../../components/ui/Button.jsx';
+import { Dialog } from '../../components/ui/Dialog.jsx';
+import { Field, Input, Select, Textarea } from '../../components/ui/Field.jsx';
+import { PageHeader } from '../../components/ui/PageHeader.jsx';
+import { LoadingState } from '../../components/ui/StateViews.jsx';
+import { Table, Td, Th } from '../../components/ui/Table.jsx';
+import { Tag } from '../../components/ui/Tag.jsx';
+import { buttonStyles, cx, linkStyles } from '../../components/ui/styles.js';
 import { deriveAiPanelState } from '../ai/panelContract.js';
+import { StatusBadge } from '../applications/components/StatusBadge.jsx';
+import { STATUS_INFO, VERIFICATION_LABELS, documentLabel, fieldLabel } from '../applications/fields.js';
 
 const emptyCorrection = { field: '', documentId: '', reason: '', expectedAction: '', aiProvenance: null };
-const inputStyle = { display: 'block', width: '100%', margin: '0.35rem 0 0.75rem', padding: '0.45rem' };
-const buttonStyle = { marginRight: '0.5rem', marginBottom: '0.5rem' };
+const statusLabel = (status) => STATUS_INFO[status]?.label ?? status;
+const VERIFICATION_TONES = { PENDING_REVIEW: 'info', VERIFIED_BY_OFFICER: 'success', NEEDS_CORRECTION: 'warning' };
+const DEFICIENCY_TONES = { OPEN: 'warning', RESPONDED: 'info', RESOLVED: 'success' };
+const DEFICIENCY_OFFICER_LABELS = { OPEN: 'Open with applicant', RESPONDED: 'Applicant responded', RESOLVED: 'Resolved' };
+/** Allowed values plus the current one (an AI draft may name a target outside the list), without duplicates. */
+const withCurrent = (allowed, current) => [...new Set([...(allowed || []), ...(current ? [current] : [])])];
 const schemeCodes = ['NFST', 'NOS'];
 const reviewStatuses = ['SUBMITTED', 'RESUBMITTED', 'UNDER_REVIEW', 'NEEDS_CORRECTION', 'APPROVED', 'REJECTED'];
 
@@ -36,6 +53,10 @@ export function OfficerReviewApp({ api, EvidencePanel, AiAnalysisPanel }) {
   const [merit, setMerit] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  // Where to show `error`: next to the section whose action failed (null: top of the page).
+  const [errorAt, setErrorAt] = useState(null);
+  const [resolving, setResolving] = useState(null); // { id, note } while the resolve dialog is open
+  const [deciding, setDeciding] = useState(null); // 'APPROVED' | 'REJECTED' while the confirmation is open
   const correctionSectionRef = useRef(null);
   const docRefs = useRef({});
   const queueRequest = useRef(0);
@@ -60,7 +81,7 @@ export function OfficerReviewApp({ api, EvidencePanel, AiAnalysisPanel }) {
   }, [api, schemeCode, status, filterKey]);
   const loadReview = useCallback((applicationId) => api.review(applicationId), [api]);
   useEffect(() => {
-    setQueue([]);
+    // The previous rows stay until the new ones arrive, so the list glides instead of flashing empty.
     loadQueue();
     return () => { queueRequest.current += 1; };
   }, [loadQueue]);
@@ -83,6 +104,9 @@ export function OfficerReviewApp({ api, EvidencePanel, AiAnalysisPanel }) {
     let active = true;
     setReview(null);
     setError(''); // an error from the previous case must not stay on screen for this one
+    setErrorAt(null);
+    setResolving(null);
+    setDeciding(null);
     setAnalysis(null);
     setAiRunning(false);
     setAiError(null);
@@ -121,10 +145,11 @@ export function OfficerReviewApp({ api, EvidencePanel, AiAnalysisPanel }) {
     return () => { active = false; };
   }, [review, api]);
 
-  async function act(work, keepAnalysis = false) {
+  async function act(work, keepAnalysis = false, scope = null) {
     const actionCaseId = selectedId;
     setBusy(true);
     setError('');
+    setErrorAt(scope);
     try {
       await work();
       if (!keepAnalysis) {
@@ -158,6 +183,7 @@ export function OfficerReviewApp({ api, EvidencePanel, AiAnalysisPanel }) {
     setAiRunning(true);
     setAiError(null);
     setError('');
+    setErrorAt(AiAnalysisPanel ? null : 'ai');
     try {
       const result = await api.analyse(applicationId, review.revision);
       if (currentSelection.current === applicationId) setAnalysis(result);
@@ -181,6 +207,7 @@ export function OfficerReviewApp({ api, EvidencePanel, AiAnalysisPanel }) {
     if (typeof api.extract !== 'function') return;
     setRetryingDocs((prev) => ({ ...prev, [document.id]: true }));
     setError('');
+    setErrorAt(`doc:${document.id}`);
     try {
       await api.extract(document.id, { documentVersion: document.version });
       if (typeof api.getExtraction === 'function') {
@@ -235,140 +262,486 @@ export function OfficerReviewApp({ api, EvidencePanel, AiAnalysisPanel }) {
       setCorrection(emptyCorrection);
       setAnalysis(null);
       setAiError(null);
-    });
+    }, false, 'correction');
   }
 
-  return <main style={{ maxWidth: 1000, margin: '0 auto', padding: '1rem' }}>
-    <h1>Officer review</h1>
-    <p>AI suggestions are advisory.</p>
-    {error && <p role="alert" style={{ color: '#a21d1d' }}>{error}</p>}
-    <section aria-label="Review queue">
-      <h2>Queue</h2>
-      <label>Scheme
-        <select value={schemeCode} onChange={(event) => setFilter('schemeCode', event.target.value)}>
-          <option value="">All</option><option value="NFST">NFST</option><option value="NOS">NOS</option>
-        </select>
-      </label>{' '}
-      <label>Status
-        <select value={status} onChange={(event) => setFilter('status', event.target.value)}>
-          <option value="">All</option>
-          {reviewStatuses.map((item) => <option key={item}>{item}</option>)}
-        </select>
-      </label>
-      {queueLoading ? <p role="status">Loading queue…</p> : queue.length ? <ul>{queue.map((item) => <li key={item.id}>
-        <button disabled={busy} type="button" onClick={() => setSelectedId(item.id)}>{item.id}</button> — {item.schemeCode} · {item.status} · revision {item.revision}
-      </li>)}</ul> : <p>No applications in this queue.</p>}
-    </section>
+  function saveConfirmedInput() {
+    const source = review.documents.find((item) => item.id === confirmed.sourceDocumentId && item.isCurrent);
+    const numeric = Number(confirmed.value);
+    const value = Number.isFinite(numeric) && confirmed.value.trim() !== '' ? numeric : confirmed.value;
+    const existing = review.review.confirmedInputs || [];
+    const updated = [...existing.filter((item) => item.field !== confirmed.field), { field: confirmed.field, value,
+      sourceDocumentId: source.id, sourceDocumentVersion: source.version,
+      ...(confirmed.ocrOverrideReason ? { ocrOverrideReason: confirmed.ocrOverrideReason } : {}) }];
+    act(() => api.confirm(selectedId, review.revision, updated), false, 'confirm');
+  }
 
-    {review && selectedId && <section aria-label="Review workspace">
-      <h2>{review.applicationId} · {review.status}</h2>
-      <p>Revision {review.revision}; scheme {review.schemeCode} version {review.schemeVersion}</p>
-      {['SUBMITTED', 'RESUBMITTED'].includes(review.status) && <button disabled={busy} type="button" onClick={() => act(() => api.start(selectedId, review.revision))}>Start review</button>}
-      {!AiAnalysisPanel && review.status === 'UNDER_REVIEW' && <button disabled={busy || aiRunning} type="button" onClick={runAnalysis}>Analyse application</button>}
+  const errorFor = (scope) => (error && errorAt === scope ? <ActionError message={error} /> : null);
+  const currentDocuments = review ? review.documents.filter((item) => item.isCurrent) : [];
+  const underReview = review?.status === 'UNDER_REVIEW';
+  const sections = review ? [
+    ['case-documents', 'Documents'],
+    ['case-ai', 'AI analysis', Boolean(AiAnalysisPanel || analysis)],
+    ['case-correction', 'Request correction', underReview],
+    ['case-deficiencies', 'Corrections'],
+    ['case-confirm', 'Confirm inputs', underReview],
+    ['case-decision', 'Decision', underReview],
+    ['case-merit', 'Merit preview', Boolean(review.cycleId)]
+  ].filter(([, , shown]) => shown !== false) : [];
 
-      <h3>Documents and evidence</h3>
-      {review.documents.map((document) => <article
-        key={`${document.id}-${document.version}`}
-        ref={(el) => { if (document.isCurrent && el) docRefs.current[document.id] = el; }}
-      >
-        <h4>{document.type} · version {document.version}{document.isCurrent ? ' (current)' : ' (historical)'}</h4>
-        <p>Verification: {document.verificationStatus}</p>
-        {EvidencePanel ? (
-          <EvidencePanel
-            document={document}
-            extraction={document.isCurrent ? (extractions[document.id] ?? document.extraction ?? null) : null}
-            declared={declaredForDocument(review.declared, document, review.schemeCode)}
-            onRetry={api.extract && document.isCurrent ? () => triggerExtraction(document) : undefined}
-            retrying={Boolean(retryingDocs[document.id])}
-          />
-        ) : <pre>{JSON.stringify(document.extraction || {}, null, 2)}</pre>}
-        {review.status === 'UNDER_REVIEW' && document.isCurrent && <div>
-          <label>Method<input style={inputStyle} value={verification[document.id]?.method || ''} onChange={(event) => setVerification({ ...verification, [document.id]: { ...verification[document.id], method: event.target.value } })} placeholder="Actual review method" /></label>
-          <label>Reason<input style={inputStyle} value={verification[document.id]?.reason || ''} onChange={(event) => setVerification({ ...verification, [document.id]: { ...verification[document.id], reason: event.target.value } })} /></label>
-          {['VERIFIED_BY_OFFICER', 'NEEDS_CORRECTION'].map((status) => <button key={status} style={buttonStyle} disabled={busy} type="button" onClick={() => act(() => api.verify(document.id, { documentVersion: document.version, status, ...verification[document.id] }))}>{status === 'VERIFIED_BY_OFFICER' ? 'Verify current version' : 'Flag for correction'}</button>)}
-        </div>}
-      </article>)}
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Review queue"
+        description="Open a case to inspect documents and decide."
+        actions={<Link to="/officer/dashboard" className={buttonStyles({ variant: 'secondary' })}>Dashboard</Link>}
+      />
+      {error && !errorAt ? <ActionError message={error} /> : null}
 
-      {AiAnalysisPanel ? (
-        <section aria-label="AI analysis">
-          <AiAnalysisPanel
-            report={analysis}
-            state={deriveAiPanelState({ report: analysis, isRunning: aiRunning, error: aiError })}
-            error={aiError}
-            audience="OFFICER"
-            onRun={review.status === 'UNDER_REVIEW' ? runAnalysis : undefined}
-            onRetry={review.status === 'UNDER_REVIEW' ? runAnalysis : undefined}
-            onUseDraft={populateDraft}
-            onOpenTarget={handleOpenTarget}
-          />
+      <div className="grid gap-4 min-[1100px]:grid-cols-[280px_minmax(0,1fr)] min-[1100px]:items-start">
+        <section aria-label="Review queue" className="overflow-hidden rounded-xl border border-line bg-surface min-[1100px]:sticky min-[1100px]:top-4 min-[1100px]:flex min-[1100px]:max-h-[calc(100vh-2rem)] min-[1100px]:flex-col">
+          <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
+            <h2 className="text-xl font-semibold text-ink">Queue</h2>
+            <span className="text-sm tabular-nums text-ink-muted">{queue.length} {queue.length === 1 ? 'case' : 'cases'}</span>
+          </div>
+          <div className="px-4 pt-4">
+            <div className="grid grid-cols-2 gap-3">
+              <Field id="queue-scheme" label="Scheme">
+                <Select value={schemeCode} onChange={(event) => setFilter('schemeCode', event.target.value)}>
+                  <option value="">All</option>
+                  {schemeCodes.map((code) => <option key={code} value={code}>{code}</option>)}
+                </Select>
+              </Field>
+              <Field id="queue-status" label="Status">
+                <Select value={status} onChange={(event) => setFilter('status', event.target.value)}>
+                  <option value="">All</option>
+                  {reviewStatuses.map((item) => <option key={item} value={item}>{statusLabel(item)}</option>)}
+                </Select>
+              </Field>
+            </div>
+          </div>
+          <div className="mt-3 min-h-0 min-[1100px]:overflow-y-auto">
+            {queueLoading && queue.length === 0 ? (
+              <div className="px-4"><LoadingState label="Loading queue…" /></div>
+            ) : queue.length ? (
+              <ul aria-busy={queueLoading} className={cx('divide-y divide-line transition-opacity duration-150', queueLoading && 'opacity-60')}>
+                {queue.map((item) => {
+                  const selected = item.id === selectedId;
+                  return (
+                    <motion.li key={item.id} layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.28, ease: [0.2, 0, 0, 1] }}>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        aria-current={selected ? 'true' : undefined}
+                        aria-label={`${item.id}, ${item.schemeCode}, ${statusLabel(item.status)}, revision ${item.revision}`}
+                        onClick={() => setSelectedId(item.id)}
+                        className={cx(
+                          'grid w-full gap-1 px-3.5 py-3 text-left transition-colors hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-60',
+                          selected && 'bg-primary-subtle shadow-[inset_3px_0_0_var(--color-primary)] hover:bg-primary-subtle'
+                        )}
+                      >
+                        <span className="flex items-center justify-between gap-2">
+                          <span className="truncate font-mono text-sm font-bold text-ink">{item.id}</span>
+                          <span className="shrink-0 text-sm text-ink-muted">{item.schemeCode}</span>
+                        </span>
+                        <StatusBadge status={item.status} className="w-full" />
+                      </button>
+                    </motion.li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="px-4 py-6 text-sm text-ink-muted">No applications in this queue.</p>
+            )}
+          </div>
         </section>
-      ) : (analysis && <section aria-label="AI analysis">
-        <h3>AI analysis — advisory</h3>
-        <p>{analysis.summary}</p>
-        <ul>{(analysis.findings || []).map((item, index) => <li key={index}>{item.message} · Evidence: {(item.evidenceIds || []).join(', ') || 'None cited'}</li>)}</ul>
-        <ul>{(analysis.limitations || []).map((item, index) => <li key={index}>{item}</li>)}</ul>
-        <h4>Draft corrections</h4>
-        {(analysis.correctionDrafts || []).map((draft, index) => <div key={index}>
-          <p>{draft.message}</p><small>Evidence: {(draft.evidenceIds || []).join(', ') || 'None cited'}</small>{' '}
-          <button disabled={analysis.isStale} type="button" onClick={() => populateDraft(draft)}>Use draft</button>
-        </div>)}
-      </section>)}
 
-      {review.status === 'UNDER_REVIEW' && <section ref={correctionSectionRef} aria-label="Request correction">
-        <h3>Request correction</h3>
-        {correction.aiProvenance && <p>AI draft loaded. Inspect and edit before sending.</p>}
-        <label>Field target<input style={inputStyle} list="review-field-targets" value={correction.field} onChange={(event) => setCorrection({ ...correction, field: event.target.value })} placeholder="e.g. academics.pgPercent" /></label>
-        <datalist id="review-field-targets">{(review.allowedFieldTargets || []).map((field) => <option key={field} value={field} />)}</datalist>
-        <label>Document target<select style={inputStyle} value={correction.documentId} onChange={(event) => {
-          const document = review.documents.find((item) => item.id === event.target.value && item.isCurrent);
-          setCorrection({ ...correction, documentId: event.target.value, documentVersion: document?.version });
-        }}><option value="">Select current document</option>{review.documents.filter((item) => item.isCurrent).map((item) => <option key={item.id} value={item.id}>{item.type} v{item.version}</option>)}</select></label>
-        <label>Reason<textarea style={inputStyle} value={correction.reason} onChange={(event) => setCorrection({ ...correction, reason: event.target.value })} /></label>
-        <label>Expected action<textarea style={inputStyle} value={correction.expectedAction} onChange={(event) => setCorrection({ ...correction, expectedAction: event.target.value })} /></label>
-        <button disabled={busy || !(correction.field || correction.documentId) || !correction.reason.trim()} type="button" onClick={sendCorrection}>Send correction</button>
-      </section>}
+        <div className="min-w-0">
+          {!(review && selectedId) ? (
+            <div className="rounded-xl border border-dashed border-line-strong px-6 py-12 text-center text-sm text-ink-muted">
+              {selectedId ? <LoadingState label="Loading application…" /> : 'Choose an application from the queue to review it.'}
+            </div>
+          ) : (
+            <motion.section
+              key={selectedId}
+              aria-label="Review workspace"
+              className="space-y-4"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
+            >
+              <div className="space-y-4 rounded-xl border border-line bg-surface px-5 py-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <h2 className="font-mono text-xl font-semibold text-ink">{review.applicationId}</h2>
+                      <StatusBadge status={review.status} />
+                    </div>
+                    <p className="text-sm text-ink-muted">
+                      {review.schemeCode} · configuration {review.schemeVersion} · revision {review.revision}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {['SUBMITTED', 'RESUBMITTED'].includes(review.status) ? (
+                      <Button disabled={busy} onClick={() => act(() => api.start(selectedId, review.revision), false, 'header')}>Start review</Button>
+                    ) : null}
+                    {!AiAnalysisPanel && underReview ? (
+                      <Button variant="secondary" disabled={busy || aiRunning} onClick={runAnalysis}>Analyse application</Button>
+                    ) : null}
+                  </div>
+                </div>
+                {errorFor('header')}
+                {errorFor('ai')}
+                <nav aria-label="Case sections" className="border-t border-line pt-3">
+                  <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                    {sections.map(([id, label]) => <li key={id}><a href={`#${id}`} className={linkStyles}>{label}</a></li>)}
+                  </ul>
+                </nav>
+              </div>
 
-      <h3>Deficiencies</h3>
-      {review.deficiencies.length ? <ul>{review.deficiencies.map((item) => <li key={item.id}>
-        {item.status}: {item.reason}{item.expectedAction ? ` — ${item.expectedAction}` : ''}
-        {item.status === 'RESPONDED' && review.status === 'UNDER_REVIEW' && <button disabled={busy} type="button" onClick={() => {
-          const resolutionNote = window.prompt('Resolution note after checking the response and replacement');
-          if (resolutionNote?.trim()) act(() => api.resolve(item.id, review.revision, resolutionNote));
-        }}>Resolve after re-review</button>}
-      </li>)}</ul> : <p>No deficiencies.</p>}
+              <div className="grid gap-4 min-[1100px]:grid-cols-[minmax(0,1fr)_360px] min-[1100px]:items-start">
+              <div className="min-w-0 space-y-4">
+              <CaseSection id="case-documents" title="Documents and evidence">
+                <div className="space-y-4">
+                  {review.documents.map((document) => {
+                    const officerTools = (
+                      <>
+                        {errorFor(`doc:${document.id}`)}
+                        {underReview && document.isCurrent ? (
+                          <fieldset className="space-y-3 border-t border-line pt-4">
+                            <legend className="float-left mb-1 w-full text-sm font-semibold text-ink">Record your verification</legend>
+                            <div className="clear-left grid gap-3 sm:grid-cols-2">
+                              <Field id={`verify-${document.id}-method`} label="Method">
+                                <Input value={verification[document.id]?.method || ''} onChange={(event) => setVerification({ ...verification, [document.id]: { ...verification[document.id], method: event.target.value } })} placeholder="Actual review method" />
+                              </Field>
+                              <Field id={`verify-${document.id}-reason`} label="Reason">
+                                <Input value={verification[document.id]?.reason || ''} onChange={(event) => setVerification({ ...verification, [document.id]: { ...verification[document.id], reason: event.target.value } })} />
+                              </Field>
+                            </div>
+                            <div className="flex flex-wrap gap-2">
+                              {['VERIFIED_BY_OFFICER', 'NEEDS_CORRECTION'].map((verdict) => (
+                                <Button
+                                  key={verdict}
+                                  variant="secondary"
+                                  disabled={busy}
+                                  onClick={() => act(() => api.verify(document.id, { documentVersion: document.version, status: verdict, ...verification[document.id] }), false, `doc:${document.id}`)}
+                                >
+                                  {verdict === 'VERIFIED_BY_OFFICER' ? 'Verify current version' : 'Flag for correction'}
+                                </Button>
+                              ))}
+                            </div>
+                          </fieldset>
+                        ) : null}
+                      </>
+                    );
+                    return (
+                      <article
+                        key={`${document.id}-${document.version}`}
+                        ref={(el) => { if (document.isCurrent && el) docRefs.current[document.id] = el; }}
+                        className="scroll-mt-4"
+                      >
+                        {EvidencePanel ? (
+                          <EvidencePanel
+                            document={document}
+                            extraction={document.isCurrent ? (extractions[document.id] ?? document.extraction ?? null) : null}
+                            declared={declaredForDocument(review.declared, document, review.schemeCode)}
+                            onRetry={api.extract && document.isCurrent ? () => triggerExtraction(document) : undefined}
+                            retrying={Boolean(retryingDocs[document.id])}
+                          >
+                            {officerTools}
+                          </EvidencePanel>
+                        ) : (
+                          <div className="rounded-xl border border-line bg-surface">
+                            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3">
+                              <h4 className="font-semibold text-ink">
+                                {documentLabel(document.type)}
+                                <span className="font-normal text-ink-muted"> · version {document.version}{document.isCurrent ? ' (current)' : ' (historical)'}</span>
+                              </h4>
+                              <Tag tone={VERIFICATION_TONES[document.verificationStatus] ?? 'neutral'}>
+                                {VERIFICATION_LABELS[document.verificationStatus] ?? document.verificationStatus}
+                              </Tag>
+                            </div>
+                            <div className="space-y-4 px-5 py-4">
+                              <pre className="overflow-x-auto rounded-lg bg-surface-muted p-3 font-mono text-sm text-ink">{JSON.stringify(document.extraction || {}, null, 2)}</pre>
+                              {officerTools}
+                            </div>
+                          </div>
+                        )}
+                      </article>
+                    );
+                  })}
+                </div>
+              </CaseSection>
 
-      {review.status === 'UNDER_REVIEW' && <section aria-label="Confirm inputs">
-        <h3>Confirm an input</h3>
-        <label>Field<input style={inputStyle} list="review-confirmed-fields" value={confirmed.field} onChange={(event) => setConfirmed({ ...confirmed, field: event.target.value })} placeholder="e.g. academics.pgPercent" /></label>
-        <datalist id="review-confirmed-fields">{(review.allowedConfirmedInputFields || []).map((field) => <option key={field} value={field} />)}</datalist>
-        <label>Value<input style={inputStyle} value={confirmed.value} onChange={(event) => setConfirmed({ ...confirmed, value: event.target.value })} /></label>
-        <label>Verified source document<select style={inputStyle} value={confirmed.sourceDocumentId} onChange={(event) => setConfirmed({ ...confirmed, sourceDocumentId: event.target.value })}>
-          <option value="">Select document</option>{review.documents.filter((item) => item.isCurrent && item.verificationStatus === 'VERIFIED_BY_OFFICER').map((item) => <option key={item.id} value={item.id}>{item.type} v{item.version}</option>)}
-        </select></label>
-        <label>Reason for OCR correction, if applicable<input style={inputStyle} value={confirmed.ocrOverrideReason} onChange={(event) => setConfirmed({ ...confirmed, ocrOverrideReason: event.target.value })} /></label>
-        <button disabled={busy || !confirmed.field || !confirmed.value || !confirmed.sourceDocumentId} type="button" onClick={() => {
-          const source = review.documents.find((item) => item.id === confirmed.sourceDocumentId && item.isCurrent);
-          const numeric = Number(confirmed.value);
-          const value = Number.isFinite(numeric) && confirmed.value.trim() !== '' ? numeric : confirmed.value;
-          const existing = review.review.confirmedInputs || [];
-          const updated = [...existing.filter((item) => item.field !== confirmed.field), { field: confirmed.field, value,
-            sourceDocumentId: source.id, sourceDocumentVersion: source.version,
-            ...(confirmed.ocrOverrideReason ? { ocrOverrideReason: confirmed.ocrOverrideReason } : {}) }];
-          act(() => api.confirm(selectedId, review.revision, updated));
-        }}>Save confirmed inputs</button>
-        <ul>{(review.review.confirmedInputs || []).map((item) => <li key={item.field}>{item.field}: {String(item.value)} · {item.sourceDocumentId} v{item.sourceDocumentVersion}</li>)}</ul>
-      </section>}
+              <CaseSection id="case-deficiencies" title="Corrections requested">
+                {review.deficiencies.length ? (
+                  <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
+                    {review.deficiencies.map((item) => (
+                      <li key={item.id} className="flex flex-wrap items-start justify-between gap-3 px-5 py-3">
+                        <div className="min-w-0 space-y-1 text-sm">
+                          <Tag tone={DEFICIENCY_TONES[item.status] ?? 'neutral'}>{DEFICIENCY_OFFICER_LABELS[item.status] ?? item.status}</Tag>
+                          <p className="text-ink">{item.reason}</p>
+                          {item.expectedAction ? <p className="text-ink-muted">Expected: {item.expectedAction}</p> : null}
+                        </div>
+                        {item.status === 'RESPONDED' && underReview ? (
+                          <Button variant="secondary" size="sm" disabled={busy} onClick={() => setResolving({ id: item.id, note: '' })}>Resolve after re-review</Button>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                ) : <p className="text-sm text-ink-muted">No deficiencies.</p>}
+                {errorFor('resolve')}
+              </CaseSection>
+              </div>
 
-      {review.status === 'UNDER_REVIEW' && <section aria-label="Scrutiny decision">
-        <h3>Scrutiny decision</h3>
-        <label>Reason<textarea style={inputStyle} value={decisionReason} onChange={(event) => setDecisionReason(event.target.value)} /></label>
-        {['APPROVED', 'REJECTED'].map((decision) => <button key={decision} disabled={busy || !decisionReason.trim()} type="button" onClick={() => act(() => api.decide(selectedId, review.revision, decision, decisionReason))}>{decision === 'APPROVED' ? 'Approve scrutiny' : 'Reject with reason'}</button>)}
-      </section>}
-      {review.cycleId && <section aria-label="Merit preview">
-        <h3>Merit preview</h3><button disabled={busy} type="button" onClick={() => act(async () => setMerit(await api.merit(review.cycleId)))}>Generate illustrative preview</button>
-        {merit && <><p>{merit.label}</p><ol>{merit.ranked.map((item) => <li key={item.applicationId}>Rank {item.rank}: {item.applicationId}{item.tieReason ? ` — ${item.tieReason}` : ''}</li>)}</ol>
-          <h4>Excluded</h4><ul>{merit.excluded.map((item) => <li key={item.applicationId}>{item.applicationId}: {item.reason}</li>)}</ul></>}
-      </section>}
-    </section>}
-  </main>;
+              <div className="min-w-0 space-y-4">
+              {AiAnalysisPanel ? (
+                <section id="case-ai" aria-label="AI analysis" className="scroll-mt-4">
+                  <AiAnalysisPanel
+                    report={analysis}
+                    state={deriveAiPanelState({ report: analysis, isRunning: aiRunning, error: aiError })}
+                    error={aiError}
+                    audience="OFFICER"
+                    onRun={underReview ? runAnalysis : undefined}
+                    onRetry={underReview ? runAnalysis : undefined}
+                    onUseDraft={populateDraft}
+                    onOpenTarget={handleOpenTarget}
+                  />
+                </section>
+              ) : (analysis ? (
+                <section id="case-ai" aria-label="AI analysis" className="scroll-mt-4 space-y-3 rounded-xl border border-line bg-surface px-5 py-4">
+                  <h3 className="text-base font-semibold text-ink">AI analysis — advisory</h3>
+                  <p className="text-sm text-ink">{analysis.summary}</p>
+                  <ul className="list-disc space-y-1 pl-5 text-sm text-ink">{(analysis.findings || []).map((item, index) => <li key={index}>{item.message} · Evidence: {(item.evidenceIds || []).join(', ') || 'None cited'}</li>)}</ul>
+                  <ul className="list-disc space-y-1 pl-5 text-sm text-ink-muted">{(analysis.limitations || []).map((item, index) => <li key={index}>{item}</li>)}</ul>
+                  <h4 className="font-semibold text-ink">Draft corrections</h4>
+                  {(analysis.correctionDrafts || []).map((draft, index) => (
+                    <div key={index} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line p-3 text-sm">
+                      <div><p className="text-ink">{draft.message}</p><small className="text-ink-muted">Evidence: {(draft.evidenceIds || []).join(', ') || 'None cited'}</small></div>
+                      <Button variant="secondary" size="sm" disabled={analysis.isStale} onClick={() => populateDraft(draft)}>Use draft</Button>
+                    </div>
+                  ))}
+                </section>
+              ) : null)}
+
+              {underReview ? (
+                <section ref={correctionSectionRef} id="case-correction" aria-label="Request correction" className="scroll-mt-4 rounded-xl border border-line bg-surface">
+                  <div className="border-b border-line px-5 py-4">
+                    <h3 className="text-xl font-semibold text-ink">Request correction</h3>
+                    <p className="mt-1 text-sm text-ink-muted">Name the field or document, say what is wrong and what the applicant should do.</p>
+                  </div>
+                  <div className="space-y-4 px-5 py-4">
+                    {correction.aiProvenance ? <Alert tone="info">AI draft loaded. Inspect and edit before sending.</Alert> : null}
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <Field id="correction-field" label="Field target">
+                        <Select value={correction.field} onChange={(event) => setCorrection({ ...correction, field: event.target.value })}>
+                          <option value="">No field</option>
+                          {withCurrent(review.allowedFieldTargets, correction.field).map((field) => <option key={field} value={field}>{fieldLabel(field)}</option>)}
+                        </Select>
+                      </Field>
+                      <Field id="correction-document" label="Document target">
+                        <Select value={correction.documentId} onChange={(event) => {
+                          const document = review.documents.find((item) => item.id === event.target.value && item.isCurrent);
+                          setCorrection({ ...correction, documentId: event.target.value, documentVersion: document?.version });
+                        }}>
+                          <option value="">Select current document</option>
+                          {currentDocuments.map((item) => <option key={item.id} value={item.id}>{documentLabel(item.type)} (version {item.version})</option>)}
+                        </Select>
+                      </Field>
+                    </div>
+                    <Field id="correction-reason" label="Reason">
+                      <Textarea value={correction.reason} onChange={(event) => setCorrection({ ...correction, reason: event.target.value })} />
+                    </Field>
+                    <Field id="correction-action" label="Expected action">
+                      <Textarea value={correction.expectedAction} onChange={(event) => setCorrection({ ...correction, expectedAction: event.target.value })} />
+                    </Field>
+                    {errorFor('correction')}
+                  </div>
+                  <div className="border-t border-line px-5 py-4">
+                    <Button disabled={busy || !(correction.field || correction.documentId) || !correction.reason.trim()} onClick={sendCorrection}>Send correction</Button>
+                  </div>
+                </section>
+              ) : null}
+
+              {underReview ? (
+                <section id="case-confirm" aria-label="Confirm inputs" className="scroll-mt-4 rounded-xl border border-line bg-surface">
+                  <div className="border-b border-line px-5 py-4">
+                    <h3 className="text-xl font-semibold text-ink">Confirm an input</h3>
+                    <p className="mt-1 text-sm text-ink-muted">Ranking uses only values you confirm against a verified document.</p>
+                  </div>
+                  <div className="space-y-4 px-5 py-4">
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <Field id="confirm-field" label="Field">
+                        <Select value={confirmed.field} onChange={(event) => setConfirmed({ ...confirmed, field: event.target.value })}>
+                          <option value="">Select field</option>
+                          {withCurrent(review.allowedConfirmedInputFields, confirmed.field).map((field) => <option key={field} value={field}>{fieldLabel(field)}</option>)}
+                        </Select>
+                      </Field>
+                      <Field id="confirm-value" label="Value">
+                        <Input value={confirmed.value} onChange={(event) => setConfirmed({ ...confirmed, value: event.target.value })} />
+                      </Field>
+                      <Field id="confirm-source" label="Verified source document">
+                        <Select value={confirmed.sourceDocumentId} onChange={(event) => setConfirmed({ ...confirmed, sourceDocumentId: event.target.value })}>
+                          <option value="">Select document</option>
+                          {currentDocuments.filter((item) => item.verificationStatus === 'VERIFIED_BY_OFFICER').map((item) => <option key={item.id} value={item.id}>{documentLabel(item.type)} (version {item.version})</option>)}
+                        </Select>
+                      </Field>
+                      <Field id="confirm-ocr" label="Reason for OCR correction, if applicable">
+                        <Input value={confirmed.ocrOverrideReason} onChange={(event) => setConfirmed({ ...confirmed, ocrOverrideReason: event.target.value })} />
+                      </Field>
+                    </div>
+                    {errorFor('confirm')}
+                    <Button variant="secondary" disabled={busy || !confirmed.field || !confirmed.value || !confirmed.sourceDocumentId} onClick={saveConfirmedInput}>Save confirmed inputs</Button>
+                    {(review.review.confirmedInputs || []).length ? (
+                      <Table caption="Confirmed inputs">
+                        <thead><tr><Th>Field</Th><Th>Value</Th><Th>Source</Th></tr></thead>
+                        <tbody>
+                          {review.review.confirmedInputs.map((item) => {
+                            const source = review.documents.find((document) => document.id === item.sourceDocumentId);
+                            return (
+                              <tr key={item.field}>
+                                <Td>{fieldLabel(item.field)}</Td>
+                                <Td>{String(item.value)}</Td>
+                                <Td>{source ? documentLabel(source.type) : item.sourceDocumentId} (version {item.sourceDocumentVersion})</Td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </Table>
+                    ) : null}
+                  </div>
+                </section>
+              ) : null}
+
+              {underReview ? (
+                <section id="case-decision" aria-label="Scrutiny decision" className="scroll-mt-4 rounded-xl border border-line bg-surface">
+                  <div className="border-b border-line px-5 py-4">
+                    <h3 className="text-xl font-semibold text-ink">Scrutiny decision</h3>
+                    <p className="mt-1 text-sm text-ink-muted">Your reason is recorded with the decision. Approval is not a scholarship award.</p>
+                  </div>
+                  <div className="space-y-4 px-5 py-4">
+                    <Field id="decision-reason" label="Reason for the decision">
+                      <Textarea value={decisionReason} onChange={(event) => setDecisionReason(event.target.value)} />
+                    </Field>
+                    {errorFor('decision')}
+                    <div className="flex flex-wrap gap-2">
+                      <Button disabled={busy || !decisionReason.trim()} onClick={() => setDeciding('APPROVED')}>Approve scrutiny</Button>
+                      <Button variant="danger" disabled={busy || !decisionReason.trim()} onClick={() => setDeciding('REJECTED')}>Reject with reason</Button>
+                    </div>
+                  </div>
+                </section>
+              ) : null}
+
+              {review.cycleId ? (
+                <CaseSection id="case-merit" title="Merit preview">
+                  <div className="space-y-3">
+                    <p className="text-sm text-ink-muted">An illustrative ranking of this cycle&apos;s scrutiny-approved applications. It is not an award.</p>
+                    <Button variant="secondary" disabled={busy} onClick={() => act(async () => setMerit(await api.merit(review.cycleId)), false, 'merit')}>Generate illustrative preview</Button>
+                    {errorFor('merit')}
+                    {merit ? (
+                      <>
+                        <p className="text-sm font-medium text-ink">{merit.label}</p>
+                        <Table caption="Ranked applications" hideCaption>
+                          <thead><tr><Th numeric>Rank</Th><Th>Application</Th><Th>Tie-break</Th></tr></thead>
+                          <tbody>
+                            {merit.ranked.map((item) => (
+                              <tr key={item.applicationId}>
+                                <Td numeric>{item.rank}</Td>
+                                <Td className="font-mono">{item.applicationId}</Td>
+                                <Td className="text-ink-muted">{item.tieReason || '—'}</Td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </Table>
+                        <h4 className="font-semibold text-ink">Excluded</h4>
+                        {merit.excluded.length ? (
+                          <ul className="list-disc space-y-1 pl-5 text-sm text-ink">
+                            {merit.excluded.map((item) => <li key={item.applicationId}><span className="font-mono">{item.applicationId}</span>: {item.reason}</li>)}
+                          </ul>
+                        ) : <p className="text-sm text-ink-muted">None.</p>}
+                      </>
+                    ) : null}
+                  </div>
+                </CaseSection>
+              ) : null}
+              </div>
+              </div>
+            </motion.section>
+          )}
+        </div>
+      </div>
+
+      <Dialog
+        open={Boolean(resolving)}
+        onClose={() => setResolving(null)}
+        title="Resolve this correction?"
+        description="Check the applicant's response and any replacement document first. Your note is recorded."
+        actions={(
+          <>
+            <Button variant="secondary" onClick={() => setResolving(null)}>Cancel</Button>
+            <Button
+              disabled={busy || !resolving?.note.trim()}
+              onClick={() => {
+                const { id, note } = resolving;
+                setResolving(null);
+                act(() => api.resolve(id, review.revision, note), false, 'resolve');
+              }}
+            >
+              Resolve correction
+            </Button>
+          </>
+        )}
+      >
+        <Field id="resolution-note" label="Resolution note">
+          <Textarea value={resolving?.note ?? ''} onChange={(event) => setResolving((current) => ({ ...current, note: event.target.value }))} />
+        </Field>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(deciding)}
+        onClose={() => setDeciding(null)}
+        title={deciding === 'APPROVED' ? 'Approve scrutiny for this application?' : 'Reject this application?'}
+        description={deciding === 'APPROVED'
+          ? 'The applicant will see that scrutiny is complete. This is not a scholarship award.'
+          : 'The applicant will see that the application was not approved. Your reason is recorded.'}
+        actions={(
+          <>
+            <Button variant="secondary" onClick={() => setDeciding(null)}>Cancel</Button>
+            <Button
+              variant={deciding === 'REJECTED' ? 'danger' : 'primary'}
+              disabled={busy}
+              onClick={() => {
+                const decision = deciding;
+                setDeciding(null);
+                act(() => api.decide(selectedId, review.revision, decision, decisionReason), false, 'decision');
+              }}
+            >
+              {deciding === 'APPROVED' ? 'Yes, approve scrutiny' : 'Yes, reject'}
+            </Button>
+          </>
+        )}
+      >
+        <p className="text-sm text-ink"><span className="font-medium">Reason:</span> {decisionReason}</p>
+      </Dialog>
+    </div>
+  );
+}
+
+/** A failed action's message, shown next to the action (textContent is the message only). */
+function ActionError({ message }) {
+  return (
+    <div className="flex gap-2 rounded-lg border border-error-line bg-error-subtle px-3 py-2 text-sm text-ink">
+      <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-error" />
+      <p role="alert">{message}</p>
+    </div>
+  );
+}
+
+function CaseSection({ id, title, children }) {
+  return (
+    <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-4 space-y-3">
+      <h3 id={`${id}-title`} className="text-xl font-semibold text-ink">{title}</h3>
+      {children}
+    </section>
+  );
 }

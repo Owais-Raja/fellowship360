@@ -1,4 +1,6 @@
 import { useId } from 'react';
+import { motion } from 'framer-motion';
+import { Button } from '../../components/ui/Button.jsx';
 import { FlagPill, StatusPill } from '../ai/components/StatusPill.jsx';
 import { documentTypeLabel, fieldLabel, formatDateTime, formatValue } from '../ai/labels.js';
 
@@ -18,8 +20,9 @@ const VERIFICATION = {
  * @param {object}   [props.declared] current declared values keyed by candidate field, e.g. { percentage: 78 }
  * @param {Function} [props.onRetry]  parent action to start/retry extraction; omit if not allowed
  * @param {boolean}  [props.retrying] true while the parent's request is in flight
+ * @param {React.ReactNode} [props.children] optional parent content (e.g. the officer's verification form), shown under the evidence
  */
-export function EvidencePanel({ document, extraction, declared, onRetry, retrying = false }) {
+export function EvidencePanel({ document, extraction, declared, onRetry, retrying = false, children }) {
   const headingId = useId();
   if (!document) return null;
 
@@ -30,32 +33,32 @@ export function EvidencePanel({ document, extraction, declared, onRetry, retryin
   const current = belongsToOtherVersion ? null : extraction;
 
   return (
-    <section aria-labelledby={headingId} className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-4 py-3">
-        <div>
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Document evidence</p>
-          <h3 id={headingId} className="text-base font-semibold text-slate-900">
+    <section aria-labelledby={headingId} className="overflow-hidden rounded-xl border border-line bg-surface">
+      <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 border-b border-line px-5 py-4">
+        <div className="min-w-0 flex-1 basis-48">
+          <h3 id={headingId} className="text-xl font-semibold text-ink">
             {documentTypeLabel(document.type)}
           </h3>
-          <p className="mt-0.5 text-xs text-slate-600">
+          <p className="text-sm text-ink-muted">
             Version {document.version}
             {document.isCurrent === false ? ' · superseded by a newer upload' : ' · current version'}
-            {' · '}ID {document.id}
+            {' · '}ID <span className="break-all font-mono">{document.id}</span>
           </p>
         </div>
         <StatusPill tone={verification.tone} icon={verification.icon}>{verification.text}</StatusPill>
       </header>
 
-      <div className="space-y-3 px-4 py-4">
+      <div className="space-y-4 px-5 py-4">
         {belongsToOtherVersion ? (
-          <p role="note" className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          <p role="note" className="rounded-lg border border-warning-line bg-warning-subtle px-3 py-2 text-sm text-ink">
             The available extraction was made from version {extraction.documentVersion}, not the current version {document.version}. It is not shown here.
           </p>
         ) : null}
         <ExtractionBody extraction={current} declared={declared} onRetry={onRetry} retrying={retrying} />
+        {children}
       </div>
 
-      <footer className="border-t border-slate-100 bg-slate-50 px-4 py-2.5 text-xs text-slate-600">
+      <footer className="border-t border-line bg-surface-muted px-5 py-2.5 text-sm text-ink-muted">
         OCR shows what text was read, not whether the document is authentic. Check the values against the document itself before verifying.
       </footer>
     </section>
@@ -74,8 +77,8 @@ function ExtractionBody({ extraction, declared, onRetry, retrying }) {
 
   if (extraction.status === 'PROCESSING') {
     return (
-      <div role="status" aria-live="polite" className="flex items-center gap-3 rounded-md border border-sky-200 bg-sky-50 px-3 py-3 text-sm text-sky-900">
-        <span aria-hidden="true" className="h-3 w-3 animate-pulse rounded-full bg-sky-500" />
+      <div role="status" aria-live="polite" className="flex items-center gap-3 rounded-lg border border-info-line bg-info-subtle px-3 py-3 text-sm text-ink">
+        <span aria-hidden="true" className="size-3 rounded-full bg-info" />
         Reading the document. Values will appear when extraction completes; manual review is available meanwhile.
       </div>
     );
@@ -100,41 +103,41 @@ function CompletedExtraction({ extraction, declared }) {
   const engine = extraction.engine;
   return (
     <div className="space-y-3">
-      <dl className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
-        <div><dt className="inline">Extraction </dt><dd className="inline font-medium text-slate-800">v{extraction.extractionVersion}</dd></div>
+      <dl className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-muted">
+        <div><dt className="inline">Extraction </dt><dd className="inline font-medium text-ink">v{extraction.extractionVersion}</dd></div>
         {engine ? (
-          <div><dt className="inline">Read by </dt><dd className="inline font-medium text-slate-800">{[engine.name, engine.version].filter(Boolean).join(' ')}</dd></div>
+          <div><dt className="inline">Read by </dt><dd className="inline font-medium text-ink">{[engine.name, engine.version].filter(Boolean).join(' ')}</dd></div>
         ) : null}
         {typeof extraction.meanConfidence === 'number' ? (
-          <div><dt className="inline">Overall confidence </dt><dd className="inline font-medium text-slate-800">{formatConfidence(extraction.meanConfidence)}</dd></div>
+          <div><dt className="inline">Overall confidence </dt><dd className="inline font-medium text-ink">{formatConfidence(extraction.meanConfidence)}</dd></div>
         ) : null}
         {extraction.completedAt ? (
-          <div><dt className="inline">Completed </dt><dd className="inline font-medium text-slate-800">{formatDateTime(extraction.completedAt)}</dd></div>
+          <div><dt className="inline">Completed </dt><dd className="inline font-medium text-ink">{formatDateTime(extraction.completedAt)}</dd></div>
         ) : null}
       </dl>
 
       {extraction.source === 'PREPROCESSED_SYNTHETIC' ? (
-        <p role="note" className="rounded-md border border-violet-200 bg-violet-50 px-3 py-2 text-sm text-violet-900">
+        <p role="note" className="rounded-lg border border-neutral-line bg-neutral-subtle px-3 py-2 text-sm text-ink">
           <span className="font-semibold">Synthetic fallback.</span> Preprocessed demo evidence, not a live OCR run.
         </p>
       ) : null}
 
       {candidates.length === 0 ? (
-        <p className="text-sm text-slate-700">No fields were recognised in this document. Review it manually.</p>
+        <p className="text-sm text-ink">No fields were recognised in this document. Review it manually.</p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[32rem] text-left text-sm">
+        <div className="overflow-x-auto rounded-lg border border-line">
+          <table className="w-full min-w-[32rem] text-left text-sm text-ink">
             <caption className="sr-only">Declared values compared with values read from the document</caption>
-            <thead className="text-xs uppercase tracking-wide text-slate-500">
-              <tr className="border-b border-slate-200">
-                <th scope="col" className="py-2 pr-3 font-medium">Field</th>
-                <th scope="col" className="py-2 pr-3 font-medium">Declared</th>
-                <th scope="col" className="py-2 pr-3 font-medium">Read from document</th>
-                <th scope="col" className="py-2 pr-3 font-medium">Confidence</th>
-                <th scope="col" className="py-2 font-medium">Flags</th>
+            <thead className="bg-surface-muted text-ink-muted">
+              <tr className="border-b border-line">
+                <th scope="col" className="px-3 py-2 font-medium">Field</th>
+                <th scope="col" className="px-3 py-2 font-medium">Declared</th>
+                <th scope="col" className="px-3 py-2 font-medium">Read from document</th>
+                <th scope="col" className="px-3 py-2 font-medium">Confidence</th>
+                <th scope="col" className="px-3 py-2 font-medium">Flags</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-line">
               {candidates.map((candidate) => (
                 <CandidateRow
                   key={candidate.field}
@@ -149,10 +152,10 @@ function CompletedExtraction({ extraction, declared }) {
       )}
 
       {extraction.rawText ? (
-        <details className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm">
-          <summary className="cursor-pointer font-medium text-slate-800">Show all text read from the document (untrusted)</summary>
+        <details className="rounded-lg border border-line bg-surface-muted px-3 py-2 text-sm">
+          <summary className="cursor-pointer font-medium text-ink">Show all text read from the document (untrusted)</summary>
           {/* Plain text only: OCR output is never interpreted as HTML or instructions. */}
-          <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words font-mono text-xs text-slate-700">{extraction.rawText}</pre>
+          <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words font-mono text-sm text-ink">{extraction.rawText}</pre>
         </details>
       ) : null}
     </div>
@@ -172,36 +175,49 @@ function CandidateRow({ candidate, flags, declared }) {
   const isFound = candidate.status === 'FOUND' && candidate.value !== null && candidate.value !== undefined;
   return (
     <tr className="align-top">
-      <th scope="row" className="py-2.5 pr-3 font-medium text-slate-800">
+      <th scope="row" className="px-3 py-2.5 font-medium text-ink">
         {fieldLabel(candidate.field)}
         {mismatch?.declaredField ? (
-          <span className="block text-xs font-normal text-slate-500">compared with {fieldLabel(mismatch.declaredField)}</span>
+          <span className="block text-sm font-normal text-ink-muted">compared with {fieldLabel(mismatch.declaredField)}</span>
         ) : null}
       </th>
-      <td className="py-2.5 pr-3 tabular-nums text-slate-900">
-        {declaredValue === undefined || declaredValue === null ? <span className="text-slate-500">Not provided</span> : formatValue(declaredValue)}
+      <td className="px-3 py-2.5 tabular-nums">
+        {declaredValue === undefined || declaredValue === null ? <span className="text-ink-muted">Not provided</span> : formatValue(declaredValue)}
       </td>
-      <td className="py-2.5 pr-3 tabular-nums text-slate-900">
+      <td className="px-3 py-2.5 tabular-nums">
         {isFound ? formatValue(candidate.value) : (
           <StatusPill tone="warning" icon="?">{NOT_READ[candidate.status] ?? 'Not found — check manually'}</StatusPill>
         )}
         {candidate.sourceText ? (
-          <span className="mt-1 block text-xs text-slate-500">from “{candidate.sourceText}”</span>
+          <span className="mt-1 block text-sm text-ink-muted">from “{candidate.sourceText}”</span>
         ) : null}
       </td>
-      <td className="py-2.5 pr-3 tabular-nums text-slate-700">
-        {typeof candidate.confidence === 'number' ? formatConfidence(candidate.confidence) : 'Unknown'}
+      <td className="px-3 py-2.5 tabular-nums">
+        {typeof candidate.confidence === 'number' ? (
+          <>
+            {formatConfidence(candidate.confidence)}
+            <span aria-hidden="true" className="mt-1 block h-1.5 w-20 overflow-hidden rounded-full bg-surface-muted">
+              <motion.span
+                className="block h-full origin-left rounded-full bg-primary"
+                style={{ width: `${Math.round(Math.min(1, Math.max(0, candidate.confidence)) * 100)}%` }}
+                initial={{ scaleX: 0 }}
+                animate={{ scaleX: 1 }}
+                transition={{ duration: 0.5, ease: [0.2, 0, 0, 1] }}
+              />
+            </span>
+          </>
+        ) : 'Unknown'}
       </td>
-      <td className="py-2.5">
+      <td className="px-3 py-2.5">
         {flags.length ? (
           <span className="flex flex-wrap gap-1">
             {flags.map((flag) => <FlagPill key={flag.code} flag={flag.code} />)}
           </span>
         ) : (
-          <span className="text-xs text-slate-500">None</span>
+          <span className="text-ink-muted">None</span>
         )}
         {mismatch && typeof mismatch.difference === 'number' ? (
-          <span className="mt-1 block text-xs text-slate-600">Difference {formatValue(mismatch.difference)} points</span>
+          <span className="mt-1 block text-sm text-ink-muted">Difference {formatValue(mismatch.difference)} points</span>
         ) : null}
       </td>
     </tr>
@@ -214,13 +230,13 @@ function formatConfidence(value) {
 }
 
 const MESSAGE_TONES = {
-  neutral: 'border-slate-200 bg-slate-50 text-slate-800',
-  danger: 'border-rose-200 bg-rose-50 text-rose-900'
+  neutral: 'border-neutral-line bg-neutral-subtle text-ink',
+  danger: 'border-error-line bg-error-subtle text-ink'
 };
 
 function StateMessage({ title, tone, role, children }) {
   return (
-    <div role={role} className={`rounded-md border px-3 py-3 text-sm ${MESSAGE_TONES[tone]}`}>
+    <div role={role} className={`rounded-lg border px-3 py-3 text-sm ${MESSAGE_TONES[tone]}`}>
       <p className="font-semibold">{title}</p>
       <div className="mt-1 space-y-2">{children}</div>
     </div>
@@ -231,14 +247,9 @@ function RetryButton({ onRetry, retrying, label }) {
   if (!onRetry) return null;
   return (
     <div>
-      <button
-        type="button"
-        onClick={onRetry}
-        disabled={retrying}
-        className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
-      >
+      <Button variant="secondary" size="sm" onClick={onRetry} disabled={retrying}>
         {retrying ? 'Starting…' : label}
-      </button>
+      </Button>
     </div>
   );
 }
