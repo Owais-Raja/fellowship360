@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { App } from '../App.jsx';
 import { clearAccessToken } from '../api/client.js';
@@ -50,11 +50,25 @@ describe('routing in the shell', () => {
     expect(window.location.pathname).toBe('/applicatons');
   });
 
-  it('explains a page for another role and links to the user’s own dashboard', async () => {
+  it('signs a user in to their own home, not to another role’s page that asked for sign-in', async () => {
     mockApi();
     window.history.replaceState({}, '', '/officer/review');
     render(<App />);
     signIn();
+    await waitFor(() => expect(window.location.pathname).toBe('/dashboard'));
+    expect(screen.queryByText('You do not have access to this page.')).not.toBeInTheDocument();
+  });
+
+  it('explains a page for another role and links to the user’s own dashboard', async () => {
+    mockApi();
+    window.history.replaceState({}, '', '/login');
+    render(<App />);
+    signIn();
+    await waitFor(() => expect(window.location.pathname).toBe('/dashboard'));
+    act(() => {
+      window.history.pushState({}, '', '/officer/review');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('You do not have access to this page.');
     expect(within(alert).getByRole('link', { name: 'Go to your dashboard' })).toHaveAttribute('href', '/dashboard');
