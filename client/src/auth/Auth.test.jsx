@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import { App } from '../App.jsx';
-import { clearAccessToken, getAccessToken } from '../api/client.js';
+import { SESSION_STORAGE_KEY, clearAccessToken, getAccessToken } from '../api/client.js';
 import examples from '../../../server/src/modules/reports/fixtures/dashboard-examples.json';
 
 beforeEach(() => { clearAccessToken(); window.history.replaceState({}, '', '/login'); });
@@ -42,4 +42,53 @@ it('shows authentication errors without creating a session', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
   expect(await screen.findByRole('alert')).toHaveTextContent('Email or password is incorrect.');
   expect(getAccessToken()).toBeNull();
+});
+
+it('holds the session across page reloads for up to 2 days until sign out', async () => {
+  const user = { id: '1', name: 'Demo Applicant', email: 'demo@example.test', role: 'APPLICANT' };
+  const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => ({
+    ok: true,
+    json: async () => {
+      if (url.endsWith('/dashboard/applicant')) return { data: examples['GET /dashboard/applicant'].response200.data };
+      if (url.endsWith('/auth/me')) return { data: user };
+      return { data: { accessToken: 'persisted-token', user } };
+    }
+  }));
+
+  const firstMount = render(<App />);
+  fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'demo@example.test' } });
+  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'DemoPass#2026' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+  expect(await screen.findByRole('heading', { name: 'My dashboard' })).toBeInTheDocument();
+
+  // Simulate a browser reload on /dashboard: clear in-memory state by unmounting and remounting App.
+  firstMount.unmount();
+  window.history.replaceState({}, '', '/dashboard');
+  const secondMount = render(<App />);
+  expect(await screen.findByRole('heading', { name: 'My dashboard' })).toBeInTheDocument();
+  expect(fetchMock.mock.calls.some(([url, opts]) => url.endsWith('/auth/me') && opts.headers.Authorization === 'Bearer persisted-token')).toBe(true);
+
+  fireEvent.click(screen.getByRole('button', { name: /Demo Applicant/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+  expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+  expect(window.localStorage.getItem(SESSION_STORAGE_KEY)).toBeNull();
+
+  // A reload after manual sign-out stays signed out.
+  secondMount.unmount();
+  window.history.replaceState({}, '', '/dashboard');
+  render(<App />);
+  expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+});
+
+it('drops an expired stored session on reload', async () => {
+  window.localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({
+    accessToken: 'expired-token',
+    user: { id: '1', name: 'Demo Applicant', email: 'demo@example.test', role: 'APPLICANT' },
+    expiresAt: Date.now() - 1000
+  }));
+  window.history.replaceState({}, '', '/dashboard');
+  render(<App />);
+  expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+  expect(getAccessToken()).toBeNull();
+  expect(window.localStorage.getItem(SESSION_STORAGE_KEY)).toBeNull();
 });

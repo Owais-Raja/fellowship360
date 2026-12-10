@@ -1,18 +1,118 @@
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api/v1';
+export const SESSION_STORAGE_KEY = 'fellowship360.session';
+const SESSION_TTL_MS = 2 * 24 * 60 * 60 * 1000;
 
-// In-memory access token only (re-login required on page reload).
 let accessToken = null;
+let accessTokenExpiresAt = null;
 
-export function setAccessToken(token) {
-  accessToken = token || null;
+function getStorage() {
+  try {
+    const storage = typeof window !== 'undefined' ? window.localStorage : null;
+    if (storage && typeof storage.getItem === 'function' && typeof storage.setItem === 'function' && typeof storage.removeItem === 'function') {
+      return storage;
+    }
+  } catch {
+    // Storage unavailable (e.g. restricted browser privacy mode).
+  }
+  return null;
 }
 
-export function getAccessToken() {
-  return accessToken;
+function parseJwtExpiry(token) {
+  const fallback = Date.now() + SESSION_TTL_MS;
+  if (typeof token !== 'string') return fallback;
+  const parts = token.split('.');
+  if (parts.length !== 3) return fallback;
+  try {
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, '=');
+    const payload = JSON.parse(atob(padded));
+    if (typeof payload?.exp === 'number' && Number.isFinite(payload.exp)) {
+      return payload.exp * 1000;
+    }
+  } catch {
+    // Non-JWT test tokens or malformed payloads fall back to the 2-day client TTL.
+  }
+  return fallback;
 }
 
 export function clearAccessToken() {
   accessToken = null;
+  accessTokenExpiresAt = null;
+  const storage = getStorage();
+  if (storage) {
+    try {
+      storage.removeItem(SESSION_STORAGE_KEY);
+    } catch {
+      // Ignore storage removal errors.
+    }
+  }
+}
+
+export function saveSession({ accessToken: token, user = null } = {}) {
+  if (!token) {
+    clearAccessToken();
+    return;
+  }
+  const expiresAt = parseJwtExpiry(token);
+  if (expiresAt <= Date.now()) {
+    clearAccessToken();
+    return;
+  }
+  accessToken = token;
+  accessTokenExpiresAt = expiresAt;
+  const storage = getStorage();
+  if (storage) {
+    try {
+      storage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ accessToken: token, user, expiresAt }));
+    } catch {
+      // Fall back to in-memory session when storage quota is exceeded or blocked.
+    }
+  }
+}
+
+export function loadSession() {
+  const storage = getStorage();
+  if (!storage) return null;
+  try {
+    const raw = storage.getItem(SESSION_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed?.accessToken || typeof parsed.accessToken !== 'string') {
+      clearAccessToken();
+      return null;
+    }
+    const expiresAt = typeof parsed.expiresAt === 'number' ? parsed.expiresAt : parseJwtExpiry(parsed.accessToken);
+    if (expiresAt <= Date.now()) {
+      clearAccessToken();
+      return null;
+    }
+    accessToken = parsed.accessToken;
+    accessTokenExpiresAt = expiresAt;
+    return { accessToken: parsed.accessToken, user: parsed.user ?? null, expiresAt };
+  } catch {
+    clearAccessToken();
+    return null;
+  }
+}
+
+export function setAccessToken(token) {
+  if (!token) {
+    clearAccessToken();
+    return;
+  }
+  const existing = loadSession();
+  saveSession({ accessToken: token, user: existing?.user ?? null });
+}
+
+export function getAccessToken() {
+  if (accessToken) {
+    if (accessTokenExpiresAt && accessTokenExpiresAt <= Date.now()) {
+      clearAccessToken();
+      return null;
+    }
+    return accessToken;
+  }
+  return loadSession()?.accessToken ?? null;
 }
 
 export class ApiError extends Error {
@@ -30,8 +130,9 @@ export async function apiRequest(path, options = {}) {
   const { method = 'GET', body, headers = {}, signal } = options;
   const requestHeaders = { ...headers };
 
-  if (accessToken) {
-    requestHeaders.Authorization = `Bearer ${accessToken}`;
+  const token = getAccessToken();
+  if (token) {
+    requestHeaders.Authorization = `Bearer ${token}`;
   }
 
   let requestBody = body;
@@ -73,13 +174,14 @@ export function getHealth() {
 
 /** Streams an authorized document version as a Blob. The token goes in a header, never in the URL. */
 export async function fetchDocumentContent(path, { signal } = {}) {
+  const token = getAccessToken();
   const response = await fetch(`${API_BASE_URL}${path}`, {
-    headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
     signal
   });
   if (!response.ok) {
     const payload = await response.json().catch(() => null);
-    if (response.status === 401 && accessToken) {
+    if (response.status === 401 && token) {
       clearAccessToken();
       window.dispatchEvent(new Event('auth:expired'));
     }

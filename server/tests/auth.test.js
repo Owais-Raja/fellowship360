@@ -105,4 +105,13 @@ describe('Authentication API', () => {
     expect((await request(unconfigured).post('/api/v1/auth/register').send(input)).status).toBe(503);
     expect(users.create).not.toHaveBeenCalled();
   });
+
+  it('defaults session tokens to at least a 2-day lifetime', async () => {
+    const defaultEnv = loadEnv({ NODE_ENV: 'test', JWT_SECRET: 'test-only-secret-for-auth', JWT_EXPIRES_IN: '' });
+    expect(defaultEnv.jwtExpiresIn).toBe('2d');
+    const defaultApp = createApp({ env: defaultEnv, users, getDbStatus: () => ({ connected: true }) });
+    const response = await request(defaultApp).post('/api/v1/auth/register').send(input);
+    const decoded = jwt.decode(response.body.data.accessToken);
+    expect(decoded.exp - decoded.iat).toBe(2 * 24 * 60 * 60);
+  });
 });

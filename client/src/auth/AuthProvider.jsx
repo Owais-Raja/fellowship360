@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { apiRequest, clearAccessToken, setAccessToken } from '../api/client.js';
+import { SESSION_STORAGE_KEY, apiRequest, clearAccessToken, getAccessToken, loadSession, saveSession } from '../api/client.js';
 import { AuthContext } from './AuthContext.js';
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
+  const [user, setUser] = useState(() => loadSession()?.user ?? null);
   const queryClient = useQueryClient();
   function signOut() {
     clearAccessToken();
@@ -13,13 +13,39 @@ export function AuthProvider({ children }) {
   }
   useEffect(() => {
     const expire = () => { clearAccessToken(); setUser(null); queryClient.clear(); };
+    const syncStorage = (event) => {
+      if (event.key === SESSION_STORAGE_KEY && !event.newValue) {
+        clearAccessToken();
+        setUser(null);
+        queryClient.clear();
+      }
+    };
     window.addEventListener('auth:expired', expire);
-    return () => window.removeEventListener('auth:expired', expire);
+    window.addEventListener('storage', syncStorage);
+    return () => {
+      window.removeEventListener('auth:expired', expire);
+      window.removeEventListener('storage', syncStorage);
+    };
   }, [queryClient]);
+  useEffect(() => {
+    const session = loadSession();
+    if (!session?.accessToken) return;
+    let active = true;
+    apiRequest('/auth/me')
+      .then(({ data }) => {
+        if (!active || !data || getAccessToken() !== session.accessToken) return;
+        saveSession({ accessToken: session.accessToken, user: data });
+        setUser(data);
+      })
+      .catch(() => {
+        // 401 responses already clear the session via auth:expired; keep cached session on transient failures.
+      });
+    return () => { active = false; };
+  }, []);
   async function signIn(mode, input) {
     const { data } = await apiRequest(`/auth/${mode}`, { method: 'POST', body: input });
     queryClient.clear();
-    setAccessToken(data.accessToken);
+    saveSession({ accessToken: data.accessToken, user: data.user });
     setUser(data.user);
   }
   return <AuthContext.Provider value={{ user, signIn, signOut }}>{children}</AuthContext.Provider>;

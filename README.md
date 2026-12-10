@@ -45,7 +45,7 @@ Configure these in a local ignored `.env` file (never commit secrets; never plac
 | `SEED_OFFICER_PASSWORD` | Local demo officer password; 12 characters minimum, 72 UTF-8 bytes maximum | `""` |
 | `SEED_ADMIN_PASSWORD` | Local demo admin password; same limits as officer password | `""` |
 | `JWT_SECRET` | Backend-only JWT signing secret | Local dev placeholder |
-| `JWT_EXPIRES_IN` | Access token lifetime | `8h` |
+| `JWT_EXPIRES_IN` | Access token lifetime | `2d` |
 | `UPLOAD_DIR` | Local upload directory paired with the target DB | `server/uploads` |
 | `MAX_UPLOAD_MB` | Maximum document upload size in MB | `5` |
 | `OCR_ENABLED` | Enable Tesseract.js OCR extraction | `true` |
@@ -79,7 +79,7 @@ Each database and upload folder form one environment pair:
 - `POST /api/v1/auth/login`: returns an access token and safe user profile.
 - `GET /api/v1/auth/me`: validates the token and checks the current account status.
 - `/login`: sign-in and registration forms; `/account`: authenticated account page with sign-out.
-- Tokens are stored in memory only. Refreshing requires sign-in again; sign-out clears the local token and query cache. Issued tokens expire according to `JWT_EXPIRES_IN`.
+- Sessions are persisted in `localStorage` across page reloads until explicit sign-out or token expiration (`JWT_EXPIRES_IN`, default `2d`). Sign-out clears the stored session and query cache.
 - Configure a working `MONGODB_URI` and replace the example `JWT_SECRET` before using authentication. Missing database connectivity or a missing/template secret returns `503 AUTH_UNAVAILABLE`. Startup initializes the unique email index.
 - `npm run seed` creates `officer.demo@example.test` and `admin.demo@example.test` using the local seed password variables. Set `SEED_CONFIRM_DB` to the exact configured database name first. It inserts missing demo users only, never resets passwords or promotes existing applicant accounts; conflicting roles/statuses abort the transaction. No collection is deleted.
 - Auth tests use an injected repository and real password hashing/JWT verification. Live MongoDB persistence still needs verification against a configured development database.

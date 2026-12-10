@@ -27,7 +27,7 @@ export function loadEnv(overrides = {}) {
     seedAdminPassword: source.SEED_ADMIN_PASSWORD || '',
     seedApplicantPassword: source.SEED_APPLICANT_PASSWORD || '',
     jwtSecret: source.JWT_SECRET || '',
-    jwtExpiresIn: source.JWT_EXPIRES_IN || '8h',
+    jwtExpiresIn: source.JWT_EXPIRES_IN || '2d',
     uploadDir: path.resolve(repoRoot, source.UPLOAD_DIR || 'server/uploads'),
     maxUploadMb,
     maxUploadBytes: maxUploadMb * 1024 * 1024,
