@@ -24,6 +24,8 @@ const DEFICIENCY_OFFICER_LABELS = { OPEN: 'Open with applicant', RESPONDED: 'App
 const withCurrent = (allowed, current) => [...new Set([...(allowed || []), ...(current ? [current] : [])])];
 const schemeCodes = ['NFST', 'NOS'];
 const reviewStatuses = ['SUBMITTED', 'RESUBMITTED', 'UNDER_REVIEW', 'NEEDS_CORRECTION', 'APPROVED', 'REJECTED'];
+// Background OCR normally finishes in a few seconds; stop polling after about half a minute.
+const OCR_MAX_POLLS = 30;
 
 function declaredForDocument(declared, document, schemeCode) {
   if (document?.type !== 'MARKSHEET' || !declared) return undefined;
@@ -208,11 +210,21 @@ export function OfficerReviewApp({ api, EvidencePanel, AiAnalysisPanel }) {
     setRetryingDocs((prev) => ({ ...prev, [document.id]: true }));
     setError('');
     setErrorAt(`doc:${document.id}`);
+    const caseId = selectedId;
     try {
-      await api.extract(document.id, { documentVersion: document.version });
+      const accepted = await api.extract(document.id, { documentVersion: document.version });
       if (typeof api.getExtraction === 'function') {
-        const latest = await api.getExtraction(document.id);
-        setExtractions((prev) => ({ ...prev, [document.id]: latest }));
+        // Extraction runs in the background: poll until it finishes, as the server's pollAfterMs asks.
+        const waitMs = Math.min(Math.max(Number(accepted?.pollAfterMs) || 1000, 250), 5000);
+        let latest = await api.getExtraction(document.id);
+        for (let attempt = 0; latest?.status === 'PROCESSING' && attempt < OCR_MAX_POLLS; attempt += 1) {
+          if (currentSelection.current !== caseId) return;
+          setExtractions((prev) => ({ ...prev, [document.id]: latest }));
+          await new Promise((resolve) => { setTimeout(resolve, waitMs); });
+          if (currentSelection.current !== caseId) return;
+          latest = await api.getExtraction(document.id);
+        }
+        if (currentSelection.current === caseId) setExtractions((prev) => ({ ...prev, [document.id]: latest }));
       }
     } catch (failure) {
       setError(failure.message);
@@ -305,7 +317,7 @@ export function OfficerReviewApp({ api, EvidencePanel, AiAnalysisPanel }) {
             <span className="text-sm tabular-nums text-ink-muted">{queue.length} {queue.length === 1 ? 'case' : 'cases'}</span>
           </div>
           <div className="px-4 pt-4">
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3 min-[1100px]:grid-cols-1">
               <Field id="queue-scheme" label="Scheme">
                 <Select value={schemeCode} onChange={(event) => setFilter('schemeCode', event.target.value)}>
                   <option value="">All</option>
@@ -532,7 +544,7 @@ export function OfficerReviewApp({ api, EvidencePanel, AiAnalysisPanel }) {
                   </div>
                   <div className="space-y-4 px-5 py-4">
                     {correction.aiProvenance ? <Alert tone="info">AI draft loaded. Inspect and edit before sending.</Alert> : null}
-                    <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="grid gap-4 sm:max-[1099px]:grid-cols-2">
                       <Field id="correction-field" label="Field target">
                         <Select value={correction.field} onChange={(event) => setCorrection({ ...correction, field: event.target.value })}>
                           <option value="">No field</option>
@@ -570,7 +582,7 @@ export function OfficerReviewApp({ api, EvidencePanel, AiAnalysisPanel }) {
                     <p className="mt-1 text-sm text-ink-muted">Ranking uses only values you confirm against a verified document.</p>
                   </div>
                   <div className="space-y-4 px-5 py-4">
-                    <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="grid gap-4 sm:max-[1099px]:grid-cols-2">
                       <Field id="confirm-field" label="Field">
                         <Select value={confirmed.field} onChange={(event) => setConfirmed({ ...confirmed, field: event.target.value })}>
                           <option value="">Select field</option>

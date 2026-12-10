@@ -94,6 +94,37 @@ describe('officer AI draft', () => {
   });
 });
 
+describe('officer OCR extraction', () => {
+  it('keeps polling a background extraction until it finishes, then shows the result', async () => {
+    // Regression: the panel stayed on "Reading the document" until the case was reopened.
+    const ocrReview = {
+      applicationId: 'app-b-nfst', revision: 4, status: 'UNDER_REVIEW', schemeCode: 'NFST', schemeVersion: 'demo-v1',
+      cycleId: 'NFST-2026-27', declared: { academics: { pgPercent: 78 } },
+      documents: [{ id: 'doc-1', type: 'MARKSHEET', version: 1, isCurrent: true, verificationStatus: 'PENDING_REVIEW' }],
+      deficiencies: [], review: { confirmedInputs: [] }
+    };
+    const getExtraction = vi.fn()
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(extractionFixtures.processing.extraction)
+      .mockResolvedValueOnce(extractionFixtures.processing.extraction)
+      .mockResolvedValue(extractionFixtures.mismatch.extraction);
+    const api = {
+      queue: vi.fn().mockResolvedValue([{ id: 'app-b-nfst', schemeCode: 'NFST', status: 'UNDER_REVIEW', revision: 4 }]),
+      review: vi.fn().mockResolvedValue(ocrReview),
+      getExtraction,
+      extract: vi.fn().mockResolvedValue({ extractionId: 'ext-1', documentId: 'doc-1', status: 'PROCESSING', pollAfterMs: 1 }),
+      latestAnalysis: vi.fn().mockResolvedValue(null)
+    };
+    render(<MemoryRouter><OfficerReviewApp api={api} EvidencePanel={EvidencePanel} AiAnalysisPanel={AiAnalysisPanel} /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: /^app-b-nfst,/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Extract fields/ }));
+    expect(await screen.findByText(/Difference 6 points/i)).toBeTruthy();
+    expect(api.extract).toHaveBeenCalledWith('doc-1', { documentVersion: 1 });
+    expect(getExtraction).toHaveBeenCalledTimes(4);
+    expect(screen.queryByText(/Reading the document/)).toBeNull();
+  });
+});
+
 function SearchLocation() {
   const location = useLocation();
   return <output data-testid="queue-search">{location.search}</output>;
