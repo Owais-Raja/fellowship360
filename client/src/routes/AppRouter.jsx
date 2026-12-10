@@ -3,8 +3,10 @@ import { Layout } from '../components/Layout.jsx';
 import { HomePage } from '../pages/HomePage.jsx';
 import { LoginPage } from '../pages/LoginPage.jsx';
 import { AccountPage } from '../pages/AccountPage.jsx';
+import { NotFoundPage } from '../pages/NotFoundPage.jsx';
 import { useAuth } from '../auth/AuthContext.js';
 import { RequireAuth } from '../auth/RequireAuth.jsx';
+import { homePathFor } from '../auth/roles.js';
 import { SchemesApiProvider } from '../features/schemes/SchemesApiContext.jsx';
 import { SchemesPage } from '../features/schemes/pages/SchemesPage.jsx';
 import { SchemeDetailPage } from '../features/schemes/pages/SchemeDetailPage.jsx';
@@ -19,9 +21,10 @@ const requestSchemeData = async (path, options) => (await apiRequest(path, optio
 const officerReviewApi = createOfficerReviewApi(apiRequest);
 const dashboardApi = createDashboardApi(apiRequest);
 
+// Visitors see the landing page; signed-in users start on their role's home.
 function HomeIndex() {
   const { user } = useAuth();
-  if (user?.role === 'APPLICANT') return <Navigate to="/dashboard" replace />;
+  if (user) return <Navigate to={homePathFor(user)} replace />;
   return <HomePage />;
 }
 
@@ -30,8 +33,9 @@ export function AppRouter() {
     <BrowserRouter>
       <SchemesApiProvider request={requestSchemeData}>
         <Routes>
+          {/* The landing page has its own header and footer, so it sits outside the app shell. */}
+          <Route path="/" element={<HomeIndex />} />
           <Route element={<Layout />}>
-            <Route path="/" element={<HomeIndex />} />
             <Route path="/login" element={<LoginPage />} />
             <Route element={<RequireAuth />}>
               <Route path="/account" element={<AccountPage />} />
@@ -58,7 +62,7 @@ export function AppRouter() {
                 )}
               />
             </Route>
-            <Route path="*" element={<Navigate to="/" replace />} />
+            <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Routes>
       </SchemesApiProvider>

@@ -3,21 +3,32 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import { App } from '../App.jsx';
 import { clearAccessToken, getAccessToken } from '../api/client.js';
+import examples from '../../../server/src/modules/reports/fixtures/dashboard-examples.json';
 
 beforeEach(() => { clearAccessToken(); window.history.replaceState({}, '', '/login'); });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); clearAccessToken(); });
 
 it('registers an applicant and clears the session on sign out', async () => {
-  const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: true, json: async () => ({ data: { accessToken: 'test-token', user: { id: '1', name: 'Demo Applicant', email: 'demo@example.test', role: 'APPLICANT' } } }) });
+  const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => ({
+    ok: true,
+    json: async () => ({
+      data: url.endsWith('/dashboard/applicant')
+        ? examples['GET /dashboard/applicant'].response200.data
+        : { accessToken: 'test-token', user: { id: '1', name: 'Demo Applicant', email: 'demo@example.test', role: 'APPLICANT' } }
+    })
+  }));
   render(<App />);
   fireEvent.click(screen.getByRole('button', { name: 'Create an applicant account' }));
   fireEvent.change(screen.getByLabelText('Full name'), { target: { value: 'Demo Applicant' } });
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'demo@example.test' } });
   fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'DemoPass#2026' } });
   fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
-  expect(await screen.findByText('Welcome, Demo Applicant')).toBeInTheDocument();
+  // A new applicant starts on their dashboard.
+  expect(await screen.findByRole('heading', { name: 'My dashboard' })).toBeInTheDocument();
   expect(fetch.mock.calls[0][0]).toBe('/api/v1/auth/register');
   expect(getAccessToken()).toBe('test-token');
+  // Sign out lives in the account menu.
+  fireEvent.click(screen.getByRole('button', { name: /Demo Applicant/ }));
   fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
   expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
   expect(getAccessToken()).toBeNull();
