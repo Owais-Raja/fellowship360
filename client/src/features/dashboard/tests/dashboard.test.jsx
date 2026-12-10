@@ -27,7 +27,7 @@ describe('ApplicantDashboard', () => {
     expect(screen.getByText('Correction needed')).toBeInTheDocument();
     expect(screen.getByText('1 correction waiting for you')).toBeInTheDocument();
     const [application] = applicantExample.response200.data.applications;
-    expect(screen.getByRole('link', { name: /Open NFST application/ })).toHaveAttribute('href', `/applications/${application.applicationId}`);
+    expect(screen.getByRole('link', { name: /Make corrections\s*:\s*NFST application/ })).toHaveAttribute('href', `/applications/${application.applicationId}`);
   });
 
   it('explains each status in the application page wording, except while a correction is waiting', async () => {
@@ -97,22 +97,25 @@ describe('OfficerDashboard', () => {
     const workload = { awaitingReview: 2, documentsPendingReview: 0, openDeficiencies: 5, respondedDeficiencies: 1 };
     show(<OfficerDashboard api={{ officer: async () => ({ ...data, workload }) }} />);
     const card = async (key) => (await screen.findByTestId(`workload-${key}`)).parentElement;
-    expect(await card('awaitingReview')).toHaveClass('bg-amber-50');
-    expect(await card('respondedDeficiencies')).toHaveClass('bg-amber-50');
-    expect(await card('documentsPendingReview')).not.toHaveClass('bg-amber-50'); // zero: nothing to do
-    expect(await card('openDeficiencies')).not.toHaveClass('bg-amber-50'); // waiting on applicants, not the officer
+    expect(await card('awaitingReview')).toHaveAttribute('data-needs-action', 'true');
+    expect(await card('respondedDeficiencies')).toHaveAttribute('data-needs-action', 'true');
+    expect(await card('documentsPendingReview')).not.toHaveAttribute('data-needs-action'); // zero: nothing to do
+    expect(await card('openDeficiencies')).not.toHaveAttribute('data-needs-action'); // waiting on applicants, not the officer
   });
 
   it('shows every card under its scheme, and each links to the queue filtered the same way', async () => {
     show(<OfficerDashboard api={{ officer: async () => data }} />);
     await screen.findByRole('heading', { name: 'NFST' });
-    const links = screen.getAllByRole('link');
+    const links = screen.getAllByRole('table').flatMap((table) => within(table).getAllByRole('link'));
     expect(links).toHaveLength(data.cards.length);
     for (const card of data.cards) {
       const href = `/officer/review?schemeCode=${card.schemeCode}&status=${card.status}`;
       const link = links.find((item) => item.getAttribute('href') === href);
       expect(link, href).toBeDefined();
       expect(within(link).getByText(String(card.count), { selector: 'span' })).toBeInTheDocument();
+      // The visible text is a short number: keep a 44px tap target around it.
+      expect(link.className).toMatch(/\bmin-h-11\b/);
+      expect(link.className).toMatch(/\bmin-w-11\b/);
     }
   });
 

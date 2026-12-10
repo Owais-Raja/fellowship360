@@ -1,7 +1,16 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { EmptyState, ErrorState, LoadingState } from '../schemes/components/StateViews.jsx';
+import { EmptyState, ErrorState, LoadingState } from '../../components/ui/StateViews.jsx';
+import { PageHeader } from '../../components/ui/PageHeader.jsx';
+import { StatTile } from '../../components/ui/StatTile.jsx';
+import { StatusMix } from '../../components/ui/StatusMix.jsx';
+import { Stagger, StaggerItem } from '../../components/motion/index.js';
+import { Table, Td, Th } from '../../components/ui/Table.jsx';
+import { ArrowRight } from 'lucide-react';
+import { buttonStyles, cx, linkStyles } from '../../components/ui/styles.js';
+import { StatusBadge } from '../applications/components/StatusBadge.jsx';
 import { STATUS_INFO } from '../applications/fields.js';
+import { useSchemeNames } from '../applications/hooks.js';
 import { OFFICER_QUEUE_PATH, queueHref } from './queueLink.js';
 
 // The third item is `needsAction`: true when the officer has to do something, so a non-zero count is highlighted.
@@ -9,13 +18,13 @@ import { OFFICER_QUEUE_PATH, queueHref } from './queueLink.js';
 const WORKLOAD = Object.freeze([
   ['awaitingReview', 'Waiting to start review', true],
   ['documentsPendingReview', 'Documents waiting for verification', true],
-  ['openDeficiencies', 'Corrections open with applicants', false],
-  ['respondedDeficiencies', 'Applicant responses to check', true]
+  ['respondedDeficiencies', 'Applicant responses to check', true],
+  ['openDeficiencies', 'Corrections open with applicants', false]
 ]);
 
 const statusLabel = (status) => STATUS_INFO[status]?.label ?? status;
 
-// Officer home: counts from the server over the cases the officer may see. Each card links to the
+// Officer home: counts from the server over the cases the officer may see. Each count links to the
 // review queue filtered the same way (the card's own queueFilter), so the number and the list agree.
 export function OfficerDashboard({ api, queuePath = OFFICER_QUEUE_PATH }) {
   const { data, isPending, isError, error, refetch } = useQuery({
@@ -23,53 +32,70 @@ export function OfficerDashboard({ api, queuePath = OFFICER_QUEUE_PATH }) {
     queryFn: ({ signal }) => api.officer({ signal }),
     retry: (count, failure) => !(failure?.status >= 400 && failure?.status < 500) && count < 2
   });
+  const schemeName = useSchemeNames();
 
   const schemes = data ? [...new Set(data.cards.map((card) => card.schemeCode))] : [];
 
   return (
     <section aria-labelledby="officer-dashboard-title" className="space-y-6">
-      <h1 id="officer-dashboard-title" className="text-2xl font-bold text-gray-900">Officer dashboard</h1>
+      <PageHeader
+        title={<span id="officer-dashboard-title">Officer dashboard</span>}
+        description="Work waiting for you across the schemes you review."
+        actions={<Link to={queuePath} className={buttonStyles({ variant: 'primary' })}><ArrowRight aria-hidden="true" />Open the review queue</Link>}
+      />
       {isPending ? <LoadingState label="Loading the dashboard…" /> : null}
       {isError ? <ErrorState title="The dashboard could not be loaded" error={error} onRetry={() => refetch()} /> : null}
       {data ? (
         <>
-          <section aria-label="Workload">
-            <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          <section aria-labelledby="workload-title" className="space-y-4">
+            <h2 id="workload-title" className="text-xl font-semibold text-ink">Your workload</h2>
+            <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {WORKLOAD.map(([key, label, needsAction]) => (
-                <div
+                <StatTile
                   key={key}
-                  className={`rounded-md border p-4 ${needsAction && data.workload[key] > 0 ? 'border-amber-300 bg-amber-50' : 'border-gray-200 bg-white'}`}
-                >
-                  <dt className="text-sm text-gray-600">{label}</dt>
-                  <dd className="text-2xl font-bold text-gray-900" data-testid={`workload-${key}`}>{data.workload[key]}</dd>
-                </div>
+                  label={label}
+                  note={needsAction ? null : '(waiting on applicants)'}
+                  value={data.workload[key]}
+                  flagged={needsAction && data.workload[key] > 0}
+                  testId={`workload-${key}`}
+                />
               ))}
             </dl>
           </section>
+
           {schemes.length === 0 ? <EmptyState title="No submitted applications yet." /> : null}
-          {schemes.map((scheme) => (
-            <section key={scheme} aria-labelledby={`cards-${scheme}`} className="space-y-2">
-              <h2 id={`cards-${scheme}`} className="text-lg font-semibold text-gray-900">{scheme}</h2>
-              <ul className="grid grid-cols-2 gap-3 md:grid-cols-3">
-                {data.cards.filter((card) => card.schemeCode === scheme).map((card) => (
-                  <li key={`${card.schemeCode}-${card.status}`}>
-                    <Link
-                      to={queueHref(card.queueFilter, queuePath)}
-                      className="group block rounded-md border border-gray-200 bg-white p-4 hover:border-blue-500 hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
-                    >
-                      <span className="block text-sm text-gray-600">{statusLabel(card.status)}</span>
-                      <span className="flex items-baseline justify-between">
-                        <span className="text-2xl font-bold text-gray-900">{card.count}</span>
-                        <span aria-hidden="true" className="text-sm font-medium text-blue-700 group-hover:underline">View →</span>
-                      </span>
-                      <span className="sr-only">{card.schemeCode} applications: {statusLabel(card.status)}. Open the filtered queue.</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
-          <p className="text-xs text-gray-600">
+          {schemes.length > 0 ? (
+            <Stagger step={0.08} className="grid items-start gap-4 lg:grid-cols-2">
+              {schemes.map((scheme) => (
+                <StaggerItem as="section" key={scheme} aria-labelledby={`cards-${scheme}`} className="space-y-4 rounded-xl border border-line bg-surface p-5">
+                  <div>
+                    <h2 id={`cards-${scheme}`} className="text-xl font-semibold text-ink">{scheme}</h2>
+                    {schemeName(scheme) ? <p className="text-sm text-ink-muted">{schemeName(scheme)}</p> : null}
+                  </div>
+                  <StatusMix items={data.cards.filter((card) => card.schemeCode === scheme)} />
+                  <Table caption={`${scheme} applications by status`} hideCaption>
+                    <thead>
+                      <tr><Th>Status</Th><Th numeric>Applications</Th></tr>
+                    </thead>
+                    <tbody>
+                      {data.cards.filter((card) => card.schemeCode === scheme).map((card) => (
+                        <tr key={`${card.schemeCode}-${card.status}`}>
+                          <Th scope="row" className="font-normal"><StatusBadge status={card.status} /></Th>
+                          <Td numeric>
+                            <Link to={queueHref(card.queueFilter, queuePath)} className={cx(linkStyles, 'inline-flex min-h-11 min-w-11 items-center justify-end font-semibold')}>
+                              <span>{card.count}</span>
+                              <span className="sr-only"> {card.schemeCode} applications: {statusLabel(card.status)}. Open the filtered queue.</span>
+                            </Link>
+                          </Td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </Table>
+                </StaggerItem>
+              ))}
+            </Stagger>
+          ) : null}
+          <p className="text-sm text-ink-muted">
             Scrutiny-approved is not a scholarship award. Drafts are not review cases and are not counted.
           </p>
         </>

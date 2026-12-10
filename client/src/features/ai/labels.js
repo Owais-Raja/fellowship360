@@ -2,14 +2,8 @@
 // These helpers turn codes into readable words. They never change a value or
 // make a decision; an unknown code is shown as-is rather than guessed.
 
-const DOCUMENT_TYPE_LABELS = Object.freeze({
-  PHOTO: 'Photograph',
-  DOB_PROOF: 'Date of birth evidence',
-  CATEGORY_CERTIFICATE: 'Category certificate',
-  MARKSHEET: 'Marksheet',
-  INCOME_CERTIFICATE: 'Income certificate',
-  ADMISSION_LETTER: 'Admission letter'
-});
+import { formatDateTime as formatMoment } from '../../lib/format.js';
+import { DOCUMENT_LABELS as DOCUMENT_TYPE_LABELS } from '../../lib/labels.js';
 
 // Field paths used by the scheme configurations and AI snapshots.
 const FIELD_LABELS = Object.freeze({
@@ -38,12 +32,7 @@ export function fieldLabel(field) {
 /** "2 Dec 2026, 3:30 pm IST". A fixed time zone keeps the officer and the tests consistent. */
 export function formatDateTime(iso) {
   if (!iso) return '';
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return String(iso);
-  const text = new Intl.DateTimeFormat('en-IN', {
-    day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata'
-  }).format(date);
-  return `${text} IST`;
+  return formatMoment(iso) || String(iso);
 }
 
 /** Shows a value exactly as received; missing values are named, never invented. */

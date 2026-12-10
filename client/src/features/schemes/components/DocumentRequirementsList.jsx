@@ -1,13 +1,21 @@
+import { FileText } from 'lucide-react';
+import { Stagger, StaggerItem } from '../../../components/motion/index.js';
+
 export function DocumentRequirementsList({ requirements = [] }) {
-  if (requirements.length === 0) return <p className="text-sm text-gray-600">No documents are listed for this scheme.</p>;
+  if (requirements.length === 0) return <p className="text-sm text-ink-muted">No documents are listed for this scheme.</p>;
   return (
-    <ul className="divide-y divide-gray-200 rounded-md border border-gray-200">
+    <Stagger as="ul" step={0.05} inView className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
       {requirements.map((req) => (
-        <li key={req.type} className="flex items-center justify-between gap-3 px-3 py-2">
-          <span>{req.label}</span>
-          <span className="text-xs font-medium text-gray-600">{req.required ? 'Required' : 'Optional'}</span>
-        </li>
+        <StaggerItem as="li" key={req.type} className="flex items-center justify-between gap-3 px-4 py-3">
+          <span className="flex items-center gap-3 text-ink">
+            <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary-subtle text-primary">
+              <FileText className="size-4" />
+            </span>
+            {req.label}
+          </span>
+          <span className="text-sm text-ink-muted">{req.required ? 'Required' : 'Optional'}</span>
+        </StaggerItem>
       ))}
-    </ul>
+    </Stagger>
   );
 }

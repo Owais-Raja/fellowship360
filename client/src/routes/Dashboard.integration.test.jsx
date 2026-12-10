@@ -11,7 +11,7 @@ afterEach(() => {
   clearAccessToken();
 });
 
-it('mounts the applicant dashboard route and blocks officer dashboard for applicants', async () => {
+it('signs applicants in to their dashboard and shows applicant navigation', async () => {
   clearAccessToken();
   window.history.replaceState({}, '', '/login');
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
@@ -27,7 +27,9 @@ it('mounts the applicant dashboard route and blocks officer dashboard for applic
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'applicant@example.test' } });
   fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'SyntheticPassword2026' } });
   fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
-  await screen.findByText('Welcome, Synthetic Applicant');
+  // Sign-in lands on the applicant's home.
+  expect(await screen.findByRole('heading', { name: 'My dashboard' })).toBeInTheDocument();
+  expect(window.location.pathname).toBe('/dashboard');
 
   const dashLink = screen.getByRole('link', { name: 'Dashboard' });
   expect(dashLink.getAttribute('href')).toBe('/dashboard');
@@ -55,7 +57,7 @@ it('redirects signed-in applicants away from / to /dashboard without showing API
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'applicant@example.test' } });
   fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'SyntheticPassword2026' } });
   fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
-  await screen.findByText('Welcome, Synthetic Applicant');
+  expect(await screen.findByRole('heading', { name: 'My dashboard' })).toBeInTheDocument();
 
   fireEvent.click(screen.getByRole('link', { name: 'TribalScholar AI' }));
   expect(await screen.findByRole('heading', { name: 'My dashboard' })).toBeInTheDocument();
@@ -84,12 +86,15 @@ it('mounts the officer dashboard route for officers', async () => {
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'officer@example.test' } });
   fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'SyntheticPassword2026' } });
   fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
-  await screen.findByText('Welcome, Synthetic Officer');
+  // Sign-in lands on the officer's home, not the public landing page.
+  expect(await screen.findByRole('heading', { name: 'Officer dashboard' })).toBeInTheDocument();
+  expect(window.location.pathname).toBe('/officer/dashboard');
 
   const dashLink = screen.getByRole('link', { name: 'Dashboard' });
   expect(dashLink.getAttribute('href')).toBe('/officer/dashboard');
+  expect(screen.getByRole('link', { name: 'Review queue' })).toHaveAttribute('href', '/officer/review');
+  expect(screen.getByRole('link', { name: 'TribalScholar AI' })).toHaveAttribute('href', '/officer/dashboard');
+  expect(screen.queryByRole('link', { name: 'My applications' })).not.toBeInTheDocument();
   fireEvent.click(dashLink);
-
-  expect(await screen.findByRole('heading', { name: 'Officer dashboard' })).toBeInTheDocument();
   expect(await screen.findByTestId('workload-awaitingReview')).toHaveTextContent('2');
 });

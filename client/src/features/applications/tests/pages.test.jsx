@@ -21,11 +21,12 @@ const step = (name) => userEvent.click(screen.getByRole('button', { name: new Re
 describe('MyApplicationsPage', () => {
   it('lists the applicant\'s applications with status and links', async () => {
     renderApp('/applications', { request: fakeRequest({ 'GET /applications/my': myList }) });
-    const cards = await screen.findAllByRole('article');
-    expect(cards).toHaveLength(2);
-    expect(within(cards[0]).getByText('Correction needed')).toBeTruthy();
-    expect(within(cards[1]).getByText('Draft')).toBeTruthy();
-    expect(within(cards[0]).getByRole('link').getAttribute('href')).toBe(`/applications/${myList[0].id}`);
+    const rows = (await screen.findAllByRole('row')).slice(1); // skip the header row
+    expect(rows).toHaveLength(2);
+    expect(within(rows[0]).getByText('Correction needed')).toBeTruthy();
+    expect(within(rows[1]).getByText('Draft')).toBeTruthy();
+    expect(within(rows[0]).getByRole('link').getAttribute('href')).toBe(`/applications/${myList[0].id}`);
+    expect(within(rows[1]).getByRole('link', { name: /Continue application/ })).toBeTruthy();
   });
 
   it('shows the empty and error states', async () => {
@@ -38,7 +39,7 @@ describe('MyApplicationsPage', () => {
     expect(calls).toBe(3); // first attempt + 2 automatic retries for a server error
     expect(alert.textContent).toMatch(/Reference: req-9/);
     await userEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
-    expect(await screen.findAllByRole('article')).toHaveLength(2);
+    expect((await screen.findAllByRole('row')).slice(1)).toHaveLength(2);
   });
 });
 
@@ -55,7 +56,7 @@ describe('NewApplicationPage', () => {
     expect(screen.queryByText(/Demo configuration — official notification prevails/i)).toBeNull();
     expect(request.calls.some((call) => call.method === 'POST')).toBe(false);
     await userEvent.click(screen.getByRole('button', { name: 'Create draft' }));
-    expect(await screen.findByRole('heading', { name: 'NOS application' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: /National Overseas Scholarship/ })).toBeTruthy();
     expect(request.calls.find((call) => call.method === 'POST').body).toEqual({ schemeCode: 'NOS', cycleId: 'NOS-2026-27' });
   });
 
@@ -92,14 +93,14 @@ describe('ApplicationPage: draft', () => {
     const postgraduateNoPercent = { ...draft, declaredData: { ...draft.declaredData, academics: { qualificationLevel: 'PG' } } };
     renderApp(`/applications/${draft.id}`, { request: fakeRequest({ [`GET /applications/${draft.id}`]: postgraduateNoPercent }) });
     const level = await screen.findByLabelText(/Highest qualification/);
-    expect(screen.getByLabelText(/Postgraduate percentage/).closest('div').textContent).toMatch(/required/);
+    expect(screen.getByLabelText(/Postgraduate percentage/).getAttribute('aria-required')).toBe('true');
 
     await userEvent.selectOptions(level, 'UG');
     expect(screen.queryByLabelText(/Postgraduate percentage/)).toBeNull();
     expect(screen.getByText(/only needed for a postgraduate qualification/)).toBeTruthy();
 
     await userEvent.selectOptions(level, 'PG');
-    expect(screen.getByLabelText(/Postgraduate percentage/).closest('div').textContent).toMatch(/required/);
+    expect(screen.getByLabelText(/Postgraduate percentage/).getAttribute('aria-required')).toBe('true');
     expect(screen.queryByText(/only needed for a postgraduate qualification/)).toBeNull();
   });
 
@@ -171,7 +172,7 @@ describe('ApplicationPage: draft', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Submit application' }));
     await userEvent.click(screen.getByRole('button', { name: 'Yes, submit' }));
     expect(await screen.findByTestId('evaluation-note')).toBeTruthy();
-    expect(screen.getByTestId('evaluation-note').textContent).toMatch(/PASS.*not a decision/);
+    expect(screen.getByTestId('evaluation-note').textContent).toMatch(/configured rules were met.*not a decision/);
     expect(request.calls.find((call) => call.path.endsWith('/submit')).body).toEqual({ expectedRevision: draft.revision });
     expect(screen.getAllByText('Submitted').length).toBeGreaterThan(0);
     await step('Your details');
@@ -237,7 +238,7 @@ describe('ApplicationPage: documents', () => {
     await userEvent.click(screen.getByRole('button', { name: /Documents/ }));
     const input = screen.getByLabelText('Upload Recent passport-size photograph');
     expect(input.type).toBe('file');
-    expect(input.className).toMatch(/file:rounded-md/);
+    expect(input.className).toMatch(/file:rounded-lg/);
     expect(input.className).toMatch(/file:border/);
     expect(input.className).toMatch(/file:bg-/);
     expect(input.className).toMatch(/hover:file:bg-/);

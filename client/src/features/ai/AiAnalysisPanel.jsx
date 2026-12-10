@@ -1,4 +1,5 @@
 import { useId, useMemo } from 'react';
+import { Button } from '../../components/ui/Button.jsx';
 import { StatusPill } from './components/StatusPill.jsx';
 import {
   ChecklistSection, DraftsSection, EvidenceSection, FindingsSection, LimitationsSection, RuleChecksSection, SummarySection
@@ -42,11 +43,11 @@ export function AiAnalysisPanel({ report, state, error, audience = 'APPLICANT', 
   const shownState = (state === S.READY || state === S.STALE) && !report ? S.IDLE : state;
 
   return (
-    <section aria-labelledby={headingId} aria-busy={shownState === S.LOADING} className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-5 py-4">
+    <section aria-labelledby={headingId} aria-busy={shownState === S.LOADING} className="overflow-hidden rounded-xl border border-line bg-white">
+      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-5 py-4">
         <div>
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">AI review assistant · advisory</p>
-          <h3 id={headingId} className="text-base font-semibold text-slate-900">{wording.title}</h3>
+          <h3 id={headingId} className="text-base font-semibold text-ink">{wording.title}</h3>
+          <p className="text-sm text-ink-muted">AI review assistant. Advisory only.</p>
         </div>
         {report && (shownState === S.READY || shownState === S.STALE) ? <Provenance report={report} /> : null}
       </header>
@@ -67,7 +68,7 @@ export function AiAnalysisPanel({ report, state, error, audience = 'APPLICANT', 
         />
       ) : null}
 
-      <footer className="border-t border-slate-100 bg-slate-50 px-5 py-2.5 text-xs text-slate-600">
+      <footer className="border-t border-line bg-surface-muted px-5 py-2.5 text-sm text-ink-muted">
         AI output is advisory. It does not verify documents, decide eligibility or change the application.
         {isOfficer ? ' Officers make every decision.' : ' An officer reviews every submitted application.'}
       </footer>
@@ -87,7 +88,7 @@ function Provenance({ report }) {
         )}
         {report.cached ? <StatusPill tone="neutral" icon="↺">Cached result</StatusPill> : null}
       </div>
-      <p className="text-xs text-slate-500">
+      <p className="text-sm text-ink-muted">
         Generated {formatDateTime(report.generatedAt)}
         <span className="block">
           Revision {report.applicationRevision} · {report.schemeVersion} · {report.promptVersion}
@@ -99,21 +100,13 @@ function Provenance({ report }) {
 }
 
 function PrimaryButton({ children, ...props }) {
-  return (
-    <button
-      type="button"
-      className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600"
-      {...props}
-    >
-      {children}
-    </button>
-  );
+  return <Button {...props}>{children}</Button>;
 }
 
 function IdleView({ text, runLabel, onRun }) {
   return (
     <div className="space-y-3 px-5 py-5">
-      <p className="text-sm text-slate-700">{text}</p>
+      <p className="text-sm text-ink-muted">{text}</p>
       {onRun ? <PrimaryButton onClick={onRun}>{runLabel}</PrimaryButton> : null}
     </div>
   );
@@ -122,11 +115,11 @@ function IdleView({ text, runLabel, onRun }) {
 function LoadingView() {
   return (
     <div role="status" aria-live="polite" className="space-y-3 px-5 py-5">
-      <p className="text-sm text-slate-700">Analysing the saved application. This can take up to 30 seconds.</p>
+      <p className="text-sm text-ink-muted">Analysing the saved application. This can take up to 30 seconds.</p>
       <div aria-hidden="true" className="space-y-2">
-        <div className="h-3 w-3/4 animate-pulse rounded bg-slate-200" />
-        <div className="h-3 w-1/2 animate-pulse rounded bg-slate-200" />
-        <div className="h-3 w-2/3 animate-pulse rounded bg-slate-200" />
+        <div className="h-3 w-3/4 skeleton rounded" />
+        <div className="h-3 w-1/2 skeleton rounded" />
+        <div className="h-3 w-2/3 skeleton rounded" />
       </div>
       <PrimaryButton disabled>Analysing…</PrimaryButton>
     </div>
@@ -142,20 +135,16 @@ function FailureView({ state, error, onRetry }) {
     <div className="px-5 py-5">
       <div
         role="alert"
-        className={`rounded-md border px-4 py-3 text-sm ${unavailable ? 'border-amber-200 bg-amber-50 text-amber-900' : 'border-rose-200 bg-rose-50 text-rose-900'}`}
+        className={`rounded-lg border px-4 py-3 text-sm ${unavailable ? 'border-warning-line bg-warning-subtle text-ink' : 'border-error-line bg-error-subtle text-ink'}`}
       >
         <p className="font-semibold">{described.title}</p>
         <p className="mt-1">{described.message}</p>
         <p className="mt-1">No analysis result is shown, and nothing in the application was changed.</p>
-        {described.requestId ? <p className="mt-1 text-xs opacity-80">Reference: {described.requestId}</p> : null}
+        {described.requestId ? <p className="mt-1 text-sm text-ink-muted">Reference: <span className="font-mono">{described.requestId}</span></p> : null}
         {described.retryable && onRetry ? (
-          <button
-            type="button"
-            onClick={onRetry}
-            className="mt-3 rounded-md border border-current bg-white px-3 py-1.5 text-sm font-medium hover:bg-white/70"
-          >
+          <Button variant="secondary" size="sm" className="mt-3" onClick={onRetry}>
             Try again
-          </button>
+          </Button>
         ) : null}
       </div>
     </div>
@@ -175,9 +164,9 @@ function ReportView({ report, state, isOfficer, onRun, onUseDraft, onOpenTarget 
     : 'Drafts can only be used from a current, completed analysis.';
 
   return (
-    <div className="divide-y divide-slate-100">
+    <div className="divide-y divide-line">
       {state === S.STALE ? (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 bg-amber-50 px-5 py-3 text-sm text-amber-900">
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 bg-warning-subtle px-5 py-3 text-sm text-ink">
           <p>
             <span className="font-semibold">This analysis is out of date.</span> The application or its documents changed after it was generated. Drafts are disabled until it is run again.
           </p>
@@ -196,7 +185,7 @@ function ReportView({ report, state, isOfficer, onRun, onUseDraft, onOpenTarget 
           onOpenTarget={onOpenTarget}
         />
       ) : null}
-      <div className="grid divide-y divide-slate-100 md:grid-cols-2 md:divide-x md:divide-y-0">
+      <div className="grid divide-y divide-line md:grid-cols-2 md:divide-x md:divide-y-0">
         <ChecklistSection checklist={report.checklist} />
         <RuleChecksSection ruleChecks={report.ruleChecks} />
       </div>
@@ -205,9 +194,9 @@ function ReportView({ report, state, isOfficer, onRun, onUseDraft, onOpenTarget 
 
       {state === S.READY && onRun ? (
         <div className="px-5 py-3">
-          <button type="button" onClick={onRun} className="text-sm font-medium text-slate-700 underline underline-offset-2 hover:text-slate-950">
+          <Button variant="tertiary" onClick={onRun}>
             Run again
-          </button>
+          </Button>
         </div>
       ) : null}
     </div>

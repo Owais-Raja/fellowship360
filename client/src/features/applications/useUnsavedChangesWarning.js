@@ -1,11 +1,15 @@
 import { useEffect } from 'react';
+import { useRegisterUnsavedChanges } from '../../components/unsavedChanges.js';
 
 /**
- * Asks the browser to confirm before closing or reloading the tab while there
- * are unsaved edits. (In-app navigation shows the on-page banner instead: the
- * app uses <BrowserRouter>, which has no navigation blocker.)
+ * While there are unsaved edits:
+ * - the browser asks before closing or reloading the tab (beforeunload), and
+ * - links in the app shell (header, account menu, sign out) ask before leaving.
+ * The browser's own Back button inside the app is not intercepted (the app uses
+ * <BrowserRouter>, which has no navigation blocker); the on-page banner still shows.
  */
 export function useUnsavedChangesWarning(dirty) {
+  useRegisterUnsavedChanges(dirty);
   useEffect(() => {
     if (!dirty) return undefined;
     const warn = (event) => {

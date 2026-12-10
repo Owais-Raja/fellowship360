@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { SchemesPage } from '../pages/SchemesPage.jsx';
 import { SchemeDetailPage } from '../pages/SchemeDetailPage.jsx';
 import { ApiError } from '../api.js';
+import { AuthContext } from '../../../auth/AuthContext.js';
 import { fakeRequest, renderWithProviders } from './renderWithProviders.jsx';
 import fixtures from '../mocks/schemeFixtures.json';
 
@@ -80,6 +81,24 @@ describe('SchemeDetailPage', () => {
     expect(screen.getByText('At least one of these options must be met:')).toBeTruthy();
     expect(screen.getByText(/Demo ranks are synthetic, not live QS data/)).toBeTruthy();
     expect(screen.getByText(/QS rank, best \(lowest\) first/)).toBeTruthy();
+  });
+
+  it('officers see the configuration version but no start link', async () => {
+    const request = fakeRequest({ 'GET /schemes/NFST': fixtures.details.NFST });
+    renderWithProviders(
+      <AuthContext.Provider value={{ user: { role: 'OFFICER', name: 'Officer' } }}><SchemeDetailPage /></AuthContext.Provider>,
+      { request, route: '/schemes/NFST', path: '/schemes/:code' }
+    );
+    await screen.findByRole('heading', { level: 1 });
+    expect(screen.queryByRole('link', { name: /Start application/ })).toBeNull();
+    expect(screen.getByText(/configuration demo-v1/)).toBeTruthy();
+    expect(screen.getByText(/Applicants start applications from their own accounts/)).toBeTruthy();
+  });
+
+  it('applicants do not see the configuration version', async () => {
+    renderWithProviders(<SchemeDetailPage />, { request: fakeRequest({ 'GET /schemes/NFST': fixtures.details.NFST }), route: '/schemes/NFST', path: '/schemes/:code' });
+    await screen.findByRole('heading', { level: 1 });
+    expect(screen.queryByText(/configuration demo-v1/)).toBeNull();
   });
 
   it('closed and upcoming cycles have no start link; the start link can be customised', async () => {

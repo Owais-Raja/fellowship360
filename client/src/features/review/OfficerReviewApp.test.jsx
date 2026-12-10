@@ -24,7 +24,7 @@ describe('officer AI draft', () => {
       deficiency: vi.fn().mockResolvedValue({})
     };
     render(<MemoryRouter><OfficerReviewApp api={api} /></MemoryRouter>);
-    fireEvent.click(await screen.findByRole('button', { name: 'app-1' }));
+    fireEvent.click(await screen.findByRole('button', { name: /^app-1,/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'Analyse application' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Use draft' }));
     expect(api.deficiency).not.toHaveBeenCalled();
@@ -45,7 +45,7 @@ describe('officer AI draft', () => {
       analyse: vi.fn().mockRejectedValue(new Error('AI unavailable'))
     };
     render(<MemoryRouter><OfficerReviewApp api={api} /></MemoryRouter>);
-    fireEvent.click(await screen.findByRole('button', { name: 'app-1' }));
+    fireEvent.click(await screen.findByRole('button', { name: /^app-1,/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'Analyse application' }));
     expect(await screen.findByRole('alert')).toHaveProperty('textContent', 'AI unavailable');
     expect(screen.getByRole('button', { name: 'Send correction' })).toBeTruthy();
@@ -73,7 +73,7 @@ describe('officer AI draft', () => {
       deficiency: vi.fn().mockResolvedValue({})
     };
     render(<MemoryRouter><OfficerReviewApp api={api} EvidencePanel={EvidencePanel} AiAnalysisPanel={AiAnalysisPanel} /></MemoryRouter>);
-    fireEvent.click(await screen.findByRole('button', { name: 'app-b-nfst' }));
+    fireEvent.click(await screen.findByRole('button', { name: /^app-b-nfst,/ }));
 
     expect(await screen.findByText(/Difference 6 points/i)).toBeTruthy();
     fireEvent.click(await screen.findByRole('button', { name: 'Analyse application' }));
@@ -91,6 +91,37 @@ describe('officer AI draft', () => {
         }
       })
     ]));
+  });
+});
+
+describe('officer OCR extraction', () => {
+  it('keeps polling a background extraction until it finishes, then shows the result', async () => {
+    // Regression: the panel stayed on "Reading the document" until the case was reopened.
+    const ocrReview = {
+      applicationId: 'app-b-nfst', revision: 4, status: 'UNDER_REVIEW', schemeCode: 'NFST', schemeVersion: 'demo-v1',
+      cycleId: 'NFST-2026-27', declared: { academics: { pgPercent: 78 } },
+      documents: [{ id: 'doc-1', type: 'MARKSHEET', version: 1, isCurrent: true, verificationStatus: 'PENDING_REVIEW' }],
+      deficiencies: [], review: { confirmedInputs: [] }
+    };
+    const getExtraction = vi.fn()
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(extractionFixtures.processing.extraction)
+      .mockResolvedValueOnce(extractionFixtures.processing.extraction)
+      .mockResolvedValue(extractionFixtures.mismatch.extraction);
+    const api = {
+      queue: vi.fn().mockResolvedValue([{ id: 'app-b-nfst', schemeCode: 'NFST', status: 'UNDER_REVIEW', revision: 4 }]),
+      review: vi.fn().mockResolvedValue(ocrReview),
+      getExtraction,
+      extract: vi.fn().mockResolvedValue({ extractionId: 'ext-1', documentId: 'doc-1', status: 'PROCESSING', pollAfterMs: 1 }),
+      latestAnalysis: vi.fn().mockResolvedValue(null)
+    };
+    render(<MemoryRouter><OfficerReviewApp api={api} EvidencePanel={EvidencePanel} AiAnalysisPanel={AiAnalysisPanel} /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: /^app-b-nfst,/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Extract fields/ }));
+    expect(await screen.findByText(/Difference 6 points/i)).toBeTruthy();
+    expect(api.extract).toHaveBeenCalledWith('doc-1', { documentVersion: 1 });
+    expect(getExtraction).toHaveBeenCalledTimes(4);
+    expect(screen.queryByText(/Reading the document/)).toBeNull();
   });
 });
 
@@ -142,14 +173,14 @@ describe('officer queue deep links', () => {
       nos.resolve([{ id: 'nos-case', schemeCode: 'NOS', status: 'SUBMITTED', revision: 1 }]);
       await nos.promise;
     });
-    expect(screen.getByRole('button', { name: 'nos-case' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^nos-case,/ })).toBeTruthy();
 
     await act(async () => {
       nfst.resolve([{ id: 'nfst-case', schemeCode: 'NFST', status: 'SUBMITTED', revision: 1 }]);
       await nfst.promise;
     });
-    expect(screen.queryByRole('button', { name: 'nfst-case' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'nos-case' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^nfst-case,/ })).toBeNull();
+    expect(screen.getByRole('button', { name: /^nos-case,/ })).toBeTruthy();
   });
 
   it('clears the error of one case when another case is opened', async () => {
@@ -162,12 +193,12 @@ describe('officer queue deep links', () => {
       analyse: vi.fn().mockRejectedValue(new Error('Request failed with status 500'))
     };
     render(<MemoryRouter><OfficerReviewApp api={api} /></MemoryRouter>);
-    fireEvent.click(await screen.findByRole('button', { name: 'app-a' }));
+    fireEvent.click(await screen.findByRole('button', { name: /^app-a,/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'Analyse application' }));
     expect(await screen.findByRole('alert')).toHaveProperty('textContent', 'Request failed with status 500');
 
-    fireEvent.click(screen.getByRole('button', { name: 'app-b' }));
-    expect(await screen.findByRole('heading', { name: /app-b · UNDER_REVIEW/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /^app-b,/ }));
+    expect(await screen.findByRole('heading', { level: 2, name: 'app-b' })).toBeTruthy();
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
@@ -186,22 +217,68 @@ describe('officer queue deep links', () => {
       <OfficerReviewApp api={api} />
     </MemoryRouter>);
 
-    fireEvent.click(await screen.findByRole('button', { name: 'app-a' }));
-    fireEvent.click(screen.getByRole('button', { name: 'app-b' }));
+    fireEvent.click(await screen.findByRole('button', { name: /^app-a,/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^app-b,/ }));
     await act(async () => {
       second.resolve({ ...review, applicationId: 'app-b' });
       await second.promise;
     });
-    expect(screen.getByRole('heading', { name: /app-b · UNDER_REVIEW/ })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 2, name: 'app-b' })).toBeTruthy();
 
     await act(async () => {
       first.resolve({ ...review, applicationId: 'app-a' });
       await first.promise;
     });
-    expect(screen.queryByRole('heading', { name: /app-a · UNDER_REVIEW/ })).toBeNull();
+    expect(screen.queryByRole('heading', { level: 2, name: 'app-a' })).toBeNull();
 
     fireEvent.click(screen.getByRole('link', { name: 'NOS card' }));
-    await waitFor(() => expect(screen.queryByRole('heading', { name: /app-b · UNDER_REVIEW/ })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('heading', { level: 2, name: 'app-b' })).toBeNull());
     expect(screen.getByLabelText('Scheme')).toHaveProperty('value', 'NOS');
+  });
+});
+
+describe('officer decisions and corrections', () => {
+  const responded = {
+    ...review,
+    deficiencies: [{ id: 'def-1', status: 'RESPONDED', reason: 'Marksheet unclear.', expectedAction: 'Upload a clear copy.' }]
+  };
+  const setup = (record = review) => {
+    const api = {
+      queue: vi.fn().mockResolvedValue([{ id: 'app-1', schemeCode: 'NFST', status: 'UNDER_REVIEW', revision: 4 }]),
+      review: vi.fn().mockResolvedValue(record),
+      decide: vi.fn().mockResolvedValue({}),
+      resolve: vi.fn().mockResolvedValue({})
+    };
+    render(<MemoryRouter><OfficerReviewApp api={api} /></MemoryRouter>);
+    return api;
+  };
+
+  it('names each queue entry by its id, scheme, status and revision', async () => {
+    setup();
+    expect(await screen.findByRole('button', { name: 'app-1, NFST, Under review, revision 4' })).toBeTruthy();
+  });
+
+  it('asks for confirmation before recording a decision', async () => {
+    const api = setup();
+    fireEvent.click(await screen.findByRole('button', { name: /^app-1,/ }));
+    fireEvent.change(await screen.findByLabelText('Reason for the decision'), { target: { value: 'All documents verified.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Approve scrutiny' }));
+    expect(api.decide).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(api.decide).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Approve scrutiny' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, approve scrutiny' }));
+    await waitFor(() => expect(api.decide).toHaveBeenCalledWith('app-1', 4, 'APPROVED', 'All documents verified.'));
+  });
+
+  it('resolves a responded correction with a note from a dialog', async () => {
+    const api = setup(responded);
+    fireEvent.click(await screen.findByRole('button', { name: /^app-1,/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Resolve after re-review' }));
+    const confirm = screen.getByRole('button', { name: 'Resolve correction' });
+    expect(confirm).toHaveProperty('disabled', true);
+    fireEvent.change(screen.getByLabelText('Resolution note'), { target: { value: 'Replacement is legible.' } });
+    fireEvent.click(confirm);
+    await waitFor(() => expect(api.resolve).toHaveBeenCalledWith('def-1', 4, 'Replacement is legible.'));
   });
 });
