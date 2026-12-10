@@ -23,23 +23,23 @@ export function EligibilityResult({ result, audience = 'APPLICANT', rules, getFi
   const context = { inputSource: result.inputSource, audience, ageAsOfDate: result.ageAsOfDate };
 
   return (
-    <section aria-labelledby={headingId} className="space-y-4 rounded-lg border border-gray-200 p-4">
+    <section aria-labelledby={headingId} className="space-y-4 rounded-xl border border-line bg-surface p-5">
       <header className="flex items-start gap-3">
         <OutcomeBadge outcome={result.outcome} />
         <div>
-          <h3 id={headingId} className="text-base font-semibold text-gray-900">{summary.headline}</h3>
-          <p className="text-sm text-gray-700">{summary.detail}</p>
+          <h3 id={headingId} className="text-base font-semibold text-ink">{summary.headline}</h3>
+          <p className="text-sm text-ink-muted">{summary.detail}</p>
         </div>
       </header>
 
-      <p className="text-xs text-gray-600">
+      <p className="text-sm text-ink-muted">
         {result.schemeCode} configuration {result.schemeVersion} · cycle {result.cycleId} · age calculated on{' '}
         {formatDate(result.ageAsOfDate)} · {result.inputSource === 'OFFICER_CONFIRMED' ? 'officer-confirmed values' : 'declared values'}
       </p>
 
       {attention.length > 0 ? (
         <div>
-          <h4 className="text-sm font-semibold text-gray-900">Needs attention</h4>
+          <h4 className="text-sm font-semibold text-ink">Needs attention</h4>
           <ul className="mt-2 space-y-3">
             {attention.map((check) => (
               <li key={check.checkId}>
@@ -51,7 +51,7 @@ export function EligibilityResult({ result, audience = 'APPLICANT', rules, getFi
       ) : null}
 
       <div>
-        <h4 className="text-sm font-semibold text-gray-900">All requirements</h4>
+        <h4 className="text-sm font-semibold text-ink">All requirements</h4>
         <div className="mt-2">
           <ResultNode node={tree} context={context} />
         </div>
@@ -66,12 +66,12 @@ function ResultNode({ node, context }) {
     <div className={node.notNeeded ? 'opacity-60' : ''} data-check-id={node.checkId}>
       <div className="flex items-center gap-2">
         <OutcomeBadge outcome={node.outcome} />
-        <p className="text-sm font-medium text-gray-800">
+        <p className="text-sm font-medium text-ink">
           {groupHeading(node.type)}
           {node.notNeeded ? ' (not needed: another option is met)' : ''}
         </p>
       </div>
-      <ul className="mt-2 space-y-3 border-l border-gray-200 pl-4">
+      <ul className="mt-2 space-y-3 border-l border-line pl-4">
         {node.children.map((child) => (
           <li key={child.checkId}>
             <ResultNode node={child} context={context} />

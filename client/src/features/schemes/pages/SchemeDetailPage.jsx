@@ -1,4 +1,9 @@
+import { Reveal, Stagger, StaggerItem } from '../../../components/motion/index.js';
 import { Link, useParams } from 'react-router-dom';
+import { useAuth } from '../../../auth/AuthContext.js';
+import { isReviewer } from '../../../auth/roles.js';
+import { BackLink, PageHeader } from '../../../components/ui/PageHeader.jsx';
+import { buttonStyles } from '../../../components/ui/styles.js';
 import { useScheme } from '../hooks.js';
 import { DocumentRequirementsList } from '../components/DocumentRequirementsList.jsx';
 import { RuleSummary } from '../components/RuleSummary.jsx';
@@ -13,12 +18,13 @@ export const defaultStartApplicationHref = (cycle) => `/applications/new?cycleId
 export function SchemeDetailPage({ getStartApplicationHref = defaultStartApplicationHref }) {
   const { code } = useParams();
   const { data: scheme, isPending, isError, error, refetch } = useScheme(code);
+  // Officers review applications; only applicants (or visitors) are offered "Start application".
+  const reviewer = isReviewer(useAuth()?.user);
+  const openCycles = scheme ? scheme.cycles.filter((cycle) => cycle.status === 'OPEN') : [];
 
   return (
-    <main className="mx-auto max-w-4xl space-y-6 p-4">
-      <Link to="/schemes" className="text-sm font-medium text-blue-700 underline">
-        ← All schemes
-      </Link>
+    <div className="max-w-page space-y-8">
+      <BackLink to="/schemes">All schemes</BackLink>
 
       {isPending ? <LoadingState label="Loading scheme…" /> : null}
 
@@ -33,60 +39,80 @@ export function SchemeDetailPage({ getStartApplicationHref = defaultStartApplica
 
       {scheme ? (
         <>
-          <header className="space-y-2">
-            <h1 className="text-2xl font-bold text-gray-900">{scheme.name}</h1>
-            <p className="text-xs text-gray-600">
-              {scheme.code} · configuration {scheme.version}
-            </p>
-            {scheme.description ? <p className="text-gray-700">{scheme.description}</p> : null}
-          </header>
+          <PageHeader
+            title={scheme.name}
+            meta={reviewer ? `${scheme.code} · configuration ${scheme.version}` : scheme.code}
+            description={scheme.description}
+          />
 
-          <section aria-labelledby="who-can-apply" className="space-y-2">
-            <h2 id="who-can-apply" className="text-lg font-semibold text-gray-900">Who can apply</h2>
-            <RuleSummary rules={scheme.rules} />
+          <Reveal as="section" aria-labelledby="apply" className="rounded-xl border border-line bg-surface px-5 py-4">
+            <h2 id="apply" className="text-lg font-semibold text-ink">Apply</h2>
+            {openCycles.length === 0 ? (
+              <p className="mt-1 text-sm text-ink">No application cycle is open right now. See the cycles below for dates.</p>
+            ) : (
+              <ul className="mt-3 divide-y divide-line">
+                {openCycles.map((cycle) => (
+                  <li key={cycle.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                    <p className="text-sm text-ink">
+                      <span className="font-medium">{cycle.year} cycle is open</span>
+                      <span className="block text-ink-muted">Apply by {formatDate(cycle.closesOn)}.</span>
+                    </p>
+                    {reviewer ? (
+                      <p className="text-sm text-ink-muted">Applicants start applications from their own accounts.</p>
+                    ) : getStartApplicationHref ? (
+                      <Link to={getStartApplicationHref(cycle)} className={buttonStyles({ variant: 'primary' })}>
+                        Start application<span className="sr-only"> for the {cycle.year} cycle</span>
+                      </Link>
+                    ) : (
+                      <p className="text-sm text-ink-muted">Application creation is not available yet.</p>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Reveal>
+
+          <section aria-labelledby="who-can-apply" className="space-y-3">
+            <h2 id="who-can-apply" className="text-xl font-semibold text-ink">Who can apply</h2>
+            <div className="rounded-xl border border-line bg-surface p-5">
+              <RuleSummary rules={scheme.rules} />
+            </div>
           </section>
 
-          <section aria-labelledby="documents" className="space-y-2">
-            <h2 id="documents" className="text-lg font-semibold text-gray-900">Documents you will need</h2>
+          <section aria-labelledby="documents" className="space-y-3">
+            <h2 id="documents" className="text-xl font-semibold text-ink">Documents you will need</h2>
             <DocumentRequirementsList requirements={scheme.documentRequirements} />
           </section>
 
-          <section aria-labelledby="ranking" className="space-y-1">
-            <h2 id="ranking" className="text-lg font-semibold text-gray-900">How applications are ranked</h2>
-            <p className="text-gray-700">{scheme.meritStrategy?.description}</p>
-            <p className="text-sm text-gray-600">
+          <section aria-labelledby="ranking" className="space-y-2">
+            <h2 id="ranking" className="text-xl font-semibold text-ink">How applications are ranked</h2>
+            <p className="max-w-reading text-base text-ink">{scheme.meritStrategy?.description}</p>
+            <p className="max-w-reading text-sm text-ink-muted">
               Ranking uses values confirmed by an officer, only for applications that pass scrutiny. A ranking is a
               preview, not an award.
             </p>
           </section>
 
-          <section aria-labelledby="cycles" className="space-y-2">
-            <h2 id="cycles" className="text-lg font-semibold text-gray-900">Application cycles</h2>
-            {scheme.cycles.length === 0 ? <p className="text-gray-700">No application cycles are scheduled.</p> : null}
-            <ul className="space-y-3">
-              {scheme.cycles.map((cycle) => (
-                <li key={cycle.id} className="rounded-md border border-gray-200 p-3" data-cycle-id={cycle.id}>
-                  <p className="font-medium text-gray-900">
-                    {cycle.year} cycle · {CYCLE_STATUS_LABELS[cycle.status] ?? cycle.status}
-                  </p>
-                  <p className="text-sm text-gray-700">
-                    {formatDate(cycle.opensOn)} – {formatDate(cycle.closesOn)}. Age is calculated on {formatDate(cycle.ageAsOfDate)}.
-                  </p>
-                  {cycle.status === 'OPEN' && getStartApplicationHref ? (
-                    <Link
-                      to={getStartApplicationHref(cycle)}
-                      className="mt-2 inline-block rounded-md bg-blue-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-800"
-                    >
-                      Start application<span className="sr-only"> for the {cycle.year} cycle</span>
-                    </Link>
-                  ) : null}
-                  {cycle.status === 'OPEN' && !getStartApplicationHref ? <p className="mt-2 text-sm text-gray-600">Application creation is not available yet.</p> : null}
-                </li>
-              ))}
-            </ul>
+          <section aria-labelledby="cycles" className="space-y-3">
+            <h2 id="cycles" className="text-xl font-semibold text-ink">Application cycles</h2>
+            {scheme.cycles.length === 0 ? <p className="text-ink">No application cycles are scheduled.</p> : null}
+            {scheme.cycles.length > 0 ? (
+              <Stagger as="ul" step={0.05} inView className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
+                {scheme.cycles.map((cycle) => (
+                  <StaggerItem as="li" key={cycle.id} className="space-y-1 px-4 py-3" data-cycle-id={cycle.id}>
+                    <p className="font-medium text-ink">
+                      {cycle.year} cycle · {CYCLE_STATUS_LABELS[cycle.status] ?? cycle.status}
+                    </p>
+                    <p className="text-sm text-ink-muted">
+                      {formatDate(cycle.opensOn)} – {formatDate(cycle.closesOn)}. Age is calculated on {formatDate(cycle.ageAsOfDate)}.
+                    </p>
+                  </StaggerItem>
+                ))}
+              </Stagger>
+            ) : null}
           </section>
         </>
       ) : null}
-    </main>
+    </div>
   );
 }
