@@ -1,18 +1,26 @@
+import { Check, CircleAlert, Clock, Eye, FileText, X } from 'lucide-react';
+import { Tag } from '../../../components/ui/Tag.jsx';
 import { STATUS_INFO } from '../fields.js';
 
-const TONES = {
-  gray: 'border-gray-300 bg-gray-100 text-gray-800',
-  blue: 'border-blue-300 bg-blue-50 text-blue-900',
-  amber: 'border-amber-300 bg-amber-50 text-amber-900',
-  green: 'border-green-300 bg-green-50 text-green-900',
-  red: 'border-red-300 bg-red-50 text-red-900'
+// STATUS_INFO tones mapped onto the shared status vocabulary.
+const TONES = { gray: 'neutral', blue: 'info', amber: 'warning', green: 'success', red: 'error' };
+
+const ICONS = {
+  DRAFT: FileText,
+  SUBMITTED: Clock,
+  UNDER_REVIEW: Eye,
+  NEEDS_CORRECTION: CircleAlert,
+  RESUBMITTED: Clock,
+  APPROVED: Check,
+  REJECTED: X
 };
 
-export function StatusBadge({ status }) {
+export function StatusBadge({ status, className }) {
   const info = STATUS_INFO[status] ?? { label: status, tone: 'gray' };
+  const Icon = ICONS[status];
   return (
-    <span data-status={status} className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-semibold ${TONES[info.tone]}`}>
+    <Tag data-status={status} className={className} tone={TONES[info.tone] ?? 'neutral'} icon={Icon ? <Icon /> : null}>
       {info.label}
-    </span>
+    </Tag>
   );
 }

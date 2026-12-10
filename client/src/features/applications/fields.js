@@ -2,13 +2,16 @@
 // M2's rule field paths (schemes/RULE-SCHEMA.md §2). Which fields a scheme needs
 // always comes from the API (`requirements.fields`), never from this file.
 
+import { formatDateTime } from '../../lib/format.js';
+import { DOCUMENT_LABELS } from '../../lib/labels.js';
+
 export const FIELDS = Object.freeze({
   'profile.category': { label: 'Category', kind: 'select', options: [['ST', 'Scheduled Tribe (ST)'], ['PVTG', 'Particularly Vulnerable Tribal Group (PVTG)'], ['SC', 'Scheduled Caste (SC)'], ['OBC', 'Other Backward Class (OBC)'], ['GENERAL', 'General']] },
   'profile.dateOfBirth': { label: 'Date of birth', kind: 'date' },
   'profile.familyIncome': { label: 'Annual family income (INR)', kind: 'number', min: 0, step: 1 },
   'academics.qualificationLevel': { label: 'Highest qualification', kind: 'select', options: [['UG', 'Undergraduate'], ['PG', 'Postgraduate']] },
-  'academics.qualifyingPercent': { label: 'Qualifying examination percentage', kind: 'number', min: 0, max: 100, step: 0.01 },
-  'academics.pgPercent': { label: 'Postgraduate percentage', kind: 'number', min: 0, max: 100, step: 0.01 },
+  'academics.qualifyingPercent': { label: 'Qualifying examination percentage', kind: 'number', min: 0, max: 100, step: 0.01, suffix: '%' },
+  'academics.pgPercent': { label: 'Postgraduate percentage', kind: 'number', min: 0, max: 100, step: 0.01, suffix: '%' },
   'admission.programLevel': { label: 'Programme level', kind: 'select', options: [['MASTERS', "Master's"], ['MPHIL', 'M.Phil.'], ['PHD', 'Ph.D.']] },
   'admission.mode': { label: 'Study mode', kind: 'select', options: [['FULL_TIME', 'Full-time'], ['PART_TIME', 'Part-time']] },
   'admission.institutionQsRank': { label: 'Institution QS rank (synthetic demo value)', kind: 'number', min: 1, step: 1, integer: true }
@@ -17,10 +20,7 @@ export const FIELDS = Object.freeze({
 export const FIELD_ORDER = Object.freeze(Object.keys(FIELDS));
 export const SECTION_LABELS = Object.freeze({ profile: 'Personal details', academics: 'Academic record', admission: 'Admission' });
 
-export const DOCUMENT_LABELS = Object.freeze({
-  PHOTO: 'Photograph', DOB_PROOF: 'Date of birth evidence', CATEGORY_CERTIFICATE: 'Category certificate',
-  MARKSHEET: 'Marksheet', INCOME_CERTIFICATE: 'Income certificate', ADMISSION_LETTER: 'Admission letter'
-});
+export { DOCUMENT_LABELS };
 
 export const STATUS_INFO = Object.freeze({
   DRAFT: { label: 'Draft', tone: 'gray', help: 'Only you can see this application. Save your details, upload documents, then submit.' },
@@ -185,9 +185,4 @@ export function checkFile(file) {
   return null;
 }
 
-const DATE_TIME = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' });
-export function formatDateTime(value) {
-  if (!value) return '';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? '' : `${DATE_TIME.format(date)} IST`;
-}
+export { formatDateTime };

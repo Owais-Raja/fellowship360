@@ -84,7 +84,8 @@ describe('ApplicationPage: Check my application', () => {
     await userEvent.click(within(panel).getByRole('button', { name: 'Check my application' }));
     const finding = await within(panel).findByTestId('ai-finding');
     expect(request.calls.find((call) => call.method === 'POST').body).toEqual({ expectedRevision: draft.revision });
-    expect(finding.textContent).toMatch(/Please check · Postgraduate percentage and Marksheet/);
+    expect(within(finding).getByText('Please check')).toBeTruthy();
+    expect(within(finding).getByText('Postgraduate percentage and Marksheet')).toBeTruthy();
     expect(within(finding).getByText('Your saved Postgraduate percentage: 78')).toBeTruthy();
     expect(within(finding).getByText('Read from your Marksheet version 1 (needs confirmation): 72')).toBeTruthy();
     expect(within(panel).getByText('Fixture — not live AI output.')).toBeTruthy();

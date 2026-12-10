@@ -1,39 +1,55 @@
 import { useState } from 'react';
+import { Reveal } from '../../../components/motion/index.js';
+import { Button } from '../../../components/ui/Button.jsx';
+import { Field, Textarea } from '../../../components/ui/Field.jsx';
+import { SummaryList } from '../../../components/ui/SummaryList.jsx';
+import { Tag } from '../../../components/ui/Tag.jsx';
+import { linkStyles } from '../../../components/ui/styles.js';
 import { DEFICIENCY_LABELS, describeTarget, documentLabel, formatDateTime } from '../fields.js';
+
+const STATE_TONE = { OPEN: 'warning', RESPONDED: 'info', RESOLVED: 'success' };
 
 function CorrectionItem({ item, application, onRespond, responding }) {
   const [note, setNote] = useState('');
   const active = application.status === 'NEEDS_CORRECTION' && item.status !== 'RESOLVED';
   const doc = application.documents.find((candidate) => candidate.id === item.target?.documentId);
   const noteId = `response-${item.id}`;
+  const facts = [
+    { key: 'reason', term: 'Reason', value: item.reason },
+    item.expectedAction ? { key: 'action', term: 'What to do', value: item.expectedAction } : null,
+    item.response ? {
+      key: 'response',
+      term: 'Your response',
+      value: (
+        <>
+          {item.response.note ?? (item.response.documentVersion ? `Uploaded version ${item.response.documentVersion}` : 'Updated the field')}
+          {item.response.respondedAt ? <span className="block text-ink-muted">{formatDateTime(item.response.respondedAt)}</span> : null}
+        </>
+      )
+    } : null
+  ].filter(Boolean);
+
   return (
-    <li data-deficiency-id={item.id} className="space-y-2 rounded-md border border-amber-300 bg-white p-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="font-medium text-gray-900">{describeTarget(item.target, application)}</p>
-        <span className="text-xs font-semibold text-amber-900">{DEFICIENCY_LABELS[item.status] ?? item.status}</span>
+    <li data-deficiency-id={item.id} className="space-y-3 px-5 py-4">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <h3 className="font-semibold text-ink">{describeTarget(item.target, application)}</h3>
+        <Tag tone={STATE_TONE[item.status] ?? 'neutral'}>{DEFICIENCY_LABELS[item.status] ?? item.status}</Tag>
       </div>
-      <p className="text-sm text-gray-800"><span className="font-medium">Reason:</span> {item.reason}</p>
-      {item.expectedAction ? <p className="text-sm text-gray-800"><span className="font-medium">What to do:</span> {item.expectedAction}</p> : null}
-      <p className="flex flex-wrap gap-3 text-sm">
-        {item.target?.field ? <a className="text-blue-700 underline" href={`#field-${item.target.field}`}>Go to the field</a> : null}
-        {doc ? <a className="text-blue-700 underline" href={`#document-${doc.type}`}>Go to {documentLabel(doc.type)}</a> : null}
-      </p>
-      {item.response ? (
-        <p className="text-sm text-gray-700">
-          Your response{item.response.respondedAt ? ` (${formatDateTime(item.response.respondedAt)})` : ''}:{' '}
-          {item.response.note ?? (item.response.documentVersion ? `uploaded version ${item.response.documentVersion}` : 'updated the field')}
+      <SummaryList dense items={facts} />
+      {item.target?.field || doc ? (
+        <p className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
+          {item.target?.field ? <a className={linkStyles} href={`#field-${item.target.field}`}>Go to the field</a> : null}
+          {doc ? <a className={linkStyles} href={`#document-${doc.type}`}>Go to {documentLabel(doc.type)}</a> : null}
         </p>
       ) : null}
       {active ? (
-        <div className="space-y-2">
-          <label htmlFor={noteId} className="block text-sm font-medium text-gray-800">Add a note for the officer (optional if you changed the item)</label>
-          <textarea id={noteId} value={note} maxLength={1000} rows={2} onChange={(event) => setNote(event.target.value)}
-            className="block w-full rounded-md border border-gray-300 px-3 py-2 text-sm" />
-          <button type="button" disabled={responding || note.trim() === ''}
-            onClick={() => onRespond(item.id, note.trim(), () => setNote(''))}
-            className="rounded-md border border-amber-700 px-3 py-1.5 text-sm font-medium text-amber-900 hover:bg-amber-50 disabled:cursor-not-allowed disabled:opacity-50">
+        <div className="max-w-reading space-y-3">
+          <Field id={noteId} label="Add a note for the officer" hint="Optional if you changed the item itself.">
+            <Textarea value={note} maxLength={1000} rows={2} onChange={(event) => setNote(event.target.value)} />
+          </Field>
+          <Button variant="secondary" disabled={responding || note.trim() === ''} onClick={() => onRespond(item.id, note.trim(), () => setNote(''))}>
             Send note
-          </button>
+          </Button>
         </div>
       ) : null}
     </li>
@@ -44,13 +60,15 @@ function CorrectionItem({ item, application, onRespond, responding }) {
 export function CorrectionsPanel({ application, onRespond, responding }) {
   if (application.deficiencies.length === 0) return null;
   return (
-    <section aria-labelledby="corrections-heading" className="space-y-3 rounded-md border border-amber-300 bg-amber-50 p-4">
-      <h2 id="corrections-heading" className="text-lg font-semibold text-amber-950">Corrections requested by the officer</h2>
-      <ul className="space-y-3">
+    <Reveal as="section" aria-labelledby="corrections-heading" className="overflow-hidden rounded-xl border border-warning-line bg-surface accent-bar">
+      <div className="border-b border-warning-line bg-warning-subtle px-5 py-3 pl-6">
+        <h2 id="corrections-heading" className="text-xl font-semibold text-ink">Corrections requested by the officer</h2>
+      </div>
+      <ul className="divide-y divide-line">
         {application.deficiencies.map((item) => (
           <CorrectionItem key={item.id} item={item} application={application} onRespond={onRespond} responding={responding} />
         ))}
       </ul>
-    </section>
+    </Reveal>
   );
 }

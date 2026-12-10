@@ -103,3 +103,14 @@ export function useRunAiCheck(id) {
     onSuccess: (report) => client.setQueryData(applicationKeys.aiCheck(id), report)
   });
 }
+
+/**
+ * Scheme names by code, from the published scheme list (shared cache with the
+ * "Start an application" page). Returns undefined while loading or on error,
+ * so callers fall back to the scheme code.
+ */
+export function useSchemeNames() {
+  const { data } = useOpenSchemes();
+  const names = new Map((Array.isArray(data) ? data : []).map((scheme) => [scheme.code, scheme.name]));
+  return (code) => names.get(code);
+}
