@@ -24,10 +24,14 @@ describe('Client starter shell', () => {
     );
   });
 
-  it('renders header and starter status without demo configuration banner', async () => {
+  it('renders the header, the landing page and the demo-data footer without a configuration banner', async () => {
     render(<App />);
     expect(screen.getByText('TribalScholar AI')).toBeInTheDocument();
     expect(screen.queryByText(/Demo configuration — official notification prevails/i)).not.toBeInTheDocument();
-    expect(await screen.findByText(/tribalscholar-api/i)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: /Your ambition\.\s*A world of\s*possibilities\./ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Create an applicant account' })).toHaveAttribute('href', '/login');
+    expect(screen.getByText('Prototype using synthetic data. Official scheme notifications prevail.')).toBeInTheDocument();
+    // The public page no longer shows internal service status.
+    expect(screen.queryByText(/tribalscholar-api/i)).not.toBeInTheDocument();
   });
 });
