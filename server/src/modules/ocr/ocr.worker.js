@@ -12,7 +12,10 @@ export function createTesseractRecognizer({ lang = 'eng', cachePath = DEFAULT_OC
 
   const getWorker = () => {
     if (!workerPromise) {
-      const starting = createWorkerImpl(lang, 1, { cachePath });
+      // Without an errorHandler, tesseract.js rethrows a failed job from a worker message
+      // listener, where nothing can catch it, and the API process exits. The job's own promise
+      // is still rejected, so recognize() below sees the error.
+      const starting = createWorkerImpl(lang, 1, { cachePath, errorHandler: () => {} });
       workerPromise = starting.then((worker) => {
         if (workerPromise === current) startedWorker = worker;
         return worker;
@@ -42,7 +45,14 @@ export function createTesseractRecognizer({ lang = 'eng', cachePath = DEFAULT_OC
   return {
     async recognize(image) {
       const worker = await getWorker();
-      const { data } = await worker.recognize(image);
+      let data;
+      try {
+        ({ data } = await worker.recognize(image));
+      } catch (error) {
+        // A failed job (e.g. a corrupt image) can leave the engine aborted: start fresh next time.
+        await terminate();
+        throw error;
+      }
       // Keep only what the parser needs; drop geometry and symbol-level detail.
       return {
         text: data.text,
