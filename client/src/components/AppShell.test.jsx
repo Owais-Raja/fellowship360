@@ -144,13 +144,18 @@ describe('header', () => {
     expect(screen.getAllByRole('navigation', { name: 'Main' })).toHaveLength(1);
   });
 
-  it('gives reviewers their own navigation', () => {
+  it('gives reviewers their own navigation and shows Admin only to admins', () => {
     renderShell({ user: { id: 'o1', name: 'Synthetic Officer', role: 'OFFICER' }, at: '/officer/dashboard' });
     expect(['Today', 'Cases', 'Merit rankings', 'Scheme rules'].map((name) => screen.getByRole('link', { name }).getAttribute('href')))
       .toEqual(['/officer/dashboard', '/officer/cases', '/officer/merit', '/schemes']);
     expect(screen.queryByRole('link', { name: 'Review queue' })).toBeNull();
     expect(screen.getByRole('link', { name: 'TribalScholar AI' })).toHaveAttribute('href', '/officer/dashboard');
     expect(screen.queryByRole('link', { name: 'My applications' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Admin' })).toBeNull();
+
+    cleanup();
+    renderShell({ user: { id: 'a1', name: 'Synthetic Admin', role: 'ADMIN' }, at: '/officer/dashboard' });
+    expect(screen.getByRole('link', { name: 'Admin' })).toHaveAttribute('href', '/admin');
   });
 });
 

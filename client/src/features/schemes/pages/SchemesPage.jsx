@@ -1,7 +1,9 @@
+import { Link } from 'react-router-dom';
 import { useAuth } from '../../../auth/AuthContext.js';
-import { isReviewer } from '../../../auth/roles.js';
+import { isAdmin, isReviewer } from '../../../auth/roles.js';
 import { Stagger } from '../../../components/motion/index.js';
 import { PageHeader } from '../../../components/ui/PageHeader.jsx';
+import { buttonStyles } from '../../../components/ui/styles.js';
 import { useMyApplications } from '../../applications/hooks.js';
 import { useSchemes } from '../hooks.js';
 import { SchemeCard } from '../components/SchemeCard.jsx';
@@ -12,6 +14,7 @@ export function SchemesPage() {
   // Officers use this page as a reference for what a case is checked against; applicants use it to choose a scheme.
   const user = useAuth()?.user;
   const reviewer = isReviewer(user);
+  const admin = isAdmin(user);
   // An applicant's own applications decide what each card's button says (start, or carry on).
   const mine = useMyApplications({ enabled: user?.role === 'APPLICANT' });
 
@@ -22,6 +25,7 @@ export function SchemesPage() {
         description={reviewer
           ? 'The rules and required documents each scheme checks a case against. For reference only; nothing here changes a case.'
           : 'Choose a scheme to see who can apply and which documents you will need.'}
+        actions={admin ? <Link to="/admin?tab=schemes" className={buttonStyles({ variant: 'primary' })}>Manage schemes &amp; cycles</Link> : null}
       />
 
       {isPending ? <LoadingState label="Loading schemes…" /> : null}

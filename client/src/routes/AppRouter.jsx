@@ -15,11 +15,13 @@ import { AiAnalysisPanel } from '../features/ai';
 import { ApplicantDashboard, createDashboardApi, OfficerDashboard } from '../features/dashboard';
 import { EvidencePanel } from '../features/ocr';
 import { CasePage, CasesPage, createOfficerReviewApi, MeritPage } from '../features/review';
+import { AdminPage, createAdminApi } from '../features/admin';
 import { apiRequest } from '../api/client.js';
 
 const requestSchemeData = async (path, options) => (await apiRequest(path, options)).data;
 const officerReviewApi = createOfficerReviewApi(apiRequest);
 const dashboardApi = createDashboardApi(apiRequest);
+const adminApi = createAdminApi(apiRequest);
 
 // Old addresses keep working: the review queue is now the Cases list, with its filters carried over.
 function RedirectKeepingSearch({ to }) {
@@ -64,6 +66,9 @@ export function AppRouter() {
               />
               <Route path="/officer/merit" element={<MeritPage api={officerReviewApi} />} />
               <Route path="/officer/review" element={<RedirectKeepingSearch to="/officer/cases" />} />
+            </Route>
+            <Route element={<RequireAuth roles={['ADMIN']} />}>
+              <Route path="/admin" element={<AdminPage api={adminApi} />} />
             </Route>
             <Route path="*" element={<NotFoundPage />} />
           </Route>

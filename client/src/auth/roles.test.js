@@ -31,5 +31,8 @@ describe('canVisit', () => {
     expect(canVisit('/officers-club', applicant)).toBe(true);
     expect(canVisit('/applications/new', admin)).toBe(false);
     expect(canVisit('/account', applicant)).toBe(true);
+    expect(canVisit('/admin', admin)).toBe(true);
+    expect(canVisit('/admin', officer)).toBe(false);
+    expect(canVisit('/admin', applicant)).toBe(false);
   });
 });

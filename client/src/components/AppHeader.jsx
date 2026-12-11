@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { ChevronDown, LogOut, Menu, UserRound, X } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext.js';
-import { homePathFor, isReviewer, roleLabel } from '../auth/roles.js';
+import { homePathFor, isAdmin, isReviewer, roleLabel } from '../auth/roles.js';
 import { buttonStyles, cx } from './ui/styles.js';
 import { useNavigationGuard } from './unsavedChanges.js';
 import { LogoMark } from './Logo.jsx';
@@ -17,12 +17,14 @@ import { useTours } from '../features/onboarding/TourContext.js';
 function navItemsFor(user) {
   if (!user) return [];
   if (isReviewer(user)) {
-    return [
+    const items = [
       { to: '/officer/dashboard', label: 'Today' },
       { to: '/officer/cases', label: 'Cases' },
       { to: '/officer/merit', label: 'Merit rankings' },
       { to: '/schemes', label: 'Scheme rules' }
     ];
+    if (isAdmin(user)) items.push({ to: '/admin', label: 'Admin' });
+    return items;
   }
   return [
     { to: '/dashboard', label: 'Home' },

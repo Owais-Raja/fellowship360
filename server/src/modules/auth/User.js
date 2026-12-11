@@ -25,6 +25,36 @@ export const userRepository = {
     }, { session });
     return user;
   }),
+  createByAdmin: (data, { actorId, actorRole = ROLES.ADMIN, requestId } = {}) => mongoose.connection.transaction(async (session) => {
+    const [user] = await User.create([data], { session });
+    await appendAudit({
+      actorId: String(actorId), actorRole, entityType: 'USER', entityId: String(user._id),
+      action: 'USER_CREATED', reasonCode: 'ADMIN_ACTION', changedFields: ['name', 'email', 'role', 'status'],
+      ...(requestId ? { requestId } : {})
+    }, { session });
+    return user;
+  }),
+  updateById: (id, patch, { actorId, actorRole = ROLES.ADMIN, requestId } = {}) => {
+    if (!mongoose.isValidObjectId(id)) return null;
+    return mongoose.connection.transaction(async (session) => {
+      const changedFields = Object.keys(patch).filter((field) => ['role', 'status', 'name'].includes(field));
+      const updated = await User.findByIdAndUpdate(
+        id,
+        { $set: patch },
+        { new: true, runValidators: true, session }
+      ).lean();
+      if (!updated) return null;
+      if (changedFields.length > 0) {
+        await appendAudit({
+          actorId: String(actorId), actorRole, entityType: 'USER', entityId: String(updated._id),
+          action: 'USER_UPDATED', reasonCode: 'ADMIN_ACTION', changedFields,
+          ...(requestId ? { requestId } : {})
+        }, { session });
+      }
+      return updated;
+    });
+  },
+  list: () => User.find({}).sort({ createdAt: -1, _id: 1 }).lean(),
   findByEmail: (email) => User.findOne({ email }).select('+passwordHash'),
   findById: (id) => mongoose.isValidObjectId(id) ? User.findById(id) : null,
   /**

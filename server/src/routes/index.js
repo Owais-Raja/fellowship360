@@ -12,6 +12,7 @@ import { createOcrModule } from '../modules/ocr/index.js';
 import { createAiModule } from '../modules/ai/index.js';
 import { createReviewModule } from '../modules/review/index.js';
 import { createApplicationsDashboardSource, createDashboardRouter } from '../modules/reports/index.js';
+import { createAdminModule } from '../modules/admin/index.js';
 
 export function createApiRouter({
   env,
@@ -26,7 +27,8 @@ export function createApiRouter({
   analysisRepository,
   aiProvider,
   reviewRepository,
-  appendAudit
+  appendAudit,
+  listAuditEvents
 }) {
   const router = Router();
   const moduleEnv = {
@@ -111,6 +113,19 @@ export function createApiRouter({
     source: createApplicationsDashboardSource(applications.repository)
   }));
 
+  const admin = createAdminModule({
+    schemesRepository: schemes.repository,
+    applicationsRepository: applications.repository,
+    storage: applications.storage,
+    ocrRepository: ocr.repository,
+    analysisRepository: ai.repository,
+    reviewRepository: review.repository,
+    users,
+    ...(appendAudit ? { appendAudit } : {}),
+    ...(listAuditEvents ? { listAuditEvents } : {})
+  });
+  router.use(admin.router({ Router, authenticate: auth.authenticate }));
+
   router.get('/health', (_req, res) => {
     const dbStatus = typeof getDbStatus === 'function' ? getDbStatus() : { configured: false, connected: false };
 
@@ -127,6 +142,6 @@ export function createApiRouter({
     });
   });
 
-  router.modules = { auth, schemes, applications, ocr, ai, review };
+  router.modules = { auth, schemes, applications, ocr, ai, review, admin };
   return router;
 }

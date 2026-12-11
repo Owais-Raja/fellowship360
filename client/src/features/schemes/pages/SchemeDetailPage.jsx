@@ -1,7 +1,7 @@
 import { Reveal, Stagger, StaggerItem } from '../../../components/motion/index.js';
 import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../../../auth/AuthContext.js';
-import { isReviewer } from '../../../auth/roles.js';
+import { isAdmin, isReviewer } from '../../../auth/roles.js';
 import { BackLink, PageHeader } from '../../../components/ui/PageHeader.jsx';
 import { buttonStyles } from '../../../components/ui/styles.js';
 import { useMyApplications } from '../../applications/hooks.js';
@@ -25,6 +25,7 @@ export function SchemeDetailPage({ getStartApplicationHref = defaultStartApplica
   const reviewer = isReviewer(user);
   // An applicant who already started this round is sent to that application, never to a duplicate.
   const mine = useMyApplications({ enabled: user?.role === 'APPLICANT' });
+  const admin = isAdmin(user);
   const openCycles = scheme ? scheme.cycles.filter((cycle) => cycle.status === 'OPEN') : [];
 
   return (
@@ -48,6 +49,7 @@ export function SchemeDetailPage({ getStartApplicationHref = defaultStartApplica
             title={scheme.name}
             meta={reviewer ? `${scheme.code} · configuration ${scheme.version}` : scheme.code}
             description={scheme.description}
+            actions={admin ? <Link to="/admin?tab=schemes" className={buttonStyles({ variant: 'secondary' })}>Manage in Admin</Link> : null}
           />
 
           {reviewer ? null : (

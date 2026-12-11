@@ -43,6 +43,7 @@ export function createApplicationsModule({ db, env, schemes, repository, storage
   });
   return {
     repository: repo,
+    storage: files,
     service,
     aiPorts: service.aiPorts,
     reviewPorts: service.reviewPorts,
