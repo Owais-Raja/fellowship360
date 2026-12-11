@@ -39,7 +39,21 @@ async function setup() {
   const userStore = new Map([
     ['admin-1', { _id: 'admin-1', name: 'Demo Admin', email: 'admin@example.test', role: 'ADMIN', status: 'ACTIVE', passwordHash: 'x' }],
     ['officer-1', { _id: 'officer-1', name: 'Demo Officer', email: 'officer@example.test', role: 'OFFICER', status: 'ACTIVE', passwordHash: 'x' }],
-    ['applicant-1', { _id: 'applicant-1', name: 'Demo Applicant', email: 'applicant@example.test', role: 'APPLICANT', status: 'ACTIVE', passwordHash: 'x' }]
+    ['applicant-1', {
+      _id: 'applicant-1',
+      name: 'Demo Applicant',
+      email: 'applicant@example.test',
+      phone: '9876543210',
+      role: 'APPLICANT',
+      status: 'ACTIVE',
+      passwordHash: 'x',
+      profile: {
+        personal: { dateOfBirth: '1998-01-20', gender: 'FEMALE', guardianName: 'Demo Guardian' },
+        community: { category: 'ST', tribe: 'Demo Tribe', familyIncome: 120000 },
+        address: { state: 'Odisha', district: 'Koraput', village: 'Demo Village', pin: '764001', line: 'Ward 3' },
+        education: { qualification: 'PG', institution: 'Demo University', percentage: 78 }
+      }
+    }]
   ]);
   let userCounter = 0;
 

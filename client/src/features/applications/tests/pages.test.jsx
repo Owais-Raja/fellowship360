@@ -130,7 +130,7 @@ describe('ApplicationPage: draft', () => {
     expect(screen.getByText(/only needed for a postgraduate qualification/)).toBeTruthy();
 
     await step('Documents');
-    expect(screen.getByLabelText('Replace Undergraduate / qualifying marksheet')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Replace Undergraduate / qualifying marksheet' })).toBeTruthy();
     expect(screen.queryByText('Postgraduate marksheet')).toBeNull();
     await step('Your details');
 
