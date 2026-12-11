@@ -73,6 +73,7 @@ export function applicationSummaryView(app) {
  */
 export function applicationDetailView(app, documents, config, requiredFields, editableFields, notRequiredWhen = []) {
   const byType = new Map(documents.map((doc) => [doc.type, doc]));
+  const qualificationLevel = app.declaredData?.academics?.qualificationLevel;
   return {
     ...applicationSummaryView(app),
     declaredData: app.declaredData,
@@ -89,8 +90,11 @@ export function applicationDetailView(app, documents, config, requiredFields, ed
       documents: config.documentRequirements.map(({ type, label, required }) => {
         const doc = byType.get(type);
         const current = doc?.versions.find((version) => version.version === doc.currentVersion);
+        const effectiveLabel = qualificationLevel === 'UG' && type === 'MARKSHEET' && /postgraduate/i.test(label)
+          ? 'Undergraduate / qualifying marksheet'
+          : label;
         return {
-          type, label, required,
+          type, label: effectiveLabel, required,
           documentId: doc?.id ?? null,
           currentVersion: doc?.currentVersion ?? null,
           verificationStatus: current?.verificationStatus ?? null

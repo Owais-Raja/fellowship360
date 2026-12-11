@@ -263,6 +263,7 @@ export function ApplicationPage() {
             <StepMotion className="space-y-6">
               <DocumentsSection
                 application={application}
+                edits={edits}
                 uploadEnabled={uploadEnabled}
                 footer={(
                   <>

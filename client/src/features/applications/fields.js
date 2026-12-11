@@ -12,7 +12,7 @@ export const FIELDS = Object.freeze({
   'academics.qualificationLevel': { label: 'Highest qualification', kind: 'select', options: [['UG', 'Undergraduate'], ['PG', 'Postgraduate']] },
   'academics.qualifyingPercent': { label: 'Qualifying examination percentage', kind: 'number', min: 0, max: 100, step: 0.01, suffix: '%' },
   'academics.pgPercent': { label: 'Postgraduate percentage', kind: 'number', min: 0, max: 100, step: 0.01, suffix: '%' },
-  'admission.programLevel': { label: 'Programme level', kind: 'select', options: [['MASTERS', "Master's"], ['MPHIL', 'M.Phil.'], ['PHD', 'Ph.D.']] },
+  'admission.programLevel': { label: 'Programme level', kind: 'select', options: [['UG', "Undergraduate / Bachelor's"], ['MASTERS', "Master's"], ['MPHIL', 'M.Phil.'], ['PHD', 'Ph.D.']] },
   'admission.mode': { label: 'Study mode', kind: 'select', options: [['FULL_TIME', 'Full-time'], ['PART_TIME', 'Part-time']] },
   'admission.institutionQsRank': { label: 'Institution QS rank (synthetic demo value)', kind: 'number', min: 1, step: 1, integer: true }
 });
@@ -45,6 +45,15 @@ export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 
 export const fieldLabel = (path) => FIELDS[path]?.label ?? path;
 export const documentLabel = (type) => DOCUMENT_LABELS[type] ?? type;
+
+/** Adapts a scheme's marksheet label when the applicant selected Undergraduate so the UI doesn't demand a postgraduate marksheet. */
+export function effectiveDocumentLabel(requirement, application, edits = {}) {
+  const level = edits?.['academics.qualificationLevel'] ?? getPath(application?.declaredData, 'academics.qualificationLevel');
+  if (level === 'UG' && requirement?.type === 'MARKSHEET' && /postgraduate/i.test(requirement.label ?? '')) {
+    return 'Undergraduate / qualifying marksheet';
+  }
+  return requirement?.label;
+}
 
 export function getPath(source, path) {
   return path.split('.').reduce((value, key) => (value != null && Object.hasOwn(value, key) ? value[key] : undefined), source);
@@ -150,7 +159,7 @@ export function missingItems(application) {
     .map((path) => ({ key: `field:${path}`, text: fieldLabel(path), href: `#field-${path}` }));
   const documents = (application.requirements?.documents ?? [])
     .filter((item) => item.required && !item.documentId)
-    .map((item) => ({ key: `document:${item.type}`, text: item.label, href: `#document-${item.type}` }));
+    .map((item) => ({ key: `document:${item.type}`, text: effectiveDocumentLabel(item, application), href: `#document-${item.type}` }));
   return [...fields, ...documents];
 }
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  buildDeclaredPatch, checkFile, correctionForDocument, describeBlockers, dirtyPaths, fieldErrorsFromServer,
-  missingItems, requiredFieldPaths, visibleFields
+  buildDeclaredPatch, checkFile, correctionForDocument, describeBlockers, dirtyPaths, effectiveDocumentLabel,
+  fieldErrorsFromServer, missingItems, requiredFieldPaths, visibleFields
 } from '../fields.js';
 import { fixtures } from './renderWithProviders.jsx';
 
@@ -96,5 +96,12 @@ describe('fields that are not needed for some answers', () => {
 
   it('changes nothing for a scheme without the condition', () => {
     expect(requiredFieldPaths(emptyNos)).toEqual(emptyNos.requirements.fields);
+  });
+
+  it('adapts the Postgraduate marksheet label when Undergraduate is selected', () => {
+    const req = { type: 'MARKSHEET', label: 'Postgraduate marksheet', required: true };
+    expect(effectiveDocumentLabel(req, undergraduate)).toBe('Undergraduate / qualifying marksheet');
+    expect(effectiveDocumentLabel(req, draft, { [LEVEL]: 'UG' })).toBe('Undergraduate / qualifying marksheet');
+    expect(effectiveDocumentLabel(req, draft)).toBe('Postgraduate marksheet');
   });
 });

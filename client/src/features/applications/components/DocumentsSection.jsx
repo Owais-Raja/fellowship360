@@ -11,7 +11,7 @@ import { cx } from '../../../components/ui/styles.js';
 import { formatDay } from '../../../lib/format.js';
 import { useFilePreview } from '../../../components/useFilePreview.js';
 import { useApplicationsApi } from '../ApplicationsApiContext.jsx';
-import { ACCEPT_ATTRIBUTE, VERIFICATION_LABELS, checkFile, correctionForDocument, formatDateTime } from '../fields.js';
+import { ACCEPT_ATTRIBUTE, VERIFICATION_LABELS, checkFile, correctionForDocument, effectiveDocumentLabel, formatDateTime, getPath } from '../fields.js';
 import { useUploadDocument } from '../hooks.js';
 
 const mediaName = (type) => (type === 'application/pdf' ? 'PDF' : (type || '').replace('image/', '').toUpperCase());
@@ -21,7 +21,7 @@ const mediaName = (type) => (type === 'application/pdf' ? 'PDF' : (type || '').r
  * file right here), Open in new tab and Replace. The drop box appears only when a file is still needed or after Replace,
  * and a file chosen there can be previewed before it is uploaded.
  */
-function DocumentRow({ application, requirement, uploadEnabled, previews }) {
+function DocumentRow({ application, requirement, label: labelProp, uploadEnabled, previews }) {
   const api = useApplicationsApi();
   const upload = useUploadDocument(application.id);
   const inputRef = useRef(null);
@@ -39,7 +39,7 @@ function DocumentRow({ application, requirement, uploadEnabled, previews }) {
   const inputId = `upload-${requirement.type}`;
   const localKey = `new:${requirement.type}`;
   const storedKey = doc ? `${doc.id}:${current?.version}` : null;
-  const label = requirement.label;
+  const label = labelProp ?? requirement.label;
 
   const choose = (next) => {
     previews.hide(localKey); // a preview of the old choice must not outlive it
@@ -186,10 +186,12 @@ function DocumentRow({ application, requirement, uploadEnabled, previews }) {
   );
 }
 
-export function DocumentsSection({ application, uploadEnabled, footer }) {
+export function DocumentsSection({ application, edits = {}, uploadEnabled, footer }) {
   const previews = useFilePreview();
   const requirements = application.requirements.documents;
   const uploaded = requirements.filter((requirement) => application.documents.some((doc) => doc.id === requirement.documentId)).length;
+  const qualificationLevel = edits?.['academics.qualificationLevel'] ?? getPath(application.declaredData, 'academics.qualificationLevel');
+  const adaptedForUg = qualificationLevel === 'UG' && requirements.some((req) => req.type === 'MARKSHEET' && /postgraduate/i.test(req.label ?? ''));
   return (
     <section aria-labelledby="documents-heading" className="rounded-xl border border-line bg-surface">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-line px-5 py-4">
@@ -197,9 +199,21 @@ export function DocumentsSection({ application, uploadEnabled, footer }) {
         <span className="text-sm text-ink-muted">{uploaded} of {requirements.length} uploaded</span>
       </div>
       <p className="px-5 pt-3 text-sm text-ink-muted">JPG, PNG or PDF, up to 5 MB each. A clear photo of the whole page is enough.</p>
+      {adaptedForUg ? (
+        <Alert tone="info" className="mx-5 mt-4">
+          Because you selected Undergraduate as your highest qualification, upload your undergraduate or qualifying marksheet here. Note that this scheme&apos;s eligibility rules require a postgraduate degree, which an officer will review after submission.
+        </Alert>
+      ) : null}
       <Stagger as="ul" step={0.05} className="px-5 py-1.5">
         {requirements.map((requirement) => (
-          <DocumentRow key={requirement.type} application={application} requirement={requirement} uploadEnabled={uploadEnabled} previews={previews} />
+          <DocumentRow
+            key={requirement.type}
+            application={application}
+            requirement={requirement}
+            label={effectiveDocumentLabel(requirement, application, edits)}
+            uploadEnabled={uploadEnabled}
+            previews={previews}
+          />
         ))}
       </Stagger>
       {footer ? <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line p-4 text-sm text-ink-muted">{footer}</div> : null}

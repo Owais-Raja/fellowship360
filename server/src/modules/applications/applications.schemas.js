@@ -30,7 +30,7 @@ const academicsSchema = z.object({
 }).strict();
 
 const admissionSchema = z.object({
-  programLevel: clearable(z.enum(['MASTERS', 'MPHIL', 'PHD'])),
+  programLevel: clearable(z.enum(['UG', 'MASTERS', 'MPHIL', 'PHD'])),
   mode: clearable(z.enum(['FULL_TIME', 'PART_TIME'])),
   institutionQsRank: clearable(z.number().int().positive().max(100_000))
 }).strict();

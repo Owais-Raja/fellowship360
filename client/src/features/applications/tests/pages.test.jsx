@@ -129,7 +129,12 @@ describe('ApplicationPage: draft', () => {
     expect(screen.queryByLabelText(/Postgraduate percentage/)).toBeNull();
     expect(screen.getByText(/only needed for a postgraduate qualification/)).toBeTruthy();
 
-    await userEvent.selectOptions(level, 'PG');
+    await step('Documents');
+    expect(screen.getByLabelText('Replace Undergraduate / qualifying marksheet')).toBeTruthy();
+    expect(screen.queryByText('Postgraduate marksheet')).toBeNull();
+    await step('Your details');
+
+    await userEvent.selectOptions(await screen.findByLabelText(/Highest qualification/), 'PG');
     expect(screen.getByLabelText(/Postgraduate percentage/).getAttribute('aria-required')).toBe('true');
     expect(screen.queryByText(/only needed for a postgraduate qualification/)).toBeNull();
   });
