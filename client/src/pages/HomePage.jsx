@@ -40,7 +40,7 @@ const STEPS = [
   ['Prepare', 'Create an account, fill in your details and upload your documents. Your draft is private until you submit.'],
   ['Submit', 'Check your answers and submit. You can see the status of your application at any time.'],
   ['Under review', 'An officer checks your details and documents. If something needs fixing, you correct only that item.'],
-  ['Outcome', 'You see whether scrutiny was approved. Approval is a scrutiny result, not a scholarship award.']
+  ['Outcome', 'You see whether your application was approved after review. Approval is a review result, not a scholarship award.']
 ];
 
 const eyebrow = 'text-[0.72rem] font-semibold uppercase tracking-[0.18em]';
@@ -167,7 +167,7 @@ function HeroArt() {
         </motion.div>
       </motion.div>
 
-      <p className="absolute bottom-0 left-1/2 -translate-x-1/2 whitespace-nowrap text-[0.65rem] text-ink-muted">An illustrated journey · Scholarship scrutiny prototype</p>
+      <p className="absolute bottom-0 left-1/2 -translate-x-1/2 whitespace-nowrap text-[0.65rem] text-ink-muted">An illustrated journey · Scholarship review prototype</p>
     </div>
   );
 }
@@ -328,7 +328,7 @@ export function HomePage() {
                 <DanceRing radius={100} count={9} figure={0.42} duration={100} />
               </svg>
               <h2 id="trust-title" className={`${display} relative max-w-2xl text-[2rem] font-medium leading-tight md:text-[2.6rem]`}>
-                Approval is a scrutiny result, <span className="italic text-deep-ink">not a scholarship award.</span>
+                Approval is a review result, <span className="italic text-deep-ink">not a scholarship award.</span>
               </h2>
               <p className="relative mt-5 max-w-2xl leading-8 text-deep-ink">
                 An optional automated check can point out things to look at before you submit. It never changes your application or makes a decision: officers do.

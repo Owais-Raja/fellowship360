@@ -99,3 +99,13 @@ test('approval remains blocked when a mandatory document is not verified', async
   await rejectsCode(service.decide({ actor, applicationId: 'app-4', expectedRevision: 1,
     decision: 'APPROVED', reason: 'Approve.' }), 'APPROVAL_BLOCKED');
 });
+
+test('queue rejects filter values that are not a known scheme code or application status', async () => {
+  const { service } = serviceWith([caseRecord('app-q')]);
+  await rejectsCode(service.queue({ actor, status: 'NOT_A_STATUS' }), 'INVALID_INPUT');
+  await rejectsCode(service.queue({ actor, schemeCode: 'NOT_A_SCHEME' }), 'INVALID_INPUT');
+  await rejectsCode(service.queue({ actor, status: ['SUBMITTED', 'APPROVED'] }), 'INVALID_INPUT');
+  // Valid or absent filters still work.
+  assert.equal((await service.queue({ actor, status: 'SUBMITTED', schemeCode: 'NFST' })).length, 1);
+  assert.equal((await service.queue({ actor })).length, 1);
+});

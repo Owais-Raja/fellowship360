@@ -43,6 +43,16 @@ test('verification rejects an obsolete document and records officer evidence', (
   throwsCode(() => prepareVerification({ ...args, actor: { id: 'applicant', role: 'applicant' } }), 'FORBIDDEN');
 });
 
+test('verifying needs no note, flagging a document does', () => {
+  const args = { application, document, documentVersion: 2, status: 'VERIFIED_BY_OFFICER', actor, now };
+  const verified = prepareVerification(args);
+  assert.equal(verified.method, 'MANUAL_DOCUMENT_INSPECTION');
+  assert.equal(verified.reason, '');
+  assert.equal(prepareVerification({ ...args, method: 'OTHER_CHECK', reason: 'Seal matches.' }).method, 'OTHER_CHECK');
+  throwsCode(() => prepareVerification({ ...args, status: 'NEEDS_CORRECTION' }), 'INVALID_INPUT');
+  assert.equal(prepareVerification({ ...args, status: 'NEEDS_CORRECTION', reason: 'Seal is unreadable.' }).reason, 'Seal is unreadable.');
+});
+
 test('resolution requires a responded deficiency and verified replacement', () => {
   const deficiency = { id: 'def-1', applicationId: application.id, status: 'RESPONDED', target: { documentId: document.id, documentVersion: 1 } };
   const args = { application, deficiency, documents: [document], expectedRevision: 4, resolutionNote: 'Checked replacement.', actor, now };
@@ -90,4 +100,15 @@ test('confirmed inputs read M4 array OCR candidates and allow optional expectedA
     items: [{ target: { field: 'academics.pgPercent' }, reason }]
   });
   assert.equal(optionalDef.expectedAction, undefined);
+});
+
+test('a confirmed input records the declared value it was confirmed against', () => {
+  const app = { ...application, declaredData: { academics: { pgPercent: 78 } } };
+  const source = { ...document, extraction: { candidates: { 'academics.pgPercent': 72 } } };
+  const input = { field: 'academics.pgPercent', value: 72, sourceDocumentId: document.id, sourceDocumentVersion: 2, ocrOverrideReason: 'Clearer scan.' };
+  const [confirmed] = prepareConfirmedInputs({ application: app, documents: [source], confirmedInputs: [input], expectedRevision: 4, actor, now });
+  assert.equal(confirmed.declaredAtConfirmation, 78, 'declared value at the time of confirmation');
+  // A field the applicant never declared records null, not undefined, so the snapshot is explicit.
+  const [undeclared] = prepareConfirmedInputs({ application: { ...application, declaredData: {} }, documents: [document], confirmedInputs: [{ ...input, ocrOverrideReason: null }], expectedRevision: 4, actor, now });
+  assert.equal(undeclared.declaredAtConfirmation, null);
 });

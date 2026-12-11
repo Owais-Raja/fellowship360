@@ -19,6 +19,14 @@ export function notFoundHandler(_req, _res, next) {
 }
 
 export function errorHandler(err, _req, res, _next) {
+  const isKnown = err instanceof AppError || err instanceof ZodError || err?.code === 'LIMIT_FILE_SIZE'
+    || err?.type === 'entity.too.large' || err?.type === 'entity.parse.failed';
+  if (!isKnown && !(err?.status >= 400 && err?.status < 500)) {
+    // Operators need the cause of a 500; clients never get it. Name + message only:
+    // no stack, request body or headers, so no secrets or personal data reach the log.
+    console.error(`[api] Unhandled error (requestId=${res.locals.requestId || 'n/a'}): ${err?.name || 'Error'}: ${err?.message || 'unknown'}`);
+  }
+
   if (err instanceof AppError) {
     return sendError(res, err);
   }
@@ -37,6 +45,14 @@ export function errorHandler(err, _req, res, _next) {
       statusCode: 413,
       code: ERROR_CODES.PAYLOAD_TOO_LARGE,
       message: 'Uploaded file exceeds the maximum allowed size'
+    });
+  }
+
+  if (err?.type === 'entity.too.large') {
+    return sendError(res, {
+      statusCode: 413,
+      code: ERROR_CODES.PAYLOAD_TOO_LARGE,
+      message: 'Request body exceeds the maximum allowed size'
     });
   }
 

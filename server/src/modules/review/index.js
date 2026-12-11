@@ -22,6 +22,7 @@ export function createReviewModule({
   repository,
   appendAudit = defaultAppendAudit,
   inTransaction,
+  applicantNames,
   clock
 }) {
   const repo = repository ?? createMongooseReviewRepository(defineReviewModels(db));
@@ -32,7 +33,8 @@ export function createReviewModule({
     ocr,
     reviewRepository: repo,
     appendAudit,
-    inTransaction
+    inTransaction,
+    applicantNames
   });
   const service = createReviewService({ ports, clock });
 

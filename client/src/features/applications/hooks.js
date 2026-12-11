@@ -5,9 +5,9 @@ import { applicationKeys } from './queryKeys.js';
 // Retry network/server errors briefly; never retry 4xx (not found, forbidden, validation, conflict).
 const retryTransient = (failureCount, error) => !(error?.status >= 400 && error?.status < 500) && failureCount < 2;
 
-export function useMyApplications() {
+export function useMyApplications({ enabled = true } = {}) {
   const api = useApplicationsApi();
-  return useQuery({ queryKey: applicationKeys.mine(), queryFn: ({ signal }) => api.listMine({ signal }), retry: retryTransient });
+  return useQuery({ queryKey: applicationKeys.mine(), queryFn: ({ signal }) => api.listMine({ signal }), enabled, retry: retryTransient });
 }
 
 export function useApplication(id) {

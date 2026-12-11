@@ -22,7 +22,7 @@ it('opens scheme details through the app router and authenticated shared client'
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'synthetic@example.test' } });
   fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'SyntheticPassword2026' } });
   fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
-  await screen.findByRole('heading', { name: 'My dashboard' });
+  await screen.findByRole('heading', { name: /^Hello, / });
   fireEvent.click(screen.getByRole('link', { name: 'Schemes' }));
   await screen.findAllByRole('article');
   fireEvent.click(document.querySelector('a[href="/schemes/NFST"]'));

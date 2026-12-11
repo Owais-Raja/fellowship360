@@ -16,13 +16,14 @@ function navItemsFor(user) {
   if (!user) return [];
   if (isReviewer(user)) {
     return [
-      { to: '/officer/dashboard', label: 'Dashboard' },
-      { to: '/officer/review', label: 'Review queue' },
-      { to: '/schemes', label: 'Schemes' }
+      { to: '/officer/dashboard', label: 'Today' },
+      { to: '/officer/cases', label: 'Cases' },
+      { to: '/officer/merit', label: 'Merit rankings' },
+      { to: '/schemes', label: 'Scheme rules' }
     ];
   }
   return [
-    { to: '/dashboard', label: 'Dashboard' },
+    { to: '/dashboard', label: 'Home' },
     { to: '/applications', label: 'My applications' },
     { to: '/schemes', label: 'Schemes' }
   ];

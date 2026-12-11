@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AI_AUDIENCE, ERROR_CODES } from '../../../../shared/enums.js';
 import { validateReport } from '../validateReport.js';
 
@@ -93,5 +93,37 @@ describe('validateReport and L3 evaluation suite', () => {
       'cross-role-denial',
       'provider-failure'
     ]);
+  });
+});
+
+describe('validateReport rejection diagnostics', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const rejectionLog = (report, audience = AI_AUDIENCE.OFFICER) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(() => validateReport(report, baseSnapshot, audience)).toThrowError(
+      expect.objectContaining({ code: ERROR_CODES.AI_INVALID_OUTPUT })
+    );
+    expect(warn).toHaveBeenCalledTimes(1);
+    return warn.mock.calls[0].map(String).join(' ');
+  };
+
+  it('says which rule rejected the output, by field path, so operators can tell why', () => {
+    const noEvidence = { ...validOfficerReport, findings: [{ ...validOfficerReport.findings[0], evidenceIds: [] }] };
+    expect(rejectionLog(noEvidence)).toMatch(/findings\.0\.evidenceIds/);
+
+    const unknownEvidence = { ...validOfficerReport, findings: [{ ...validOfficerReport.findings[0], evidenceIds: ['e-made-up'] }] };
+    expect(rejectionLog(unknownEvidence)).toMatch(/unknown evidence id/i);
+
+    const badTarget = { ...validOfficerReport, findings: [{ ...validOfficerReport.findings[0], target: { field: 'profile.secret' } }] };
+    expect(rejectionLog(badTarget)).toMatch(/target field not allowed/i);
+
+    expect(rejectionLog(validOfficerReport, AI_AUDIENCE.APPLICANT)).toMatch(/applicant.*correction/i);
+  });
+
+  it('never logs model-written text or values', () => {
+    const secret = 'MODEL_WROTE_THIS_PRIVATE_TEXT';
+    const line = rejectionLog({ ...validOfficerReport, summary: secret, findings: [{ ...validOfficerReport.findings[0], evidenceIds: [] }] });
+    expect(line).not.toContain(secret);
   });
 });

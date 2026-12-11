@@ -1,7 +1,16 @@
 import { z } from 'zod';
 import { AppError } from '../../../shared/errors.js';
 
-export const invalidOutput = () => new AppError({ statusCode: 503, code: 'AI_INVALID_OUTPUT', message: 'AI returned an unsupported analysis; manual review remains available.' });
+/**
+ * `reason` names the rule that rejected the model output (a field path or rule name, never model text)
+ * and is logged for operators; the client only ever sees the generic message.
+ */
+export const invalidOutput = (reason) => {
+  if (reason) console.warn(`[ai] Model output rejected: ${reason}`);
+  return invalidOutputError();
+};
+
+const invalidOutputError = () => new AppError({ statusCode: 503, code: 'AI_INVALID_OUTPUT', message: 'AI returned an unsupported analysis; manual review remains available.' });
 
 export const analysisTools = ['readEvidence', 'readRuleChecks'].map((name) => {
   const key = name === 'readEvidence' ? 'evidenceIds' : 'checkIds';

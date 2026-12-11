@@ -416,6 +416,10 @@ paths:
     get:
       tags: [Applications]
       summary: Get owning applicant application detail, document versions, and timeline
+      description: >
+        Each timeline entry has at, from, to, actorRole and revision. The entry for a rejection (to REJECTED)
+        also carries `reason`, the officer's reason, which the applicant is shown. An approval note and every
+        other review note stay internal and never appear here.
       security:
         - bearerAuth: []
       parameters:
@@ -733,6 +737,11 @@ paths:
     get:
       tags: [OfficerReview]
       summary: List officer review queue filtered by scheme or status
+      description: >
+        Each item carries id, schemeCode, cycleId, status, revision, submittedAt, updatedAt, applicantName
+        (null when unavailable; the owner id is never returned), openDeficiencies, respondedDeficiencies,
+        documentsTotal and documentsVerified (current document versions), which the Cases screen uses for
+        its progress and next-step columns.
       security:
         - bearerAuth: []
       parameters:
@@ -762,7 +771,10 @@ paths:
         - $ref: '#/components/parameters/ResourceId'
       responses:
         '200':
-          description: Full officer review view with document versions, OCR evidence, deficiencies, and rules
+          description: >
+            Full officer review view with document versions, OCR evidence, deficiencies, and rules. Also
+            carries applicantName, submittedAt, a timeline of status changes (at, from, to, actorRole) and
+            documentRequirements ([{ type, required }]), which the readiness checklist is built from.
           content:
             application/json:
               schema:
@@ -882,12 +894,15 @@ paths:
           application/json:
             schema:
               type: object
-              required: [documentVersion, status, method, reason]
+              required: [documentVersion, status]
               properties:
                 documentVersion: { type: integer, example: 1 }
                 status: { $ref: '#/components/schemas/DocumentVerificationStatus' }
-                method: { type: string, example: MANUAL_DOCUMENT_INSPECTION }
-                reason: { type: string, example: Synthetic marksheet values match declared academics. }
+                method: { type: string, default: MANUAL_DOCUMENT_INSPECTION, example: MANUAL_DOCUMENT_INSPECTION }
+                reason:
+                  type: string
+                  description: Optional when verifying; required when status is NEEDS_CORRECTION.
+                  example: Synthetic marksheet values match declared academics.
                 evidenceRef: { type: string, nullable: true }
       responses:
         '200':
@@ -951,13 +966,16 @@ paths:
           application/json:
             schema:
               type: object
-              required: [expectedRevision, decision, reason]
+              required: [expectedRevision, decision]
               properties:
                 expectedRevision: { type: integer, example: 7 }
                 decision:
                   type: string
                   enum: [APPROVED, REJECTED]
-                reason: { type: string, example: All mandatory documents verified and NFST criteria PASS. }
+                reason:
+                  type: string
+                  description: Optional for APPROVED (the approval gate is the justification); required for REJECTED.
+                  example: All mandatory documents verified and NFST criteria PASS.
       responses:
         '200':
           description: Final scrutiny decision persisted

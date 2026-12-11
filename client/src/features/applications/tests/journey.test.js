@@ -20,7 +20,7 @@ describe('application titles', () => {
   it('uses the published scheme name when known and keeps the code and cycle as metadata', () => {
     const names = (code) => ({ NFST: 'National Fellowship for Scheduled Tribes (demo)' })[code];
     expect(applicationTitle({ schemeCode: 'NFST', cycleId: 'NFST-2026-27' }, names))
-      .toEqual({ title: 'National Fellowship for Scheduled Tribes (demo)', meta: 'NFST · 2026–27 cycle' });
+      .toEqual({ title: 'National Fellowship for Scheduled Tribes (demo)', meta: 'NFST · 2026–27 round' });
     expect(applicationTitle({ schemeCode: 'NOS', cycleId: 'NOS-2026-27' }, names).title).toBe('NOS application');
   });
 

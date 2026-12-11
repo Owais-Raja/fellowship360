@@ -114,6 +114,7 @@
 
   /* "Action needed" cards: a 4px amber bar inside the left edge, then the raised shadow. Use instead of shadow-raised. */
   .accent-bar { box-shadow: inset 4px 0 0 var(--color-warning), var(--shadow-raised); }
+  .accent-bar-go { box-shadow: inset 4px 0 0 var(--color-primary), var(--shadow-raised); }
   .accent-bar-link { transition: box-shadow 200ms var(--ease-standard), transform 200ms var(--ease-standard), border-color 200ms var(--ease-standard); }
   .accent-bar-link:hover { box-shadow: inset 4px 0 0 var(--color-warning), var(--shadow-overlay); transform: translateY(-2px); }
   @media (prefers-reduced-motion: reduce) { .accent-bar-link:hover { transform: none; } }

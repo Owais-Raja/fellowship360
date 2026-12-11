@@ -10,7 +10,7 @@ const applicant = { id: 'applicant-1', role: 'APPLICANT' };
 const officer = { id: 'officer-1', role: 'OFFICER' };
 const now = () => new Date('2026-12-07T10:00:00.000Z');
 
-async function buildWorld() {
+async function buildWorld({ applicantNames } = {}) {
   const auditEvents = [];
   const appendAudit = createAuditWriter({ insert: async (event) => { auditEvents.push(event); }, now });
   const schemes = createSchemesService({ repository: createFixtureRepository(), now });
@@ -46,7 +46,8 @@ async function buildWorld() {
     ocr,
     repository: reviewRepo,
     appendAudit,
-    clock: now
+    clock: now,
+    ...(applicantNames ? { applicantNames } : {})
   });
 
   const draft = await applications.service.createApplication(
@@ -261,4 +262,58 @@ test('competing confirmed-input saves cannot reuse one application revision', as
       decision: 'APPROVED', reason: 'Stale approval attempt.' }),
     (error) => error instanceof ReviewError && error.code === 'STALE_REVISION'
   );
+});
+
+test('merit preview for an unknown cycle is a 404 NOT_FOUND, not an unhandled error', async () => {
+  const { reviewModule } = await buildWorld();
+  await assert.rejects(
+    reviewModule.service.merit({ actor: officer, cycleId: 'NO-SUCH-CYCLE-2099' }),
+    (error) => error instanceof ReviewError && error.status === 404 && error.code === 'NOT_FOUND'
+  );
+});
+
+test('the queue and the case carry what the officer screens need: name, progress, requirements, history', async () => {
+  const asked = [];
+  const { reviewModule, applicationId, revision, docs } = await buildWorld({
+    applicantNames: async (ids) => { asked.push(...ids); return new Map([['applicant-1', 'Asha Test']]); }
+  });
+  const { service } = reviewModule;
+  const [item] = await service.queue({ actor: officer });
+  assert.equal(item.applicantName, 'Asha Test');
+  assert.deepEqual(asked, ['applicant-1']);
+  assert.equal(item.documentsTotal, 5);
+  assert.equal(item.documentsVerified, 0);
+  assert.equal(item.respondedDeficiencies, 0);
+  assert.equal('ownerId' in item, false, 'the owner id stays server-side');
+
+  const started = await service.start({ actor: officer, applicationId, expectedRevision: revision });
+  await service.verify({ actor: officer, documentId: docs.MARKSHEET, documentVersion: 1, status: 'VERIFIED_BY_OFFICER' });
+  const [after] = await service.queue({ actor: officer });
+  assert.equal(after.documentsVerified, 1);
+
+  const snapshot = await service.review({ actor: officer, applicationId });
+  assert.equal(snapshot.applicantName, 'Asha Test');
+  assert.ok(snapshot.submittedAt && !Number.isNaN(new Date(snapshot.submittedAt).getTime()), 'submission time is present');
+  assert.ok(snapshot.documentRequirements.some((entry) => entry.type === 'MARKSHEET' && entry.required === true));
+  assert.deepEqual(snapshot.timeline.map((entry) => entry.to), ['DRAFT', 'SUBMITTED', 'UNDER_REVIEW']);
+  assert.equal(snapshot.documents.find((doc) => doc.id === docs.MARKSHEET).mediaType, 'image/png');
+  assert.equal(JSON.stringify(snapshot).includes('applicant-1'), false, 'no owner id in the officer snapshot');
+  assert.equal(started.application.status, 'UNDER_REVIEW');
+});
+
+test('without a name lookup the applicant name is simply absent', async () => {
+  const { reviewModule } = await buildWorld();
+  const [item] = await reviewModule.service.queue({ actor: officer });
+  assert.equal(item.applicantName, null);
+});
+
+test('an officer’s rejection reason reaches the applicant’s own view, and nothing else of the review does', async () => {
+  const { applications, reviewModule, applicationId, revision } = await buildWorld();
+  const { service } = reviewModule;
+  const started = await service.start({ actor: officer, applicationId, expectedRevision: revision });
+  await service.decide({ actor: officer, applicationId, expectedRevision: started.application.revision, decision: 'REJECTED', reason: 'Not a Scheduled Tribe certificate.' });
+  const view = await applications.service.getApplication({ user: applicant }, applicationId);
+  assert.equal(view.status, 'REJECTED');
+  assert.equal(view.timeline.at(-1).reason, 'Not a Scheduled Tribe certificate.');
+  assert.equal(JSON.stringify(view).includes('officer-1'), false, 'no officer identity in the applicant view');
 });

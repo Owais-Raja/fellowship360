@@ -76,7 +76,9 @@ export function applicationDetailView(app, documents, config, requiredFields, ed
     evaluation: evaluationView(app.evaluation),
     documents: documents.map(documentView),
     deficiencies: app.deficiencies.map(applicantDeficiencyView),
-    timeline: app.timeline.map(({ at, from, to, actorRole, revision }) => ({ at, from: from ?? null, to, actorRole, revision })),
+    timeline: app.timeline.map(({ at, from, to, actorRole, revision, reason }) => ({
+      at, from: from ?? null, to, actorRole, revision, ...(to === 'REJECTED' && reason ? { reason } : {})
+    })),
     requirements: {
       demoLabel: config.demoLabel,
       fields: requiredFields,

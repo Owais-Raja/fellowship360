@@ -4,6 +4,8 @@ import { useAuth } from '../../../auth/AuthContext.js';
 import { isReviewer } from '../../../auth/roles.js';
 import { BackLink, PageHeader } from '../../../components/ui/PageHeader.jsx';
 import { buttonStyles } from '../../../components/ui/styles.js';
+import { useMyApplications } from '../../applications/hooks.js';
+import { startAction } from '../../applications/applicantModel.js';
 import { useScheme } from '../hooks.js';
 import { DocumentRequirementsList } from '../components/DocumentRequirementsList.jsx';
 import { RuleSummary } from '../components/RuleSummary.jsx';
@@ -19,12 +21,15 @@ export function SchemeDetailPage({ getStartApplicationHref = defaultStartApplica
   const { code } = useParams();
   const { data: scheme, isPending, isError, error, refetch } = useScheme(code);
   // Officers review applications; only applicants (or visitors) are offered "Start application".
-  const reviewer = isReviewer(useAuth()?.user);
+  const user = useAuth()?.user;
+  const reviewer = isReviewer(user);
+  // An applicant who already started this round is sent to that application, never to a duplicate.
+  const mine = useMyApplications({ enabled: user?.role === 'APPLICANT' });
   const openCycles = scheme ? scheme.cycles.filter((cycle) => cycle.status === 'OPEN') : [];
 
   return (
-    <div className="max-w-page space-y-8">
-      <BackLink to="/schemes">All schemes</BackLink>
+    <div className="space-y-8">
+      <BackLink to="/schemes">{reviewer ? 'All scheme rules' : 'All schemes'}</BackLink>
 
       {isPending ? <LoadingState label="Loading scheme…" /> : null}
 
@@ -45,6 +50,7 @@ export function SchemeDetailPage({ getStartApplicationHref = defaultStartApplica
             description={scheme.description}
           />
 
+          {reviewer ? null : (
           <Reveal as="section" aria-labelledby="apply" className="rounded-xl border border-line bg-surface px-5 py-4">
             <h2 id="apply" className="text-lg font-semibold text-ink">Apply</h2>
             {openCycles.length === 0 ? (
@@ -60,9 +66,15 @@ export function SchemeDetailPage({ getStartApplicationHref = defaultStartApplica
                     {reviewer ? (
                       <p className="text-sm text-ink-muted">Applicants start applications from their own accounts.</p>
                     ) : getStartApplicationHref ? (
-                      <Link to={getStartApplicationHref(cycle)} className={buttonStyles({ variant: 'primary' })}>
-                        Start application<span className="sr-only"> for the {cycle.year} cycle</span>
-                      </Link>
+                      (() => {
+                        const action = startAction(cycle, mine.data);
+                        const existing = action.to !== `/applications/new?cycleId=${encodeURIComponent(cycle.id)}`;
+                        return (
+                          <Link to={existing ? action.to : getStartApplicationHref(cycle)} className={buttonStyles({ variant: action.primary ? 'primary' : 'secondary' })}>
+                            {action.label}<span className="sr-only"> for the {cycle.year} cycle</span>
+                          </Link>
+                        );
+                      })()
                     ) : (
                       <p className="text-sm text-ink-muted">Application creation is not available yet.</p>
                     )}
@@ -71,16 +83,17 @@ export function SchemeDetailPage({ getStartApplicationHref = defaultStartApplica
               </ul>
             )}
           </Reveal>
+          )}
 
           <section aria-labelledby="who-can-apply" className="space-y-3">
-            <h2 id="who-can-apply" className="text-xl font-semibold text-ink">Who can apply</h2>
+            <h2 id="who-can-apply" className="text-xl font-semibold text-ink">{reviewer ? 'Who is eligible' : 'Who can apply'}</h2>
             <div className="rounded-xl border border-line bg-surface p-5">
               <RuleSummary rules={scheme.rules} />
             </div>
           </section>
 
           <section aria-labelledby="documents" className="space-y-3">
-            <h2 id="documents" className="text-xl font-semibold text-ink">Documents you will need</h2>
+            <h2 id="documents" className="text-xl font-semibold text-ink">{reviewer ? 'Documents the applicant must provide' : 'Documents you will need'}</h2>
             <DocumentRequirementsList requirements={scheme.documentRequirements} />
           </section>
 
@@ -88,7 +101,7 @@ export function SchemeDetailPage({ getStartApplicationHref = defaultStartApplica
             <h2 id="ranking" className="text-xl font-semibold text-ink">How applications are ranked</h2>
             <p className="max-w-reading text-base text-ink">{scheme.meritStrategy?.description}</p>
             <p className="max-w-reading text-sm text-ink-muted">
-              Ranking uses values confirmed by an officer, only for applications that pass scrutiny. A ranking is a
+              Ranking uses values confirmed by an officer, only for applications that are approved after review. A ranking is a
               preview, not an award.
             </p>
           </section>

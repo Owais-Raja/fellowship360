@@ -1,11 +1,19 @@
 import { ArrowLeft } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { useNavigationGuard } from '../unsavedChanges.js';
 import { cx } from './styles.js';
 
 /** "← All schemes": the way back from a detail page (used instead of breadcrumbs; hierarchy is one level deep). */
 export function BackLink({ to, children, className }) {
+  const guard = useNavigationGuard();
+  const navigate = useNavigate();
   return (
-    <Link to={to} className={cx('inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:text-primary-hover', className)}>
+    <Link
+      to={to}
+      // Like the shell links: ask first when the page has unsaved edits, otherwise navigate normally.
+      onClick={(event) => { guard(event, () => navigate(to)); }}
+      className={cx('inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:text-primary-hover', className)}
+    >
       <ArrowLeft aria-hidden="true" className="size-4" />
       {children}
     </Link>

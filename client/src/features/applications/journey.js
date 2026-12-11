@@ -5,7 +5,7 @@ export const JOURNEY_STAGES = Object.freeze([
   { id: 'prepare', label: 'Prepare' },
   { id: 'submitted', label: 'Submitted' },
   { id: 'review', label: 'Under review' },
-  { id: 'outcome', label: 'Outcome' }
+  { id: 'outcome', label: 'Decision' }
 ]);
 
 /**
@@ -20,16 +20,16 @@ export function stageForStatus(status) {
     case 'UNDER_REVIEW': return { stage: 'review', index: 2, note: 'An officer is reviewing it' };
     case 'NEEDS_CORRECTION': return { stage: 'review', index: 2, action: 'Correction needed', note: 'Your action is needed' };
     case 'RESUBMITTED': return { stage: 'review', index: 2, note: 'Corrections sent' };
-    case 'APPROVED': return { stage: 'outcome', index: 3, outcome: 'success', note: 'Scrutiny complete' };
-    case 'REJECTED': return { stage: 'outcome', index: 3, outcome: 'error', note: 'Scrutiny complete' };
+    case 'APPROVED': return { stage: 'outcome', index: 3, outcome: 'success', note: 'Review complete' };
+    case 'REJECTED': return { stage: 'outcome', index: 3, outcome: 'error', note: 'Review complete' };
     default: return { stage: 'prepare', index: 0, note: '' };
   }
 }
 
-/** "NFST-2026-27" -> "2026–27 cycle"; the id itself when it has no year. */
+/** "NFST-2026-27" -> "2026–27 round"; the id itself when it has no year. */
 export function cycleLabel(cycleId) {
   const match = typeof cycleId === 'string' ? /(\d{4})-(\d{2})$/.exec(cycleId) : null;
-  if (match) return `${match[1]}–${match[2]} cycle`;
+  if (match) return `${match[1]}–${match[2]} round`;
   return cycleId ?? '';
 }
 
@@ -50,7 +50,7 @@ export function applicationTitle(application, schemeName) {
 
 /** The main thing an applicant can do with an application in this status. */
 export function applicationAction(status) {
-  if (status === 'DRAFT') return { label: 'Continue application', primary: true };
-  if (status === 'NEEDS_CORRECTION') return { label: 'Make corrections', primary: true };
+  if (status === 'DRAFT') return { label: 'Continue your draft', primary: true };
+  if (status === 'NEEDS_CORRECTION') return { label: 'Fix these now', primary: true };
   return { label: 'View application', primary: false };
 }

@@ -186,7 +186,7 @@ export function LoginPage() {
         </StaggerItem>
 
         <StaggerItem as="p" className="border-t border-line pt-4 text-sm text-ink-muted">
-          For your security you are signed out when this page is reloaded. This prototype uses synthetic data only: do not enter real personal details.
+          You stay signed in on this device for up to 2 days. On a shared computer, sign out when you finish. This prototype uses synthetic data only: do not enter real personal details.
         </StaggerItem>
       </Stagger>
     </section>

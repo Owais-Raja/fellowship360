@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { UnsavedChangesProvider } from '../UnsavedChangesProvider.jsx';
+import { useRegisterUnsavedChanges } from '../unsavedChanges.js';
 import { describe, expect, it, vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
 import { Alert, Button, Dialog, EmptyState, ErrorState, ErrorSummary, Field, JourneyTracker, TaskList, Input, PageHeader, Select, SummaryList, Table, Tag, Td, Textarea, Th, buttonStyles } from './index.js';
@@ -107,6 +109,18 @@ describe('Table', () => {
     expect(screen.getByRole('table', { name: 'Review queue' })).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: 'Revision' })).toHaveAttribute('scope', 'col');
   });
+
+  it('scrolls sideways through a keyboard-focusable, named region (WCAG 2.1.1)', () => {
+    render(
+      <Table caption="Ranked applications" hideCaption>
+        <thead><tr><Th>Rank</Th></tr></thead>
+        <tbody><tr><Td>1</Td></tr></tbody>
+      </Table>
+    );
+    const region = screen.getByRole('region', { name: 'Ranked applications' });
+    expect(region).toHaveAttribute('tabindex', '0');
+    expect(region).toContainElement(screen.getByRole('table', { name: 'Ranked applications' }));
+  });
 });
 
 describe('PageHeader', () => {
@@ -118,6 +132,45 @@ describe('PageHeader', () => {
     );
     expect(screen.getByRole('heading', { level: 1, name: 'NFST application' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'My applications' })).toHaveAttribute('href', '/applications');
+  });
+
+  describe('back link and unsaved edits', () => {
+    function DirtyPage({ dirty }) {
+      useRegisterUnsavedChanges(dirty);
+      return <PageHeader title="NFST application" back={{ to: '/applications', label: 'My applications' }} />;
+    }
+    const renderPage = (dirty) => render(
+      <MemoryRouter initialEntries={['/applications/1']}>
+        <UnsavedChangesProvider>
+          <Routes>
+            <Route path="/applications/1" element={<DirtyPage dirty={dirty} />} />
+            <Route path="/applications" element={<h1>All applications</h1>} />
+          </Routes>
+        </UnsavedChangesProvider>
+      </MemoryRouter>
+    );
+
+    it('asks before leaving a page with unsaved edits, and stays when asked to', async () => {
+      renderPage(true);
+      await userEvent.click(screen.getByRole('link', { name: 'My applications' }));
+      expect(screen.getByRole('heading', { name: 'Leave without saving?' })).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'All applications' })).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Stay on this page' }));
+      expect(screen.getByRole('heading', { level: 1, name: 'NFST application' })).toBeInTheDocument();
+    });
+
+    it('leaves once the user confirms', async () => {
+      renderPage(true);
+      await userEvent.click(screen.getByRole('link', { name: 'My applications' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Leave without saving' }));
+      expect(screen.getByRole('heading', { name: 'All applications' })).toBeInTheDocument();
+    });
+
+    it('navigates straight away when nothing is unsaved', async () => {
+      renderPage(false);
+      await userEvent.click(screen.getByRole('link', { name: 'My applications' }));
+      expect(screen.getByRole('heading', { name: 'All applications' })).toBeInTheDocument();
+    });
   });
 });
 

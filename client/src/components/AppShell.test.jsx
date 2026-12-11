@@ -37,7 +37,7 @@ describe('routing in the shell', () => {
     render(<App />);
     expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
     signIn();
-    expect(await screen.findByRole('heading', { name: 'Scholarship schemes' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Schemes' })).toBeInTheDocument();
     expect(window.location.pathname).toBe('/schemes');
   });
 
@@ -103,7 +103,7 @@ function renderShell({ user = applicant, signOut = vi.fn(), at = '/dashboard', p
 describe('header', () => {
   it('marks the current page, has one main landmark and a skip link', () => {
     renderShell();
-    expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('link', { name: 'My applications' })).not.toHaveAttribute('aria-current');
     expect(screen.getAllByRole('main')).toHaveLength(1);
     expect(screen.getByRole('link', { name: 'Skip to main content' })).toHaveAttribute('href', '#main-content');
@@ -143,7 +143,9 @@ describe('header', () => {
 
   it('gives reviewers their own navigation', () => {
     renderShell({ user: { id: 'o1', name: 'Synthetic Officer', role: 'OFFICER' }, at: '/officer/dashboard' });
-    expect(screen.getByRole('link', { name: 'Review queue' })).toHaveAttribute('href', '/officer/review');
+    expect(['Today', 'Cases', 'Merit rankings', 'Scheme rules'].map((name) => screen.getByRole('link', { name }).getAttribute('href')))
+      .toEqual(['/officer/dashboard', '/officer/cases', '/officer/merit', '/schemes']);
+    expect(screen.queryByRole('link', { name: 'Review queue' })).toBeNull();
     expect(screen.getByRole('link', { name: 'TribalScholar AI' })).toHaveAttribute('href', '/officer/dashboard');
     expect(screen.queryByRole('link', { name: 'My applications' })).toBeNull();
   });

@@ -7,7 +7,7 @@
 import '@testing-library/jest-dom/vitest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import dashboardExamples from '../../../../../server/src/modules/reports/fixtures/dashboard-examples.json';
 import { AiAnalysisPanel } from '../AiAnalysisPanel.jsx';
@@ -16,7 +16,7 @@ import { deriveAiPanelState, describeAiError } from '../panelContract.js';
 import real from '../mocks/realReports.json';
 import { EvidencePanel } from '../../ocr/EvidencePanel.jsx';
 import { extractionFixtures } from '../../ocr/mocks/extractionFixtures.js';
-import { OfficerReviewApp } from '../../review/OfficerReviewApp.jsx';
+import { CasePage } from '../../review/CasePage.jsx';
 import { ApplicantDashboard, OfficerDashboard } from '../../dashboard/index.js';
 
 afterEach(cleanup);
@@ -42,9 +42,17 @@ const officerApi = (overrides = {}) => ({
   ...overrides
 });
 
-async function openOfficerCase(api) {
-  render(<MemoryRouter><OfficerReviewApp api={api} EvidencePanel={EvidencePanel} AiAnalysisPanel={AiAnalysisPanel} /></MemoryRouter>);
-  fireEvent.click(await screen.findByRole('button', { name: /^app-b,/ }));
+// The officer's case lives at its own address; `tab` picks the tab the step is about.
+async function openOfficerCase(api, tab = 'overview') {
+  const client = new QueryClient({ defaultOptions: { queries: { retryDelay: 0 } } });
+  render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[`/officer/cases/app-b?tab=${tab}`]}>
+        <Routes><Route path="/officer/cases/:id" element={<CasePage api={api} EvidencePanel={EvidencePanel} AiAnalysisPanel={AiAnalysisPanel} />} /></Routes>
+      </MemoryRouter>
+    </QueryClientProvider>
+  );
+  await screen.findByRole('heading', { level: 1 });
 }
 
 describe('step 2: applicant checks the application', () => {
@@ -70,7 +78,7 @@ describe('step 2: applicant checks the application', () => {
 
 describe('step 3: officer analyses the application', () => {
   it('shows the extracted value against the declared one before any AI is run', async () => {
-    await openOfficerCase(officerApi());
+    await openOfficerCase(officerApi(), 'documents');
     expect(await screen.findByText(/Difference 6 points/i)).toBeInTheDocument();
   });
 
@@ -90,7 +98,7 @@ describe('step 3: officer analyses the application', () => {
     const draft = real.officerAnalysis.correctionDrafts[0];
     expect(screen.getByDisplayValue(draft.message)).toBeInTheDocument();
     expect(api.deficiency).not.toHaveBeenCalled();
-    fireEvent.change(screen.getByLabelText('Expected action'), { target: { value: 'Upload a clear replacement.' } });
+    fireEvent.change(screen.getByLabelText(/What the applicant should do/, { selector: 'textarea' }), { target: { value: 'Upload a clear replacement.' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send correction' }));
     await waitFor(() => expect(api.deficiency).toHaveBeenCalledTimes(1));
     expect(api.deficiency.mock.calls[0][2][0]).toMatchObject({
@@ -117,8 +125,8 @@ describe('step 4: a replaced document makes the old analysis stale', () => {
 
   it('a replacement never shows the old version\'s extraction', async () => {
     const replaced = reviewOf({ documents: [{ id: 'doc-marksheet', type: 'MARKSHEET', version: 2, isCurrent: true, verificationStatus: 'PENDING_REVIEW' }] });
-    await openOfficerCase(officerApi({ review: vi.fn().mockResolvedValue(replaced) }));
-    await screen.findByText(/version 2/);
+    await openOfficerCase(officerApi({ review: vi.fn().mockResolvedValue(replaced) }), 'documents');
+    expect((await screen.findAllByText(/version 2/)).length).toBeGreaterThan(0);
     expect(screen.queryByText(/Difference 6 points/i)).toBeNull();
   });
 });
@@ -130,9 +138,10 @@ describe('step 5: AI fails and the officer can still work', () => {
       await openOfficerCase(officerApi({ analyse: vi.fn().mockRejectedValue(failure) }));
       fireEvent.click(await screen.findByRole('button', { name: 'Analyse application' }));
       expect((await screen.findAllByText(describeAiError(failure).title)).length).toBeGreaterThan(0);
-      const manual = within(screen.getByRole('region', { name: 'Request correction' }));
+      fireEvent.click(screen.getByRole('link', { name: /^Corrections/ }));
+      const manual = within(screen.getByRole('region', { name: 'Ask the applicant for a correction' }));
       expect(manual.getByRole('button', { name: 'Send correction' })).toBeInTheDocument();
-      expect(manual.getByLabelText('Reason')).toBeEnabled();
+      expect(manual.getByLabelText('What is wrong')).toBeEnabled();
     });
   }
 });
@@ -147,7 +156,7 @@ describe('step 7: dashboards', () => {
     wrap(<OfficerDashboard api={{ officer: async () => data }} />);
     await screen.findByRole('heading', { name: 'NFST' });
     for (const card of data.cards) {
-      const link = screen.getAllByRole('link').find((item) => item.getAttribute('href') === `/officer/review?schemeCode=${card.schemeCode}&status=${card.status}`);
+      const link = screen.getAllByRole('link').find((item) => item.getAttribute('href') === `/officer/cases?schemeCode=${card.schemeCode}&status=${card.status}`);
       expect(link).toBeDefined();
       expect(within(link).getByText(String(card.count), { selector: 'span' })).toBeInTheDocument();
     }
@@ -156,7 +165,8 @@ describe('step 7: dashboards', () => {
   it('applicant sees the one correction waiting', async () => {
     const data = dashboardExamples['GET /dashboard/applicant'].response200.data;
     wrap(<ApplicantDashboard api={{ applicant: async () => data }} />);
-    expect(await screen.findByTestId('total-corrections')).toHaveTextContent('1');
+    const next = await screen.findByRole('region', { name: 'Do this next' });
+    expect(next).toHaveTextContent('Fix 1 thing the officer asked about');
   });
 });
 

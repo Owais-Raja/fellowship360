@@ -12,12 +12,13 @@ afterEach(cleanup);
 const details = fixtures['GET /applications/:id'];
 const draft = details.draftComplete.data;
 const responded = details.responded.data;
+const correctionApp = details.needsCorrection.data;
 const submitted = details.submitted.data;
 const emptyNos = fixtures['POST /applications'].response201.data;
 const { draftMismatch, draftClean, draftStale, correction } = aiCheckReports;
 
 const aiError = (code) => new ApiError({ ...aiCheckErrors[code], message: 'server text that must not be shown', requestId: 'req-ai-1' });
-const step = (name) => userEvent.click(screen.getByRole('button', { name: new RegExp(name) }));
+const step = (name) => userEvent.click(screen.getByRole('link', { name: new RegExp(name) }));
 const checkPanel = () => screen.getByRole('region', { name: 'Check my application (optional)' });
 const aiPath = (application) => `/applications/${application.id}/ai-check`;
 
@@ -166,31 +167,49 @@ describe('ApplicationPage: Check my application', () => {
   });
 
   it('is not offered once the application is submitted', async () => {
-    await openSubmitStep(submitted, {});
+    renderApp(`/applications/${submitted.id}`, { request: fakeRequest({ [`GET /applications/${submitted.id}`]: submitted }) });
+    await screen.findByRole('heading', { name: `${submitted.schemeCode} application` });
     expect(screen.queryByRole('region', { name: 'Check my application (optional)' })).toBeNull();
+  });
+
+  it('comes before the Submit button, so it is read first', async () => {
+    await openSubmitStep(draft, { [`GET ${aiPath(draft)}`]: null });
+    const panel = checkPanel();
+    const submit = screen.getByRole('button', { name: 'Submit application' });
+    expect(panel.compareDocumentPosition(submit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
 
 describe('ApplicationPage: correction mode', () => {
+  const openCorrection = async (application, table) => {
+    const request = fakeRequest({ [`GET /applications/${application.id}`]: application, ...table });
+    renderApp(`/applications/${application.id}`, { request });
+    await screen.findByRole('heading', { name: `${application.schemeCode} application` });
+    return request;
+  };
+
   it('explains the scope and points only in-scope findings to editable items', async () => {
-    await openSubmitStep(responded, { [`GET ${aiPath(responded)}`]: correction.data });
-    expect(screen.getByTestId('correction-mode').textContent).toMatch(/change only the items the officer asked about/);
+    await openCorrection(responded, { [`GET ${aiPath(responded)}`]: correction.data });
+    expect(screen.getByText(/change only what the officer asked about/)).toBeTruthy();
     const findings = await within(checkPanel()).findAllByTestId('ai-finding');
     expect(within(findings[0]).getByRole('link', { name: /Go to Postgraduate percentage/ })).toBeTruthy();
     expect(within(findings[1]).queryByRole('link')).toBeNull();
     expect(findings[1].textContent).toMatch(/cannot change this item at the moment/);
   });
 
-  it('opens the right step from correction and checklist links', async () => {
-    await openSubmitStep(responded, { [`GET ${aiPath(responded)}`]: null });
-    const corrections = screen.getByRole('region', { name: 'Corrections requested by the officer' });
-    await userEvent.click(within(corrections).getByRole('link', { name: 'Go to Marksheet' }));
+  it('opens the right step from the checklist and from a finding', async () => {
+    await openCorrection(correctionApp, { [`GET ${aiPath(correctionApp)}`]: null });
+    const checklist = screen.getByRole('region', { name: /Fix 1 thing/ });
+    await userEvent.click(within(checklist).getByRole('link', { name: /Upload a new marksheet/ }));
     expect(await screen.findByTestId('document-state-MARKSHEET')).toBeTruthy();
-    await userEvent.click(within(corrections).getByRole('link', { name: 'Go to the field' }));
+    await userEvent.click(within(checklist).getByRole('link', { name: /Change postgraduate percentage/i }));
     expect(document.activeElement).toBe(await screen.findByLabelText(/Postgraduate percentage/));
     cleanup();
 
-    await openSubmitStep(emptyNos, { [`GET ${aiPath(emptyNos)}`]: null });
+    const request = fakeRequest({ [`GET /applications/${emptyNos.id}`]: emptyNos, [`GET ${aiPath(emptyNos)}`]: null });
+    renderApp(`/applications/${emptyNos.id}`, { request });
+    await screen.findByRole('heading', { name: `${emptyNos.schemeCode} application` });
+    await step('Review and submit');
     await userEvent.click(screen.getByRole('link', { name: 'Family income certificate' }));
     expect(await screen.findByTestId('document-state-INCOME_CERTIFICATE')).toBeTruthy();
   });

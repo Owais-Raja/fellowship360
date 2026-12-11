@@ -125,7 +125,12 @@ function CompletedExtraction({ extraction, declared }) {
       {candidates.length === 0 ? (
         <p className="text-sm text-ink">No fields were recognised in this document. Review it manually.</p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-line">
+        <div
+          role="region"
+          aria-label="Declared values compared with values read from the document"
+          tabIndex={0}
+          className="overflow-x-auto rounded-lg border border-line focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        >
           <table className="w-full min-w-[32rem] text-left text-sm text-ink">
             <caption className="sr-only">Declared values compared with values read from the document</caption>
             <thead className="bg-surface-muted text-ink-muted">

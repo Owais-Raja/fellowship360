@@ -30,6 +30,15 @@ test('approved decision is gated, rejection requires a reason, and actor is reco
   errorCode(() => prepareDecision({ ...args, decision: 'REJECTED', reason: '' }), 'INVALID_INPUT');
 });
 
+test('approval needs no reason, rejection still does', () => {
+  const args = { ...base, expectedRevision: 7, decision: 'APPROVED', actor, now };
+  assert.equal(prepareDecision({ ...args, reason: undefined }).reason, '');
+  assert.equal(prepareDecision({ ...args, reason: '   ' }).reason, '');
+  assert.equal(prepareDecision({ ...args, reason: ' Looks complete. ' }).reason, 'Looks complete.');
+  errorCode(() => prepareDecision({ ...args, decision: 'REJECTED', reason: undefined }), 'INVALID_INPUT');
+  errorCode(() => prepareDecision({ ...args, decision: 'REJECTED', reason: '  ' }), 'INVALID_INPUT');
+});
+
 test('NFST merit sorts descending with exact competition ties and exclusions', () => {
   const strategy = { id: 'NFST_PG_PERCENT_DESC', inputSource: 'OFFICER_CONFIRMED', tieMethod: 'COMPETITION', sortKeys: [{ field: input.field, direction: 'DESC' }] };
   const approved = (id, value, version = 2) => ({ ...application, id, status: 'APPROVED', confirmedInputs: [{ ...input, value, sourceDocumentVersion: version }] });
@@ -54,4 +63,33 @@ test('NOS merit sorts ascending QS rank then descending percentage', () => {
   const applications = [make('a', 200, 80), make('b', 100, 70), make('c', 100, 75)];
   const documentsByApplication = Object.fromEntries(applications.map(({ id }) => [id, [verified]]));
   assert.deepEqual(meritPreview({ cycleId: 'cycle-1', schemeVersion: 1, strategy, applications, documentsByApplication, generatedAt: now }).ranked.map(({ applicationId }) => applicationId), ['c', 'b', 'a']);
+});
+
+test('a confirmation goes stale when the applicant later changes the declared value (spec §7)', () => {
+  const declared = (value) => ({ ...application, declaredData: { academics: { pgPercent: value } } });
+  const confirmed = { ...input, value: 72, declaredAtConfirmation: 78 };
+  const gate = (app, inputs = [confirmed]) => approvalGate({ ...base, application: app, confirmedInputs: inputs });
+
+  // Unchanged declared value: an OCR-corrected confirmation (72 confirmed vs 78 declared) stays valid.
+  assert.equal(gate(declared(78)).pass, true);
+  // Applicant changed the declared value after confirmation: officer must re-confirm.
+  const stale = gate(declared(79));
+  assert.equal(stale.pass, false);
+  assert.ok(stale.reasons.some((reason) => /declared value changed/i.test(reason) && /academics\.pgPercent/.test(reason)), stale.reasons.join('; '));
+  // Records confirmed before this check existed carry no snapshot and are not retroactively invalidated.
+  assert.equal(gate(declared(79), [{ ...input }]).pass, true);
+  // Same rule reaches the decision.
+  const args = { ...base, application: declared(79), confirmedInputs: [confirmed], expectedRevision: 7, decision: 'APPROVED', reason: 'ok', actor, now };
+  errorCode(() => prepareDecision(args), 'APPROVAL_BLOCKED');
+});
+
+test('merit excludes a case whose confirmation predates a declared-value change', () => {
+  const strategy = { id: 'S', inputSource: 'OFFICER_CONFIRMED', tieMethod: 'COMPETITION', sortKeys: [{ field: input.field, direction: 'DESC' }] };
+  const make = (id, declaredNow) => ({ ...application, id, status: 'APPROVED', declaredData: { academics: { pgPercent: declaredNow } },
+    confirmedInputs: [{ ...input, declaredAtConfirmation: 78 }] });
+  const applications = [make('fresh', 78), make('changed', 80)];
+  const documentsByApplication = Object.fromEntries(applications.map(({ id }) => [id, [verified]]));
+  const result = meritPreview({ cycleId: 'cycle-1', schemeVersion: 1, strategy, applications, documentsByApplication, generatedAt: now });
+  assert.deepEqual(result.ranked.map(({ applicationId }) => applicationId), ['fresh']);
+  assert.deepEqual(result.excluded, [{ applicationId: 'changed', reason: 'Incomplete or stale confirmed ranking inputs' }]);
 });

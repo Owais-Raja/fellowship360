@@ -27,7 +27,7 @@ export function NewApplicationPage() {
 
   return (
     <div className="max-w-reading space-y-6">
-      <PageHeader back={{ to: '/schemes', label: 'All schemes' }} title="Start an application" />
+      <PageHeader back={{ to: '/schemes', label: 'All schemes' }} title={scheme ? `Start your ${scheme.code} application` : 'Start an application'} />
       {schemes.isPending ? <LoadingState label="Loading scheme…" /> : null}
       {schemes.isError ? <ErrorState title="The scheme could not be loaded" error={schemes.error} onRetry={() => schemes.refetch()} /> : null}
       {schemes.data && !scheme ? (
@@ -45,10 +45,13 @@ export function NewApplicationPage() {
             </div>
           </div>
           <div className="space-y-4 px-5 py-4">
-            <ul className="list-disc space-y-1 pl-5 text-sm text-ink">
-              <li>You can have one application per scheme and cycle.</li>
-              <li>Your draft is saved only when you select Save. Nothing is sent to an officer until you submit.</li>
-            </ul>
+            <p className="text-sm font-semibold text-ink">What happens next</p>
+            <ol className="space-y-2 text-sm text-ink">
+              <li className="flex gap-3"><span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-full border-2 border-line-strong text-xs font-semibold text-ink-muted">1</span><span>We create a <b>draft</b>. Only you can see it.</span></li>
+              <li className="flex gap-3"><span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-full border-2 border-line-strong text-xs font-semibold text-ink-muted">2</span><span>You fill in your details and upload your documents. Your answers are saved when you select Save.</span></li>
+              <li className="flex gap-3"><span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-full border-2 border-line-strong text-xs font-semibold text-ink-muted">3</span><span>You <b>submit</b> when you are ready. An officer then reviews it.</span></li>
+            </ol>
+            <p className="text-sm text-ink-muted">You can have one application per scheme and round.</p>
             <Collapse show={duplicate}>
               {duplicate ? (
                 <Alert tone="warning" role="alert" actions={existing ? <Link to={`/applications/${existing.id}`} className={linkStyles}>Open your existing application</Link> : null}>
@@ -64,7 +67,7 @@ export function NewApplicationPage() {
               disabled={create.isPending || duplicate}
               onClick={() => create.mutate({ schemeCode: scheme.code, cycleId }, { onSuccess: (detail) => navigate(`/applications/${detail.id}`) })}
             >
-              {create.isPending ? 'Creating…' : 'Create draft'}
+              {create.isPending ? 'Creating…' : 'Create my draft'}
             </Button>
           </div>
         </Reveal>

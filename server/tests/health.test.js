@@ -65,4 +65,15 @@ describe('API starter health and error envelopes', () => {
     expect(response.body.error.code).toBe(ERROR_CODES.VALIDATION_ERROR);
     expect(response.body.meta.requestId).toBeTruthy();
   });
+
+  it('returns 413 PAYLOAD_TOO_LARGE (not 500) when the JSON body exceeds the limit', async () => {
+    const response = await request(app)
+      .post('/api/v1/health')
+      .set('Content-Type', 'application/json')
+      .send(JSON.stringify({ filler: 'x'.repeat(1_100_000) }));
+
+    expect(response.status).toBe(413);
+    expect(response.body.error.code).toBe(ERROR_CODES.PAYLOAD_TOO_LARGE);
+    expect(response.body.meta.requestId).toBeTruthy();
+  });
 });

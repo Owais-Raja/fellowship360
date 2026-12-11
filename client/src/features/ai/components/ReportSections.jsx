@@ -147,7 +147,12 @@ export function RuleChecksSection({ ruleChecks }) {
 export function EvidenceSection({ evidence }) {
   return (
     <Section title="Evidence used" count={evidence.length}>
-      <div className="overflow-x-auto">
+      <div
+        role="region"
+        aria-label="Evidence supplied to the analysis"
+        tabIndex={0}
+        className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      >
         <table className="w-full min-w-[30rem] text-left text-sm">
           <caption className="sr-only">Evidence supplied to the analysis</caption>
           <thead className="text-sm text-ink-muted">

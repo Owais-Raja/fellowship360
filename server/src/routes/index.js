@@ -86,6 +86,7 @@ export function createApiRouter({
     ai,
     ocr: ocr.service,
     repository: reviewRepository,
+    applicantNames: userRepository.namesByIds,
     ...(appendAudit ? { appendAudit } : {})
   });
   router.use('/officer', review.router({ Router, authenticate: auth.authenticate }));

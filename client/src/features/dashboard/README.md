@@ -27,7 +27,7 @@ Add a "Dashboard" link in the header for each role, pointing at the route above.
 
 ## Cards link to the filtered queue
 
-A card links to `/officer/review?schemeCode=NFST&status=SUBMITTED`. The names are the ones the server's `queueFilter` uses (and `GET /officer/applications` accepts). **Member 4:** `OfficerReviewApp` keeps its filters in React state, so it ignores these query parameters today. To make the link land on the filtered list, start its `filters` state from `useSearchParams()` (`schemeCode`, `status`). Until then a card opens the unfiltered queue.
+A card links to `/officer/cases?schemeCode=NFST&status=SUBMITTED`. The names are the ones the server's `queueFilter` uses (and `GET /officer/applications` accepts). The Cases page reads them from the address (`schemeCode`, `status`), so the number on the card and the list it opens agree. The old `/officer/review` address redirects to `/officer/cases` and keeps the query.
 
 ## Checks
 

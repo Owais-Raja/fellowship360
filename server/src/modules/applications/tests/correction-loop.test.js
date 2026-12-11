@@ -130,4 +130,29 @@ describe('correction, replacement and resubmission', () => {
     expect(edited.declaredData.academics.pgPercent).toBe(72);
     await client.post(`/applications/${id}/resubmit`, { expectedRevision: edited.revision }).expect(200);
   });
+
+  it('shows the officer’s reason to the applicant on a rejection, and only on a rejection', async () => {
+    const rejected = await submittedCase();
+    let review = await rejected.ports.transitionApplication({ applicationId: rejected.id, expectedRevision: rejected.revision, to: 'UNDER_REVIEW', actor: officer });
+    review = await rejected.ports.transitionApplication({
+      applicationId: rejected.id, expectedRevision: review.application.revision, to: 'REJECTED', actor: officer, reason: 'The category certificate is not from a competent authority.'
+    });
+    expect(review.application.status).toBe('REJECTED');
+    const detail = (await rejected.client.get(`/applications/${rejected.id}`)).body.data;
+    expect(detail.timeline.at(-1)).toEqual(expect.objectContaining({ to: 'REJECTED', reason: 'The category certificate is not from a competent authority.' }));
+    expect(detail.timeline.slice(0, -1).every((entry) => !('reason' in entry))).toBe(true);
+
+    // An approval note is internal: it never reaches the applicant.
+    const approved = await submittedCase();
+    let second = await approved.ports.transitionApplication({ applicationId: approved.id, expectedRevision: approved.revision, to: 'UNDER_REVIEW', actor: officer });
+    for (const documentId of Object.values(approved.documents)) {
+      const current = second.documents.find((doc) => doc.id === documentId && doc.isCurrent);
+      second = await approved.ports.recordDocumentVerification({ documentId, documentVersion: current.version, status: 'VERIFIED_BY_OFFICER', expectedRevision: second.application.revision, actor: officer });
+    }
+    second = await approved.ports.transitionApplication({ applicationId: approved.id, expectedRevision: second.application.revision, to: 'APPROVED', actor: officer, reason: 'Internal note' });
+    expect(second.application.status).toBe('APPROVED');
+    const view = (await approved.client.get(`/applications/${approved.id}`)).body.data;
+    expect(JSON.stringify(view)).not.toContain('Internal note');
+    expect(view.timeline.every((entry) => !('reason' in entry))).toBe(true);
+  });
 });

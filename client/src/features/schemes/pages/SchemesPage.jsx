@@ -1,17 +1,27 @@
+import { useAuth } from '../../../auth/AuthContext.js';
+import { isReviewer } from '../../../auth/roles.js';
 import { Stagger } from '../../../components/motion/index.js';
 import { PageHeader } from '../../../components/ui/PageHeader.jsx';
+import { useMyApplications } from '../../applications/hooks.js';
 import { useSchemes } from '../hooks.js';
 import { SchemeCard } from '../components/SchemeCard.jsx';
 import { EmptyState, ErrorState, LoadingState } from '../components/StateViews.jsx';
 
 export function SchemesPage() {
   const { data, isPending, isError, error, refetch } = useSchemes();
+  // Officers use this page as a reference for what a case is checked against; applicants use it to choose a scheme.
+  const user = useAuth()?.user;
+  const reviewer = isReviewer(user);
+  // An applicant's own applications decide what each card's button says (start, or carry on).
+  const mine = useMyApplications({ enabled: user?.role === 'APPLICANT' });
 
   return (
-    <div className="max-w-page space-y-6">
+    <div className="space-y-6">
       <PageHeader
-        title="Scholarship schemes"
-        description="Choose a scheme to see who can apply and which documents you will need."
+        title={reviewer ? 'Scheme rules' : 'Schemes'}
+        description={reviewer
+          ? 'The rules and required documents each scheme checks a case against. For reference only; nothing here changes a case.'
+          : 'Choose a scheme to see who can apply and which documents you will need.'}
       />
 
       {isPending ? <LoadingState label="Loading schemes…" /> : null}
@@ -21,8 +31,13 @@ export function SchemesPage() {
       ) : null}
       {data && data.length > 0 ? (
         <Stagger step={0.07} className="grid gap-4 md:grid-cols-2">
-          {data.map((scheme) => <SchemeCard key={scheme.code} scheme={scheme} />)}
+          {data.map((scheme) => <SchemeCard key={scheme.code} scheme={scheme} mine={mine.data} />)}
         </Stagger>
+      ) : null}
+      {data && data.length > 0 && !reviewer ? (
+        <p className="max-w-reading rounded-xl border border-info-line bg-info-subtle px-4 py-3 text-sm text-ink">
+          <span className="font-semibold">These schemes use demo rules.</span> The official scheme notification always decides.
+        </p>
       ) : null}
     </div>
   );

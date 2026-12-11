@@ -23,5 +23,12 @@ export const userRepository = {
     return user;
   }),
   findByEmail: (email) => User.findOne({ email }).select('+passwordHash'),
-  findById: (id) => mongoose.isValidObjectId(id) ? User.findById(id) : null
+  findById: (id) => mongoose.isValidObjectId(id) ? User.findById(id) : null,
+  /** Display names for officer screens: Map(id -> name). Unknown ids are simply absent. */
+  namesByIds: async (ids) => {
+    const valid = [...new Set(ids)].filter((id) => mongoose.isValidObjectId(id));
+    if (!valid.length) return new Map();
+    const users = await User.find({ _id: { $in: valid } }).select('name').lean();
+    return new Map(users.map((user) => [String(user._id), user.name]));
+  }
 };

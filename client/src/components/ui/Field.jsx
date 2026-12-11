@@ -1,6 +1,7 @@
 import { useId, useMemo } from 'react';
 import { ChevronDown, CircleAlert, Lock } from 'lucide-react';
 import { RingOnce } from '../motion/RingOnce.jsx';
+import { InfoTip } from './InfoTip.jsx';
 import { Tag } from './Tag.jsx';
 import { FieldContext, useFieldContext } from './fieldContext.js';
 import { controlStyles, cx } from './styles.js';
@@ -11,10 +12,11 @@ import { controlStyles, cx } from './styles.js';
  * and aria-invalid automatically. Order follows GOV.UK: label, hint, error, control.
  *
  * Mark optional fields with `optional` instead of marking required ones.
+ * `help` adds an "i" button beside the label that opens that explanation (what the field is for and what to enter).
  * `locked` adds a lock icon inside the control (it cannot be changed). `flagged` marks the
  * field an officer asked about: an amber tag beside the label and an amber ring that plays once.
  */
-export function Field({ id, label, hint, hintHidden = false, error, optional = false, locked = false, flagged = false, flaggedLabel = 'Officer asked about this', children, className }) {
+export function Field({ id, label, help, hint, hintHidden = false, error, optional = false, locked = false, flagged = false, flaggedLabel = 'Officer asked about this', children, className }) {
   const generatedId = useId();
   const controlId = id ?? generatedId;
   const hintId = hint ? `${controlId}-hint` : undefined;
@@ -28,20 +30,14 @@ export function Field({ id, label, hint, hintHidden = false, error, optional = f
   return (
     <FieldContext.Provider value={context}>
       <div className={cx('space-y-1.5', className)}>
-        {flagged ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <label htmlFor={controlId} className="block text-sm font-medium text-ink">
-              {label}
-              {optional ? <span className="font-normal text-ink-muted"> (optional)</span> : null}
-            </label>
-            <Tag tone="warning">{flaggedLabel}</Tag>
-          </div>
-        ) : (
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
           <label htmlFor={controlId} className="block text-sm font-medium text-ink">
             {label}
             {optional ? <span className="font-normal text-ink-muted"> (optional)</span> : null}
           </label>
-        )}
+          {flagged ? <Tag tone="warning">{flaggedLabel}</Tag> : null}
+          {help ? <InfoTip label={typeof label === 'string' ? label : 'this field'}>{help}</InfoTip> : null}
+        </div>
         {hint ? <p id={hintId} className={hintHidden ? 'sr-only' : 'text-sm text-ink-muted'}>{hint}</p> : null}
         {error ? (
           <p id={errorId} className="flex items-start gap-1.5 text-sm font-medium text-error-ink">

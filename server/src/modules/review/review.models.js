@@ -23,6 +23,9 @@ export function defineReviewModels(db) {
     sourceDocumentId: { type: String, required: true },
     sourceDocumentVersion: { type: Number, required: true, min: 1 },
     ocrOverrideReason: { type: String, default: null },
+    // Declared value when the officer confirmed; a later change makes the confirmation stale.
+    // No default on purpose: records confirmed before this field existed must stay without it.
+    declaredAtConfirmation: { type: Schema.Types.Mixed },
     confirmed: { type: actorStampSchema, required: true }
   });
 
@@ -31,7 +34,8 @@ export function defineReviewModels(db) {
     documentVersion: { type: Number, required: true, min: 1 },
     status: { type: String, required: true },
     method: { type: String, required: true },
-    reason: { type: String, required: true },
+    // Empty when the officer verified without a note (a note is required only when flagging).
+    reason: { type: String, default: '' },
     evidenceRef: { type: String, default: null },
     actorId: { type: String, required: true },
     at: { type: String, required: true }
@@ -48,7 +52,8 @@ export function defineReviewModels(db) {
     applicationId: { type: String, required: true },
     expectedRevision: { type: Number, required: true, min: 1 },
     decision: { type: String, enum: ['APPROVED', 'REJECTED'], required: true },
-    reason: { type: String, required: true },
+    // Empty for an approval without a note; a rejection always carries one.
+    reason: { type: String, default: '' },
     actorId: { type: String, required: true },
     at: { type: String, required: true }
   });

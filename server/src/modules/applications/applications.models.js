@@ -51,7 +51,8 @@ export function defineApplicationModels(db) {
     from: { type: String, default: null },
     to: { type: String, enum: Object.values(APPLICATION_STATUS), required: true },
     actorRole: { type: String, enum: Object.values(ROLES), required: true },
-    revision: { type: Number, required: true }
+    revision: { type: Number, required: true },
+    reason: String // officer's reason, stored only on a rejection
   });
 
   const applicationSchema = new Schema({

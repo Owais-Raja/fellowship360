@@ -1,4 +1,4 @@
-import { ReviewError } from './review.mjs';
+import { ReviewError, declaredValueAt } from './review.mjs';
 
 const present = (value) => value !== null && value !== undefined && value !== '';
 const confirmedByField = (inputs) => new Map(inputs.map((input) => [input.field, input]));
@@ -9,6 +9,15 @@ export function currentConfirmedInput(input, documents) {
     && document.version === input.sourceDocumentVersion
     && document.isCurrent
     && document.verificationStatus === 'VERIFIED_BY_OFFICER');
+}
+
+/**
+ * True when the applicant changed the declared value after the officer confirmed it. Confirmations made
+ * before this check existed carry no snapshot and are left alone.
+ */
+export function declaredChangedSinceConfirmation(input, application) {
+  if (!Object.hasOwn(input, 'declaredAtConfirmation')) return false;
+  return !Object.is(declaredValueAt(application, input.field), input.declaredAtConfirmation ?? null);
 }
 
 export function approvalGate({ application, documentRequirements, documents, deficiencies, confirmedInputs, evaluateConfirmedEligibility }) {
@@ -27,6 +36,11 @@ export function approvalGate({ application, documentRequirements, documents, def
   if (confirmedInputs.some((input) => !currentConfirmedInput(input, documents))) {
     reasons.push('Confirmed input references a missing, stale, or unverified document');
   }
+  for (const input of confirmedInputs) {
+    if (declaredChangedSinceConfirmation(input, application)) {
+      reasons.push(`The applicant's declared value changed after ${input.field} was confirmed; confirm it again`);
+    }
+  }
   if (typeof evaluateConfirmedEligibility !== 'function') {
     reasons.push('Confirmed eligibility evaluation is unavailable');
   } else {
@@ -43,14 +57,16 @@ export function prepareDecision({ application, expectedRevision, decision, reaso
   if (application.revision !== expectedRevision) throw new ReviewError('STALE_REVISION', 'Application revision changed; refresh the review');
   if (application.status !== 'UNDER_REVIEW') throw new ReviewError('INVALID_STATE', 'Application must be under review');
   if (!['APPROVED', 'REJECTED'].includes(decision)) throw new ReviewError('INVALID_INPUT', 'Invalid decision');
-  if (typeof reason !== 'string' || !reason.trim()) throw new ReviewError('INVALID_INPUT', 'Decision reason is required');
+  // Approval is backed by the gate below, so its note is optional; a rejection must say why.
+  const note = typeof reason === 'string' ? reason.trim() : '';
+  if (decision === 'REJECTED' && !note) throw new ReviewError('INVALID_INPUT', 'A reason is required to reject an application');
   if (decision === 'APPROVED') {
     const gate = approvalGate({ application, documentRequirements, documents, deficiencies, confirmedInputs, evaluateConfirmedEligibility });
     if (!gate.pass) throw new ReviewError('APPROVAL_BLOCKED', gate.reasons.join('; '));
   }
   const at = new Date(now);
   if (Number.isNaN(at.getTime())) throw new ReviewError('INVALID_INPUT', 'Invalid decision time');
-  return { applicationId: application.id, expectedRevision, decision, reason: reason.trim(), actorId: actor.id, at: at.toISOString() };
+  return { applicationId: application.id, expectedRevision, decision, reason: note, actorId: actor.id, at: at.toISOString() };
 }
 
 export function meritPreview({ cycleId, schemeVersion, strategy, applications, documentsByApplication, generatedAt }) {
@@ -71,6 +87,7 @@ export function meritPreview({ cycleId, schemeVersion, strategy, applications, d
     const inputs = confirmedByField(application.confirmedInputs || []);
     const ranking = strategy.sortKeys.map(({ field }) => inputs.get(field));
     if (!exclusion && ranking.some((input) => !input || !currentConfirmedInput(input, documents)
+      || declaredChangedSinceConfirmation(input, application)
       || typeof input.value !== 'number' || !Number.isFinite(input.value))) {
       exclusion = 'Incomplete or stale confirmed ranking inputs';
     }

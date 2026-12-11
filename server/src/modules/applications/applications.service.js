@@ -171,7 +171,10 @@ export function createApplicationsService({
     return saved;
   }
 
-  const timelineEntry = (at, from, to, actorRole, revision) => ({ at, from, to, actorRole, revision });
+  // `reason` is the officer's reason for a rejection, the only decision note an applicant is shown.
+  const timelineEntry = (at, from, to, actorRole, revision, reason) => ({
+    at, from, to, actorRole, revision, ...(reason ? { reason } : {})
+  });
 
   async function detail(app) {
     const [documents, config] = await Promise.all([repository.listDocuments(app.id), cycleConfig(app.cycleId)]);
@@ -483,7 +486,7 @@ export function createApplicationsService({
    * M3 does not write an audit event here: M5 writes REVIEW_STARTED / CORRECTION_REQUESTED /
    * SCRUTINY_APPROVED / SCRUTINY_REJECTED in the same session.
    */
-  async function transitionApplication({ applicationId, expectedRevision, to, actor, deficiencies, session }) {
+  async function transitionApplication({ applicationId, expectedRevision, to, actor, deficiencies, reason, session }) {
     requireReviewer(actor);
     requireRevision(expectedRevision);
     if (!OFFICER_TARGETS.includes(to)) throw createConflictError(`Officers cannot move an application to ${String(to)}`);
@@ -495,7 +498,8 @@ export function createApplicationsService({
       const at = now();
       const next = structuredClone(app);
       Object.assign(next, { status: to, revision: app.revision + 1, updatedAt: at });
-      next.timeline.push(timelineEntry(at, app.status, to, actor.role, next.revision));
+      next.timeline.push(timelineEntry(at, app.status, to, actor.role, next.revision,
+        to === S.REJECTED && typeof reason === 'string' ? reason.trim().slice(0, 2000) : undefined));
 
       if (to === S.NEEDS_CORRECTION) {
         if (!Array.isArray(deficiencies) || deficiencies.length === 0 || deficiencies.length > 20) {
@@ -628,10 +632,19 @@ export function createApplicationsService({
   const reviewPorts = {
     async listCases({ schemeCode, status } = {}) {
       const statuses = Object.values(S).filter((value) => value !== S.DRAFT && (!status || value === status));
-      return (await repository.listApplications({ schemeCode, statuses })).map((app) => ({
-        id: app.id, schemeCode: app.schemeCode, cycleId: app.cycleId, status: app.status, revision: app.revision,
-        openDeficiencies: app.deficiencies.filter((item) => item.status === DEFICIENCY_STATUS.OPEN).length,
-        submittedAt: app.submittedAt ?? null, updatedAt: app.updatedAt
+      const apps = await repository.listApplications({ schemeCode, statuses });
+      // Progress for the officer's case table: how many uploaded documents are already verified.
+      return Promise.all(apps.map(async (app) => {
+        const documents = await repository.listDocuments(app.id);
+        const verified = documents.filter((doc) => doc.versions
+          .find((entry) => entry.version === doc.currentVersion)?.verificationStatus === 'VERIFIED_BY_OFFICER').length;
+        return {
+          id: app.id, ownerId: app.ownerId, schemeCode: app.schemeCode, cycleId: app.cycleId, status: app.status, revision: app.revision,
+          openDeficiencies: app.deficiencies.filter((item) => item.status === DEFICIENCY_STATUS.OPEN).length,
+          respondedDeficiencies: app.deficiencies.filter((item) => item.status === DEFICIENCY_STATUS.RESPONDED).length,
+          documentsTotal: documents.length, documentsVerified: verified,
+          submittedAt: app.submittedAt ?? null, updatedAt: app.updatedAt
+        };
       }));
     },
     async getCase(applicationId) {

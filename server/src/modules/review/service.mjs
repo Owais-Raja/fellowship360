@@ -3,6 +3,7 @@ import {
   prepareResolution, prepareStartReview, prepareVerification
 } from './review.mjs';
 import { meritPreview, prepareDecision } from './decisions.mjs';
+import { APPLICATION_STATUS, SCHEME_CODES } from '../../shared/enums.js';
 
 const requireOfficer = (actor) => {
   if (!actor || !['OFFICER', 'ADMIN'].includes(actor.role) || !actor.id) {
@@ -35,6 +36,13 @@ export function createReviewService({ ports, clock = () => new Date() }) {
   return {
     async queue({ actor, schemeCode, status }) {
       requireOfficer(actor);
+      // Unknown filter values are a client error, not an empty queue.
+      if (schemeCode !== undefined && !Object.values(SCHEME_CODES).includes(schemeCode)) {
+        throw new ReviewError('INVALID_INPUT', 'schemeCode is not a known scheme');
+      }
+      if (status !== undefined && !Object.values(APPLICATION_STATUS).includes(status)) {
+        throw new ReviewError('INVALID_INPUT', 'status is not a known application status');
+      }
       return ports.listCases({ schemeCode, status });
     },
     async review({ actor, applicationId }) {

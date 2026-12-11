@@ -92,7 +92,10 @@ describe('SchemeDetailPage', () => {
     await screen.findByRole('heading', { level: 1 });
     expect(screen.queryByRole('link', { name: /Start application/ })).toBeNull();
     expect(screen.getByText(/configuration demo-v1/)).toBeTruthy();
-    expect(screen.getByText(/Applicants start applications from their own accounts/)).toBeTruthy();
+    // Reviewers read the rules; the applicant's "Apply" section is not shown to them.
+    expect(screen.queryByRole('heading', { name: 'Apply' })).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Who is eligible' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'All scheme rules' })).toBeTruthy();
   });
 
   it('applicants do not see the configuration version', async () => {

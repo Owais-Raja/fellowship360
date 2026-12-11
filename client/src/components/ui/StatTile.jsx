@@ -8,11 +8,12 @@ import { cx } from './styles.js';
  * the label says so in amber, and the tile rings once. A flagged tile always keeps its
  * label and number, so colour is never the only signal.
  *
- * Render inside a <dl>: the label is the <dt>, the number the <dd>.
+ * Render inside a <dl>: the label is the <dt>, the number the <dd>. Optional `description` and `action`
+ * (a link or button saying what to do about the number) follow as further <dd>s.
  *
- * @param {{ label: React.ReactNode, value: number, flagged?: boolean, note?: React.ReactNode, icon?: React.ReactNode, testId?: string }} props
+ * @param {{ label: React.ReactNode, value: number, flagged?: boolean, note?: React.ReactNode, description?: React.ReactNode, action?: React.ReactNode, icon?: React.ReactNode, testId?: string }} props
  */
-export function StatTile({ label, value, flagged = false, note, icon, testId, className }) {
+export function StatTile({ label, value, flagged = false, note, description, action, icon, testId, className }) {
   return (
     <div
       data-needs-action={flagged || undefined}
@@ -32,6 +33,8 @@ export function StatTile({ label, value, flagged = false, note, icon, testId, cl
       <dd className="text-[2rem] font-semibold leading-[1.1] text-ink tabular-nums" data-testid={testId}>
         <CountUp to={value} />
       </dd>
+      {description ? <dd className="text-sm text-ink-muted">{description}</dd> : null}
+      {action ? <dd className="mt-auto pt-2">{action}</dd> : null}
       {flagged ? <RingOnce /> : null}
     </div>
   );

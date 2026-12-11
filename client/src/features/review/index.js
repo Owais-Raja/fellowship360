@@ -1,2 +1,4 @@
 export { createOfficerReviewApi } from './api.js';
-export { OfficerReviewApp } from './OfficerReviewApp.jsx';
+export { CasePage } from './CasePage.jsx';
+export { CasesPage } from './CasesPage.jsx';
+export { MeritPage } from './MeritPage.jsx';

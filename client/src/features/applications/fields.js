@@ -28,8 +28,8 @@ export const STATUS_INFO = Object.freeze({
   UNDER_REVIEW: { label: 'Under review', tone: 'blue', help: 'An officer is reviewing your application and documents.' },
   NEEDS_CORRECTION: { label: 'Correction needed', tone: 'amber', help: 'An officer asked you to correct the items below. Only those items can be changed.' },
   RESUBMITTED: { label: 'Resubmitted', tone: 'blue', help: 'Your corrections were sent. An officer will review them.' },
-  APPROVED: { label: 'Scrutiny approved', tone: 'green', help: 'Scrutiny is complete. This is not a scholarship award; any ranking is a separate preview.' },
-  REJECTED: { label: 'Rejected', tone: 'red', help: 'Scrutiny is complete and the application was not approved. See the timeline for the date.' }
+  APPROVED: { label: 'Scrutiny approved', tone: 'green', help: 'Review is complete. This is not a scholarship award; any ranking is a separate preview.' },
+  REJECTED: { label: 'Rejected', tone: 'red', help: 'Review is complete and the application was not approved. The officer’s reason is shown on the application.' }
 });
 
 export const VERIFICATION_LABELS = Object.freeze({

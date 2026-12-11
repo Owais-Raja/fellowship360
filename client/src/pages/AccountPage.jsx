@@ -37,7 +37,7 @@ export function AccountPage() {
           <SummaryList
             items={[
               { key: 'role', term: 'Role', value: <Tag tone="neutral" icon={<UserRound />}>{roleLabel(user.role)}<span className="sr-only"> account</span></Tag> },
-              { key: 'session', term: 'Session', value: 'You are signed out when this page is reloaded.' },
+              { key: 'session', term: 'Session', value: 'You stay signed in on this device for up to 2 days, or until you sign out.' },
               {
                 key: 'details',
                 term: 'Details',

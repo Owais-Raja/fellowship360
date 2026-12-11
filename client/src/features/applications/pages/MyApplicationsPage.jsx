@@ -3,22 +3,23 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Reveal } from '../../../components/motion/index.js';
-import { ProgressBar } from '../../../components/ui/ProgressBar.jsx';
+import { JourneyTracker } from '../../../components/ui/JourneyTracker.jsx';
 import { EASE, dur } from '../../../lib/motion.js';
 import { EmptyState, ErrorState, LoadingState } from '../../../components/ui/StateViews.jsx';
 import { PageHeader } from '../../../components/ui/PageHeader.jsx';
 import { buttonStyles, cx, linkStyles } from '../../../components/ui/styles.js';
 import { StatusBadge } from '../components/StatusBadge.jsx';
 import { formatDay } from '../../../lib/format.js';
-import { useMyApplications, useSchemeNames } from '../hooks.js';
-import { applicationAction, applicationTitle, stageForStatus } from '../journey.js';
+import { daysLeftText, deadlineOf, listMessage } from '../applicantModel.js';
+import { useMyApplications, useOpenSchemes, useSchemeNames } from '../hooks.js';
+import { JOURNEY_STAGES, applicationAction, applicationTitle, stageForStatus } from '../journey.js';
 
 // Filters answer "what do I have to do?" first. Counts show whether a filter is empty before it is chosen.
 const FILTERS = [
   { id: 'all', label: 'All', test: () => true },
   { id: 'action', label: 'Needs action', test: (item) => item.status === 'NEEDS_CORRECTION' },
   { id: 'drafts', label: 'Drafts', test: (item) => item.status === 'DRAFT' },
-  { id: 'submitted', label: 'Submitted', test: (item) => item.status !== 'DRAFT' && item.status !== 'NEEDS_CORRECTION' }
+  { id: 'submitted', label: 'Sent', test: (item) => item.status !== 'DRAFT' && item.status !== 'NEEDS_CORRECTION' }
 ];
 
 function FilterChips({ items, value, onChange }) {
@@ -49,13 +50,14 @@ function FilterChips({ items, value, onChange }) {
 export function MyApplicationsPage() {
   const { data, isPending, isError, error, refetch } = useMyApplications();
   const schemeName = useSchemeNames();
+  const schemes = useOpenSchemes().data;
   const [filter, setFilter] = useState('all');
   const visible = data ? data.filter(FILTERS.find((entry) => entry.id === filter).test) : [];
   return (
-    <div className="max-w-page space-y-6">
+    <div className="space-y-6">
       <PageHeader
         title="My applications"
-        description="Every application you have started, with its status and what to do next."
+        description="Every application you started, and what to do next."
         actions={<Link to="/schemes" className={buttonStyles({ variant: 'primary' })}><ArrowRight aria-hidden="true" />Start a new application</Link>}
       />
       {isPending ? <LoadingState label="Loading your applications…" /> : null}
@@ -85,6 +87,7 @@ export function MyApplicationsPage() {
                   const action = applicationAction(item.status);
                   const journey = stageForStatus(item.status);
                   const needsAction = item.status === 'NEEDS_CORRECTION';
+                  const deadline = ['DRAFT', 'NEEDS_CORRECTION'].includes(item.status) ? deadlineOf(item, schemes) : null;
                   return (
                     <motion.li
                       key={item.id}
@@ -105,15 +108,13 @@ export function MyApplicationsPage() {
                       <div role="cell" className="flex min-w-0 grow flex-col gap-1">
                         <span className="block text-lg font-semibold text-ink">{title}</span>
                         <span className="block text-sm text-ink-muted">
-                          {meta} · Updated {formatDay(item.updatedAt)}
-                          {item.openDeficiencies > 0 ? (
-                            <span className="font-medium text-warning-ink"> · {item.openDeficiencies} correction{item.openDeficiencies === 1 ? '' : 's'} waiting for you</span>
-                          ) : null}
+                          {meta}{deadline ? ` · closes ${formatDay(deadline.closesOn)} (${daysLeftText(deadline.days)})` : ` · updated ${formatDay(item.updatedAt)}`}
                         </span>
-                        <ProgressBar value={(journey.index + 1) / 4} label={`Stage ${journey.index + 1} of 4`} className="mt-1.5 h-2 max-w-[260px]" />
+                        <JourneyTracker steps={JOURNEY_STAGES} current={journey.index} action={journey.action} outcome={journey.outcome} note={journey.note} label={`Where ${title} is`} className="mt-3" />
+                        <span className={cx('mt-2 block text-sm', needsAction ? 'font-medium text-warning-ink' : 'text-ink')}>{listMessage(item)}</span>
                       </div>
                       <div className="flex flex-wrap items-center gap-4">
-                        <span role="cell"><StatusBadge status={item.status} /></span>
+                        <span role="cell"><StatusBadge status={item.status} audience="APPLICANT" /></span>
                         <span role="cell">
                           <Link to={`/applications/${item.id}`} className={buttonStyles({ variant: action.primary ? 'primary' : 'secondary' })}>
                             {action.label}<span className="sr-only">: {item.schemeCode} application</span>

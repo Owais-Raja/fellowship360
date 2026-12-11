@@ -80,7 +80,8 @@ export function createReviewPorts({
   ocr = null,
   reviewRepository,
   appendAudit = async () => {},
-  inTransaction = applications?.repository?.withTransaction
+  inTransaction = applications?.repository?.withTransaction,
+  applicantNames = null // optional: async (ownerIds) => Map(ownerId -> display name)
 }) {
   if (!applications?.reviewPorts) throw new TypeError('createReviewPorts requires applications.reviewPorts');
   if (!schemes?.getCycleConfiguration || !schemes?.evaluateForCycle) {
@@ -90,6 +91,16 @@ export function createReviewPorts({
 
   const m3 = applications.reviewPorts;
   const runTx = typeof inTransaction === 'function' ? inTransaction : (work) => work(undefined);
+
+  async function namesFor(ownerIds) {
+    const ids = [...new Set(ownerIds.filter(Boolean))];
+    if (!applicantNames || !ids.length) return new Map();
+    try {
+      return await applicantNames(ids);
+    } catch {
+      return new Map(); // a name is a convenience: never fail the queue or the case over it
+    }
+  }
 
   async function hydrateCase(m3Case, existingReview) {
     if (!m3Case) return null;
@@ -148,10 +159,18 @@ export function createReviewPorts({
   }
 
   return {
-    listCases: ({ schemeCode, status } = {}) => m3.listCases({ schemeCode, status }),
+    async listCases({ schemeCode, status } = {}) {
+      const items = await m3.listCases({ schemeCode, status });
+      const names = await namesFor(items.map((item) => item.ownerId));
+      // The owner id is an internal reference: officers get the name, never the id.
+      return items.map(({ ownerId, ...item }) => ({ ...item, applicantName: names.get(ownerId) ?? null }));
+    },
 
     async getCase(applicationId) {
-      return hydrateCase(await m3.getCase(applicationId));
+      const record = await hydrateCase(await m3.getCase(applicationId));
+      if (!record) return null;
+      const names = await namesFor([record.application.ownerId]);
+      return { ...record, application: { ...record.application, applicantName: names.get(record.application.ownerId) ?? null } };
     },
 
     async getCaseByDocument(documentId) {
@@ -167,7 +186,8 @@ export function createReviewPorts({
       try {
         config = await schemes.getCycleConfiguration(cycleId);
       } catch (error) {
-        if (error?.statusCode === 404) return null;
+        // SchemeError carries `status`; other modules use `statusCode`. Accept both.
+        if (error?.status === 404 || error?.statusCode === 404) return null;
         throw error;
       }
       const summaries = (await m3.listCases({})).filter((item) => item.cycleId === cycleId);
@@ -334,7 +354,7 @@ export function createReviewPorts({
 
             case 'DECIDE': {
               savedCase = await m3.transitionApplication({
-                applicationId, expectedRevision, to: payload.decision, actor, session
+                applicationId, expectedRevision, to: payload.decision, actor, reason: payload.reason, session
               });
               const current = await loadReview();
               reviewRecord = await reviewRepository.save({

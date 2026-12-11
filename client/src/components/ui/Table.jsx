@@ -16,7 +16,13 @@ const STACK = [
  */
 export function Table({ caption, hideCaption = false, stack = false, children, className }) {
   return (
-    <div className={cx('overflow-x-auto rounded-xl border border-line bg-surface', className)}>
+    // A scroll container must be reachable by keyboard and named, or keyboard users cannot scroll it.
+    <div
+      role={caption ? 'region' : undefined}
+      aria-label={caption || undefined}
+      tabIndex={0}
+      className={cx('relative overflow-x-auto rounded-xl border border-line bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary', className)}
+    >
       <table className={cx('w-full border-collapse text-left text-sm text-ink [&_tbody_tr:last-child>*]:border-b-0', stack && STACK)}>
         {caption ? <caption className={hideCaption ? 'sr-only' : 'px-4 pt-3 pb-2 text-left text-sm font-semibold'}>{caption}</caption> : null}
         {children}

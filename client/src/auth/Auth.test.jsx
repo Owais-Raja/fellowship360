@@ -24,7 +24,7 @@ it('registers an applicant and clears the session on sign out', async () => {
   fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'DemoPass#2026' } });
   fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
   // A new applicant starts on their dashboard.
-  expect(await screen.findByRole('heading', { name: 'My dashboard' })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: /^Hello, / })).toBeInTheDocument();
   expect(fetch.mock.calls[0][0]).toBe('/api/v1/auth/register');
   expect(getAccessToken()).toBe('test-token');
   // Sign out lives in the account menu.
@@ -59,13 +59,13 @@ it('holds the session across page reloads for up to 2 days until sign out', asyn
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'demo@example.test' } });
   fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'DemoPass#2026' } });
   fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
-  expect(await screen.findByRole('heading', { name: 'My dashboard' })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: /^Hello, / })).toBeInTheDocument();
 
   // Simulate a browser reload on /dashboard: clear in-memory state by unmounting and remounting App.
   firstMount.unmount();
   window.history.replaceState({}, '', '/dashboard');
   const secondMount = render(<App />);
-  expect(await screen.findByRole('heading', { name: 'My dashboard' })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: /^Hello, / })).toBeInTheDocument();
   expect(fetchMock.mock.calls.some(([url, opts]) => url.endsWith('/auth/me') && opts.headers.Authorization === 'Bearer persisted-token')).toBe(true);
 
   fireEvent.click(screen.getByRole('button', { name: /Demo Applicant/ }));

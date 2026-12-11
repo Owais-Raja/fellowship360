@@ -150,6 +150,8 @@ export function prepareResolution({ application, deficiency, documents, expected
   return { deficiencyId: deficiency.id, status: 'RESOLVED', resolutionNote: requireText(resolutionNote, 'resolutionNote'), resolved: actionMeta(actor, now) };
 }
 
+const DEFAULT_VERIFICATION_METHOD = 'MANUAL_DOCUMENT_INSPECTION';
+
 export function prepareVerification({ application, document, documentVersion, status, method, reason, evidenceRef, actor, now }) {
   requireUnderReview(application);
   requireOfficer(actor);
@@ -159,12 +161,14 @@ export function prepareVerification({ application, document, documentVersion, st
   if (!['VERIFIED_BY_OFFICER', 'NEEDS_CORRECTION'].includes(status)) {
     throw new ReviewError('INVALID_INPUT', 'Invalid verification status');
   }
+  // Verifying needs no note and the usual method is the default; flagging a document must say what is wrong.
+  const flagged = status === 'NEEDS_CORRECTION';
   return {
     documentId: document.id,
     documentVersion: requireVersion(documentVersion, 'documentVersion'),
     status,
-    method: requireText(method, 'method'),
-    reason: requireText(reason, 'reason'),
+    method: method == null || method === '' ? DEFAULT_VERIFICATION_METHOD : requireText(method, 'method'),
+    reason: flagged || (reason != null && reason !== '') ? requireText(reason, 'reason') : '',
     evidenceRef: evidenceRef == null ? null : requireText(evidenceRef, 'evidenceRef'),
     ...actionMeta(actor, now)
   };
@@ -179,6 +183,16 @@ function readOcrCandidate(document, field, schemeCode) {
     return match ? match.value : undefined;
   }
   return candidates?.[field];
+}
+
+/** The applicant-declared value at a dotted path such as "academics.pgPercent", or null when absent. */
+export function declaredValueAt(application, field) {
+  let value = application?.declaredData ?? application?.declared ?? null;
+  for (const key of String(field).split('.')) {
+    if (value === null || typeof value !== 'object' || !Object.hasOwn(value, key)) return null;
+    value = value[key];
+  }
+  return value ?? null;
 }
 
 export function prepareConfirmedInputs({ application, documents, confirmedInputs, expectedRevision, actor, now }) {
@@ -209,11 +223,14 @@ export function prepareConfirmedInputs({ application, documents, confirmedInputs
     if (differsFromOcr && !ocrOverrideReason) {
       throw new ReviewError('INVALID_INPUT', 'Reason is required when correcting an OCR candidate');
     }
-    return { field, value: input.value, sourceDocumentId, sourceDocumentVersion, ocrOverrideReason, confirmed: meta };
+    // Remember what the applicant had declared when the officer confirmed, so a later change to the
+    // declared value invalidates this confirmation (spec §7) without blocking legitimate OCR overrides.
+    return { field, value: input.value, sourceDocumentId, sourceDocumentVersion, ocrOverrideReason,
+      declaredAtConfirmation: declaredValueAt(application, field), confirmed: meta };
   });
 }
 
-export function officerReviewSnapshot({ application, documents, deficiencies, review, allowedFieldTargets = [], allowedConfirmedInputFields = [] }) {
+export function officerReviewSnapshot({ application, documents, deficiencies, review, documentRequirements = [], allowedFieldTargets = [], allowedConfirmedInputFields = [] }) {
   return {
     applicationId: application.id,
     revision: application.revision,
@@ -221,12 +238,19 @@ export function officerReviewSnapshot({ application, documents, deficiencies, re
     cycleId: application.cycleId,
     schemeCode: application.schemeCode,
     schemeVersion: application.schemeVersion,
+    applicantName: application.applicantName ?? null,
+    submittedAt: application.submittedAt ?? null,
+    timeline: (application.timeline || []).map(({ at, from, to, actorRole }) => ({ at, from, to, actorRole })),
     declared: structuredClone(application.declaredData ?? application.declared ?? null),
     evaluation: structuredClone(application.evaluation || null),
+    documentRequirements: documentRequirements.map(({ type, required }) => ({ type, required: Boolean(required) })),
     allowedFieldTargets: [...allowedFieldTargets],
     allowedConfirmedInputFields: [...allowedConfirmedInputFields],
-    documents: documents.map(({ id, type, version, isCurrent, verificationStatus, extraction, verification }) => ({
+    documents: documents.map(({ id, type, version, isCurrent, verificationStatus, mediaType, sizeBytes, uploadedAt, extraction, verification }) => ({
       id, type, version, isCurrent, verificationStatus,
+      ...(mediaType ? { mediaType } : {}),
+      ...(sizeBytes != null ? { sizeBytes } : {}),
+      ...(uploadedAt ? { uploadedAt } : {}),
       ...(extraction ? { extraction: structuredClone(extraction) } : {}),
       ...(verification ? { verification: structuredClone(verification) } : {})
     })),

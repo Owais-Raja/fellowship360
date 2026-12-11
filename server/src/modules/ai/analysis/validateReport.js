@@ -19,16 +19,19 @@ export function validateReport(content, snapshot, audience) {
     try {
       value = JSON.parse(value);
     } catch {
-      throw invalidOutput();
+      throw invalidOutput('output is not valid JSON');
     }
   }
 
   const result = aiReportContentSchema.safeParse(value);
-  if (!result.success) throw invalidOutput();
+  if (!result.success) {
+    const where = result.error.issues.slice(0, 3).map((issue) => `${issue.path.join('.') || '(root)'} [${issue.code}]`).join(', ');
+    throw invalidOutput(`schema violation at ${where}`);
+  }
   const report = result.data;
 
   if (audience === AI_AUDIENCE.APPLICANT && report.correctionDrafts.length > 0) {
-    throw invalidOutput();
+    throw invalidOutput('applicant reports must not contain correction drafts');
   }
 
   const textBlocks = [
@@ -38,7 +41,7 @@ export function validateReport(content, snapshot, audience) {
     ...report.limitations
   ];
   if (textBlocks.some((text) => !isSafePlainText(text))) {
-    throw invalidOutput();
+    throw invalidOutput('text contains markup or a URL');
   }
 
   const evidenceIds = new Set(snapshot.evidence.map(({ id }) => id));
@@ -46,9 +49,9 @@ export function validateReport(content, snapshot, audience) {
   const allowedDocs = new Set(snapshot.allowedTargets?.documentIds || []);
 
   for (const item of [...report.findings, ...report.correctionDrafts]) {
-    if (item.evidenceIds.some((id) => !evidenceIds.has(id))) throw invalidOutput();
-    if (item.target.field && !allowedFields.has(item.target.field)) throw invalidOutput();
-    if (item.target.documentId && !allowedDocs.has(item.target.documentId)) throw invalidOutput();
+    if (item.evidenceIds.some((id) => !evidenceIds.has(id))) throw invalidOutput('unknown evidence id cited');
+    if (item.target.field && !allowedFields.has(item.target.field)) throw invalidOutput('target field not allowed for this case');
+    if (item.target.documentId && !allowedDocs.has(item.target.documentId)) throw invalidOutput('target document not allowed for this case');
   }
 
   return report;
