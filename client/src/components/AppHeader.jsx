@@ -10,6 +10,8 @@ import { LogoMark } from './Logo.jsx';
 import { useDismiss } from './useDismiss.js';
 import { useSignOut } from './useSignOut.js';
 import { EASE, dur } from '../lib/motion.js';
+import { HelpMenu, TourMenuItems } from '../features/onboarding';
+import { useTours } from '../features/onboarding/TourContext.js';
 
 /** Destinations per role. Four at most, so a top bar (not a sidebar) fits. */
 function navItemsFor(user) {
@@ -125,6 +127,7 @@ function AccountMenu({ user }) {
 
 function MobileMenu({ user, items, open, onClose, panelId }) {
   const signOut = useSignOut();
+  const { enabled: toursEnabled } = useTours();
   if (!open) return null;
   return (
     <motion.nav
@@ -141,6 +144,12 @@ function MobileMenu({ user, items, open, onClose, panelId }) {
           <motion.li key={item.to} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: dur.fast, ease: EASE, delay: 0.03 * index }}><GuardedNavLink to={item.to} className={mobileLink} onNavigate={onClose}>{item.label}</GuardedNavLink></motion.li>
         ))}
       </ul>
+      {user && toursEnabled ? (
+        <div className="mt-3 border-t border-line pt-3">
+          <p className="px-3 pb-1 text-sm font-medium text-ink-muted">Help</p>
+          <ul><TourMenuItems onDone={onClose} className="flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-left text-base font-medium text-ink hover:bg-surface-muted [&_svg]:mt-1 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-ink-muted" /></ul>
+        </div>
+      ) : null}
       {user ? (
         <div className="mt-3 border-t border-line pt-3">
           <p className="px-3 text-sm text-ink-muted">Signed in as <span className="font-medium text-ink">{user.name}</span> · {roleLabel(user.role)}</p>
@@ -183,7 +192,7 @@ export function AppHeader() {
         </GuardedNavLink>
 
         {items.length > 0 ? (
-          <nav aria-label="Main" className="hidden h-16 lg:block">
+          <nav aria-label="Main" data-tour="nav" className="hidden h-16 lg:block">
             <ul className="flex h-16 items-center gap-7">
               {items.map((item) => (
                 <li key={item.to}>
@@ -209,6 +218,7 @@ export function AppHeader() {
         ) : null}
 
         <div className="ml-auto flex items-center gap-2">
+          {user ? <HelpMenu /> : null}
           {user ? <AccountMenu user={user} /> : null}
           {!user && location.pathname !== '/login' ? (
             <Link to="/login" className={buttonStyles({ variant: 'primary', className: 'hidden lg:inline-flex' })}>Sign in</Link>
@@ -216,6 +226,7 @@ export function AppHeader() {
           {user || location.pathname !== '/login' ? (
             <button
               ref={triggerRef}
+              data-tour="menu-button"
               type="button"
               aria-expanded={menuOpen}
               aria-controls={panelId}

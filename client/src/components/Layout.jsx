@@ -1,6 +1,8 @@
 import { motion } from 'framer-motion';
 import { Outlet, useLocation } from 'react-router-dom';
 import { EASE, dur } from '../lib/motion.js';
+import { apiRequest } from '../api/client.js';
+import { TourProvider, createOnboardingApi } from '../features/onboarding';
 import { AppHeader } from './AppHeader.jsx';
 import { UnsavedChangesProvider } from './UnsavedChangesProvider.jsx';
 
@@ -10,10 +12,13 @@ import { UnsavedChangesProvider } from './UnsavedChangesProvider.jsx';
  * every page title line up on the same left edge. Pages set their own content
  * width inside it (max-w-reading / max-w-page) without re-centring.
  */
+const onboardingApi = createOnboardingApi(apiRequest);
+
 export function Layout() {
   const { pathname } = useLocation();
   return (
     <UnsavedChangesProvider>
+      <TourProvider api={onboardingApi}>
       <div className="flex min-h-screen flex-col bg-page text-ink">
         <a
           href="#main-content"
@@ -34,6 +39,7 @@ export function Layout() {
           </div>
         </footer>
       </div>
+      </TourProvider>
     </UnsavedChangesProvider>
   );
 }

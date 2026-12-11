@@ -130,6 +130,10 @@
 @keyframes skeleton-shimmer { to { background-position: -200% 0; } }
 @keyframes dialog-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
 @keyframes dialog-backdrop-in { from { opacity: 0; } }
+/* Guided tour: the text of a new step fades up 4px (not under reduced motion). */
+.tour-content-in { animation: tour-content-in 180ms var(--ease-standard); }
+@media (prefers-reduced-motion: reduce) { .tour-content-in { animation: none; } }
+@keyframes tour-content-in { from { opacity: 0; transform: translateY(4px); } }
 @keyframes disclosure-in { from { opacity: 0; transform: translateY(-4px); } }
 
 @layer base {

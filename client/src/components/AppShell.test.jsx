@@ -2,6 +2,7 @@ import '@testing-library/jest-dom/vitest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { App } from '../App.jsx';
 import { clearAccessToken } from '../api/client.js';
 import { AuthContext } from '../auth/AuthContext.js';
@@ -86,16 +87,18 @@ function DirtyPage() {
 
 function renderShell({ user = applicant, signOut = vi.fn(), at = '/dashboard', page = <h1>My dashboard</h1> } = {}) {
   render(
-    <AuthContext.Provider value={{ user, signOut }}>
-      <MemoryRouter initialEntries={[at]}>
-        <Where />
-        <Routes>
-          <Route element={<Layout />}>
-            <Route path="*" element={page} />
-          </Route>
-        </Routes>
-      </MemoryRouter>
-    </AuthContext.Provider>
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <AuthContext.Provider value={{ user, signOut }}>
+        <MemoryRouter initialEntries={[at]}>
+          <Where />
+          <Routes>
+            <Route element={<Layout />}>
+              <Route path="*" element={page} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </AuthContext.Provider>
+    </QueryClientProvider>
   );
   return { signOut };
 }

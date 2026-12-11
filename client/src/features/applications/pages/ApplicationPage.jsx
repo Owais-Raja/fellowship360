@@ -173,14 +173,16 @@ export function ApplicationPage() {
 
   return (
     <div className="space-y-6" onClickCapture={onLinkClick}>
+      <div data-tour="app-header">
       <PageHeader
         back={{ to: '/applications', label: 'My applications' }}
         title={title}
         status={<StatusBadge status={application.status} audience="APPLICANT" />}
         meta={metaParts.join(' · ')}
       />
+      </div>
 
-      <div className="rounded-xl border border-line bg-surface px-5 py-4">
+      <div data-tour="journey" className="rounded-xl border border-line bg-surface px-5 py-4">
         <JourneyTracker steps={JOURNEY_STAGES} current={journey.index} action={journey.action} outcome={journey.outcome} note={journey.note} label="Where this application is" />
       </div>
 
@@ -218,11 +220,11 @@ export function ApplicationPage() {
       {correcting ? check : null}
 
       {editable ? (
-        <StepTabs steps={stepList} active={step} notes={notes} hrefFor={stepHref} />
+        <div data-tour="step-tabs"><StepTabs steps={stepList} active={step} notes={notes} hrefFor={stepHref} /></div>
       ) : null}
 
       {editable ? (
-        <div className="min-w-0 space-y-6">
+        <div data-tour="step-content" className="min-w-0 space-y-6">
           {step === 'details' ? (
             <StepMotion>
               {application.status === 'DRAFT' ? (

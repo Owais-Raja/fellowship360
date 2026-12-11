@@ -16,7 +16,7 @@ export function SchemesPage() {
   const mine = useMyApplications({ enabled: user?.role === 'APPLICANT' });
 
   return (
-    <div className="space-y-6">
+    <div data-tour="schemes-page" className="space-y-6">
       <PageHeader
         title={reviewer ? 'Scheme rules' : 'Schemes'}
         description={reviewer
@@ -30,7 +30,7 @@ export function SchemesPage() {
         <EmptyState title="No schemes are open right now.">Please check again later.</EmptyState>
       ) : null}
       {data && data.length > 0 ? (
-        <Stagger step={0.07} className="grid gap-4 md:grid-cols-2">
+        <Stagger step={0.07} data-tour="scheme-list" className="grid gap-4 md:grid-cols-2">
           {data.map((scheme) => <SchemeCard key={scheme.code} scheme={scheme} mine={mine.data} />)}
         </Stagger>
       ) : null}

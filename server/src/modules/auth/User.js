@@ -9,7 +9,9 @@ const userSchema = new mongoose.Schema({
   passwordHash: { type: String, required: true, select: false },
   role: { type: String, enum: Object.values(ROLES), default: ROLES.APPLICANT },
   status: { type: String, enum: Object.values(USER_STATUS), default: USER_STATUS.ACTIVE },
-  profile: { type: mongoose.Schema.Types.Mixed, default: () => ({}) }
+  profile: { type: mongoose.Schema.Types.Mixed, default: () => ({}) },
+  /** Guided-tour progress, one record per tour id (see modules/onboarding). Never sent with the public user. */
+  onboarding: { type: mongoose.Schema.Types.Mixed, default: () => ({}) }
 }, { timestamps: true, bufferCommands: false });
 
 export const User = mongoose.model('User', userSchema);
@@ -45,6 +47,23 @@ export const userRepository = {
     }, { session });
     return user;
   }),
+  /** Guided-tour records for one user: { [tourId]: record }. */
+  getOnboarding: async (id) => {
+    if (!mongoose.isValidObjectId(id)) return {};
+    const user = await User.findById(id).select('onboarding').lean();
+    return user?.onboarding ?? {};
+  },
+  /**
+   * Writes one tour record only if nobody changed it since `expectedRev` was read (0 = no record yet).
+   * Returns the saved record, or null when another tab got there first.
+   */
+  saveOnboarding: async (id, tourId, record, expectedRev) => {
+    if (!mongoose.isValidObjectId(id)) return null;
+    const path = `onboarding.${tourId}`;
+    const filter = { _id: id, ...(expectedRev ? { [`${path}.rev`]: expectedRev } : { [path]: { $exists: false } }) };
+    const user = await User.findOneAndUpdate(filter, { $set: { [path]: record } }, { new: true }).select('onboarding').lean();
+    return user ? user.onboarding[tourId] : null;
+  },
   /** Display names for officer screens: Map(id -> name). Unknown ids are simply absent. */
   namesByIds: async (ids) => {
     const valid = [...new Set(ids)].filter((id) => mongoose.isValidObjectId(id));

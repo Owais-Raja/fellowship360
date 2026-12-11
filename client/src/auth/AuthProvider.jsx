@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { SESSION_STORAGE_KEY, apiRequest, clearAccessToken, getAccessToken, loadSession, saveSession } from '../api/client.js';
+import { clearAllOnboardingData } from '../features/onboarding/persistence.js';
 import { AuthContext } from './AuthContext.js';
 
 export function AuthProvider({ children }) {
@@ -8,14 +9,16 @@ export function AuthProvider({ children }) {
   const queryClient = useQueryClient();
   function signOut() {
     clearAccessToken();
+    clearAllOnboardingData();
     setUser(null);
     queryClient.clear();
   }
   useEffect(() => {
-    const expire = () => { clearAccessToken(); setUser(null); queryClient.clear(); };
+    const expire = () => { clearAccessToken(); clearAllOnboardingData(); setUser(null); queryClient.clear(); };
     const syncStorage = (event) => {
       if (event.key === SESSION_STORAGE_KEY && !event.newValue) {
         clearAccessToken();
+        clearAllOnboardingData();
         setUser(null);
         queryClient.clear();
       }

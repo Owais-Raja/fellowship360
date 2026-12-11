@@ -51,20 +51,22 @@ export function ApplicantDashboard({ api, applicationHref = (id) => `/applicatio
 
   return (
     <section aria-labelledby="applicant-dashboard-title" className="space-y-6">
+      <div data-tour="dash-header">
       <PageHeader
         title={<span id="applicant-dashboard-title">{user?.name ? `Hello, ${firstName(user.name)}` : 'Home'}</span>}
         description={`${today()}${data ? ` · ${applications.length === 0 ? 'you have not started an application yet' : `you have ${plural(applications.length, 'application')}`}` : ''}`}
         actions={<Link to="/schemes" className={buttonStyles({ variant: 'secondary' })}>Find a scheme</Link>}
       />
+      </div>
       {isPending ? <LoadingState label="Loading your home page…" /> : null}
       {isError ? <ErrorState title="Your home page could not be loaded" error={error} onRetry={() => refetch()} /> : null}
       {data ? (
         <>
-          {shown ? <PriorityCard item={shown} schemes={schemes} schemeName={schemeName} href={applicationHref(shown.applicationId)} /> : null}
-          {profileNeeded && !correcting ? <ProfileCard completeness={completeness} /> : null}
+          {shown ? <div data-tour="next-action"><PriorityCard item={shown} schemes={schemes} schemeName={schemeName} href={applicationHref(shown.applicationId)} /></div> : null}
+          {profileNeeded && !correcting ? <div data-tour="next-action"><ProfileCard completeness={completeness} /></div> : null}
 
           {applications.length === 0 ? (
-            <Reveal as="section" aria-labelledby="first-application-title" className="grid gap-5 rounded-xl border border-line bg-surface p-6 shadow-raised">
+            <Reveal as="section" data-tour="applications" aria-labelledby="first-application-title" className="grid gap-5 rounded-xl border border-line bg-surface p-6 shadow-raised">
               <div className="space-y-1">
                 <h2 id="first-application-title" className="text-xl font-semibold text-ink">Start your first application</h2>
                 <p className="text-ink-muted">You have not started an application yet.</p>
@@ -83,7 +85,7 @@ export function ApplicantDashboard({ api, applicationHref = (id) => `/applicatio
               </div>
             </Reveal>
           ) : (
-            <section aria-labelledby="mine-heading" className="space-y-3">
+            <section data-tour="applications" aria-labelledby="mine-heading" className="space-y-3">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 id="mine-heading" className="text-xl font-semibold text-ink">Your applications</h2>
                 <Link to="/applications" className={cx(linkStyles, 'text-sm')}>See all applications</Link>

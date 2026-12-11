@@ -134,7 +134,7 @@ function ProfileSection({ section, stored, status, onDirty, onSaved, readOnlyEma
 function Overview({ completeness, justFinished }) {
   const { requiredDone, requiredTotal, complete, sections } = completeness;
   return (
-    <Reveal as="section" aria-labelledby="profile-progress" className={cx('space-y-4 rounded-xl border bg-surface p-5', complete ? 'accent-bar-go border-line' : 'accent-bar border-warning-line')}>
+    <Reveal as="section" data-tour="profile-progress" aria-labelledby="profile-progress" className={cx('space-y-4 rounded-xl border bg-surface p-5', complete ? 'accent-bar-go border-line' : 'accent-bar border-warning-line')}>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0 space-y-1">
           <h2 id="profile-progress" className="text-xl font-semibold text-ink">
