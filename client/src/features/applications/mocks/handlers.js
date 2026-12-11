@@ -21,6 +21,7 @@ export const applicationsHandlers = [
   }),
   http.post('*/api/v1/applications', () => HttpResponse.json(fixtures['POST /applications'].response409, { status: 409 })),
   http.patch('*/api/v1/applications/:id', notAvailable),
+  http.delete('*/api/v1/applications/:id', notAvailable),
   http.post('*/api/v1/applications/:id/submit', notAvailable),
   http.post('*/api/v1/applications/:id/resubmit', notAvailable),
   http.post('*/api/v1/applications/:id/documents', notAvailable),

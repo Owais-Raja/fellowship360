@@ -50,6 +50,10 @@ import {
 const S = APPLICATION_STATUS;
 const REVIEWER_ROLES = [ROLES.OFFICER, ROLES.ADMIN];
 const APPLICANT_EDITABLE = [S.DRAFT, S.NEEDS_CORRECTION];
+// Before an officer has opened it, the applicant may delete an application outright.
+const DELETE_NOW = [S.DRAFT, S.SUBMITTED];
+// Once an officer has started on it, deleting needs the officer's agreement.
+const DELETE_ASKS_OFFICER = [S.UNDER_REVIEW, S.NEEDS_CORRECTION, S.RESUBMITTED];
 const OFFICER_TARGETS = [S.UNDER_REVIEW, S.NEEDS_CORRECTION, S.APPROVED, S.REJECTED];
 const ACTIVE_DEFICIENCY = [DEFICIENCY_STATUS.OPEN, DEFICIENCY_STATUS.RESPONDED];
 const AUDIT_ID = /^[A-Za-z0-9_-]{1,128}$/;
@@ -114,7 +118,7 @@ async function fromSchemes(work) {
 export function createApplicationsService({
   repository, storage, schemes, appendAudit, maxUploadBytes,
   now = () => new Date(), newId = defaultNewId, loadReviewNotes = async () => [],
-  loadProfile = null
+  loadProfile = null, purgeRelated = async () => {}
 }) {
   for (const [name, value] of Object.entries({ repository, storage, schemes, appendAudit })) {
     if (!value) throw new TypeError(`createApplicationsService needs ${name}`);
@@ -352,6 +356,93 @@ export function createApplicationsService({
     return changeStatusAsApplicant(ctx, app, S.RESUBMITTED, 'APPLICATION_RESUBMITTED', 'CORRECTION_RESPONSE');
   }
 
+  /**
+   * Removes the application, its documents and their files, and the review, OCR and AI records kept for it.
+   * The audit event records that it happened and by whom, never any of the applicant's values.
+   */
+  async function removeApplication(app, { actor, action, reasonCode, requestId, session }) {
+    const documents = await repository.deleteDocuments(app.id, { session });
+    const removed = await repository.deleteApplication(app.id, { expectedRevision: app.revision, session });
+    if (!removed) throw createConflictError(STALE_MESSAGE);
+    await audit({ actorId: actor.id, actorRole: actor.role, entityType: 'APPLICATION', entityId: app.id, action,
+      changedFields: ['status'], reasonCode, revision: app.revision }, session, requestId);
+    return documents;
+  }
+
+  /** Files and side records go after the database commit. A leftover is harmless: nothing points at it any more. */
+  async function cleanUpAfterDelete(app, documents) {
+    for (const doc of documents) {
+      for (const entry of doc.versions) await storage.remove(entry.storageKey).catch(() => {});
+    }
+    await Promise.resolve().then(() => purgeRelated(app.id)).catch(() => {});
+  }
+
+  /**
+   * The applicant's "Delete application".
+   * - Draft, or submitted but not yet opened by an officer: deleted at once.
+   * - Under review, in correction or resubmitted: only a request is recorded; the officer decides.
+   * - Approved or rejected: refused.
+   */
+  async function deleteApplication({ user, requestId }, id, query = {}) {
+    const { expectedRevision } = revisionSchema.parse({ expectedRevision: Number(query.expectedRevision) });
+    const app = await loadOwned(user, id);
+    assertRevision(app, expectedRevision);
+    if (DELETE_NOW.includes(app.status)) {
+      const documents = await repository.withTransaction((session) => removeApplication(app, {
+        actor: user, action: 'APPLICATION_DELETED', reasonCode: 'APPLICANT_EDIT', requestId, session
+      }));
+      await cleanUpAfterDelete(app, documents);
+      return { outcome: 'DELETED', application: null };
+    }
+    if (!DELETE_ASKS_OFFICER.includes(app.status)) {
+      throw createConflictError(app.status === S.APPROVED
+        ? 'An approved application cannot be deleted.'
+        : 'A rejected application is kept as a record and cannot be deleted.');
+    }
+    if (app.withdrawalRequest) throw createConflictError('You already asked to delete this application. An officer will answer.');
+    const at = now();
+    const next = structuredClone(app);
+    Object.assign(next, { revision: app.revision + 1, updatedAt: at, withdrawalRequest: { requestedAt: at, requestedBy: user.id } });
+    const saved = await repository.withTransaction(async (session) => {
+      const result = await save(app, next, session);
+      await audit({ actorId: user.id, actorRole: user.role, entityType: 'APPLICATION', entityId: app.id, action: 'DELETION_REQUESTED',
+        changedFields: ['withdrawal'], reasonCode: 'APPLICANT_EDIT', revision: next.revision }, session, requestId);
+      return result;
+    });
+    return { outcome: 'REQUESTED', application: await detail(saved) };
+  }
+
+  /** An officer answers an applicant's deletion request: DELETE removes the application, KEEP clears the request. */
+  async function answerDeletionRequest({ user, requestId }, id, body = {}) {
+    requireReviewer(user);
+    const { expectedRevision } = revisionSchema.parse({ expectedRevision: body.expectedRevision });
+    if (!['DELETE', 'KEEP'].includes(body.decision)) {
+      throw createValidationError('Check the highlighted fields', { decision: 'Choose DELETE or KEEP' });
+    }
+    if (typeof id !== 'string' || !ID_PATTERN.test(id)) throw createNotFoundError('Application not found');
+    const app = await repository.findApplication(id);
+    if (!app || app.status === S.DRAFT) throw createNotFoundError('Application not found');
+    assertRevision(app, expectedRevision);
+    if (!app.withdrawalRequest || !DELETE_ASKS_OFFICER.includes(app.status)) {
+      throw createConflictError('The applicant has not asked to delete this application.');
+    }
+    if (body.decision === 'DELETE') {
+      const documents = await repository.withTransaction((session) => removeApplication(app, {
+        actor: user, action: 'APPLICATION_DELETED', reasonCode: 'OFFICER_REVIEW', requestId, session
+      }));
+      await cleanUpAfterDelete(app, documents);
+      return { outcome: 'DELETED' };
+    }
+    const next = structuredClone(app);
+    Object.assign(next, { revision: app.revision + 1, updatedAt: now(), withdrawalRequest: null });
+    await repository.withTransaction(async (session) => {
+      await save(app, next, session);
+      await audit({ actorId: user.id, actorRole: user.role, entityType: 'APPLICATION', entityId: app.id, action: 'DELETION_KEPT',
+        changedFields: ['withdrawal'], reasonCode: 'OFFICER_REVIEW', revision: next.revision }, session, requestId);
+    });
+    return { outcome: 'KEPT' };
+  }
+
   async function uploadDocument({ user, requestId }, id, fields, file) {
     const raw = { ...fields };
     if (raw.targetDeficiencyId === '') delete raw.targetDeficiencyId;
@@ -506,6 +597,8 @@ export function createApplicationsService({
       const at = now();
       const next = structuredClone(app);
       Object.assign(next, { status: to, revision: app.revision + 1, updatedAt: at });
+      // An approved application is final, so a pending deletion request no longer applies.
+      if (to === S.APPROVED || to === S.REJECTED) next.withdrawalRequest = null;
       next.timeline.push(timelineEntry(at, app.status, to, actor.role, next.revision,
         to === S.REJECTED && typeof reason === 'string' ? reason.trim().slice(0, 2000) : undefined));
 
@@ -625,6 +718,7 @@ export function createApplicationsService({
         schemeCode: app.schemeCode, schemeVersion: app.schemeVersion, configHash: app.configHash,
         declaredData: structuredClone(app.declaredData), evaluation: app.evaluation ?? null,
         timeline: structuredClone(app.timeline), submittedAt: app.submittedAt ?? null, updatedAt: app.updatedAt,
+        deletionRequestedAt: app.withdrawalRequest?.requestedAt ?? null,
         applicantProfile: structuredClone(app.profileSnapshot ?? null),
         // Bank details are the applicant's current ones, and only an approved case needs them.
         bank: app.status === S.APPROVED && loadProfile ? bankOf(await loadProfile(app.ownerId)) : null
@@ -651,6 +745,7 @@ export function createApplicationsService({
           .find((entry) => entry.version === doc.currentVersion)?.verificationStatus === 'VERIFIED_BY_OFFICER').length;
         return {
           id: app.id, ownerId: app.ownerId, schemeCode: app.schemeCode, cycleId: app.cycleId, status: app.status, revision: app.revision,
+          deletionRequestedAt: app.withdrawalRequest?.requestedAt ?? null,
           openDeficiencies: app.deficiencies.filter((item) => item.status === DEFICIENCY_STATUS.OPEN).length,
           respondedDeficiencies: app.deficiencies.filter((item) => item.status === DEFICIENCY_STATUS.RESPONDED).length,
           documentsTotal: documents.length, documentsVerified: verified,
@@ -727,6 +822,8 @@ export function createApplicationsService({
     updateApplication,
     submitApplication,
     resubmitApplication,
+    deleteApplication,
+    answerDeletionRequest,
     uploadDocument,
     assertCanUpload,
     getDocumentContent,

@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
 import { useMemo } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { Alert } from '../../components/ui/Alert.jsx';
 import { Button } from '../../components/ui/Button.jsx';
 import { Field, Input, Select } from '../../components/ui/Field.jsx';
 import { InfoTip } from '../../components/ui/InfoTip.jsx';
@@ -30,6 +31,7 @@ const EMPTY_TEXT = {
 /** Every submitted application, filtered, searched, sorted and paged on this screen. */
 export function CasesPage({ api }) {
   const [params, setParams] = useSearchParams();
+  const deletedCase = useLocation().state?.deletedCase;
   const { data, isPending, isError, error, refetch, isFetching } = useQuery({
     queryKey: casesQueryKey,
     queryFn: () => api.queue({}),
@@ -62,13 +64,13 @@ export function CasesPage({ api }) {
     && matchesSearch(item, query)
   )), [data, schemeCode, statusFilter, query]);
   const counts = useMemo(() => ({
-    action: searched.filter((item) => groupOf(item.status) === 'action').length,
-    waiting: searched.filter((item) => groupOf(item.status) === 'waiting').length,
-    decided: searched.filter((item) => groupOf(item.status) === 'decided').length,
+    action: searched.filter((item) => groupOf(item.status, Boolean(item.deletionRequestedAt)) === 'action').length,
+    waiting: searched.filter((item) => groupOf(item.status, Boolean(item.deletionRequestedAt)) === 'waiting').length,
+    decided: searched.filter((item) => groupOf(item.status, Boolean(item.deletionRequestedAt)) === 'decided').length,
     all: searched.length
   }), [searched]);
   const shown = useMemo(
-    () => searched.filter((item) => tab === 'all' || groupOf(item.status) === tab).sort(SORTS[sortKey].compare),
+    () => searched.filter((item) => tab === 'all' || groupOf(item.status, Boolean(item.deletionRequestedAt)) === tab).sort(SORTS[sortKey].compare),
     [searched, tab, sortKey]
   );
   const pages = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
@@ -91,6 +93,8 @@ export function CasesPage({ api }) {
         title={<span id="cases-title">Cases</span>}
         description="Every application submitted for review."
       />
+
+      {deletedCase ? <Alert tone="success" role="status">Case {deletedCase} was deleted at the applicant’s request.</Alert> : null}
 
       <div className="flex flex-wrap items-center gap-2 text-sm text-ink-muted">
         <span>Lists of cases</span>

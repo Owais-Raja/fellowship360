@@ -20,6 +20,38 @@ function show(api, { tab = '', panels = false, record } = {}) {
 }
 const tabLink = (name) => screen.getByRole('link', { name: new RegExp(`^${name}`) });
 
+describe('case page: the applicant asked to delete', () => {
+  const asked = (overrides = {}) => openCase({ deletionRequestedAt: '2026-12-09T09:00:00.000Z', ...overrides });
+
+  it('shows nothing about deleting when there is no request', async () => {
+    show({});
+    await screen.findByRole('heading', { level: 1 });
+    expect(screen.queryByTestId('deletion-request')).not.toBeInTheDocument();
+  });
+
+  it('alerts the officer, and nothing is deleted until they agree', async () => {
+    const answerDeletion = vi.fn().mockResolvedValue({ outcome: 'DELETED' });
+    show({ answerDeletion }, { record: asked() });
+    const alert = await screen.findByTestId('deletion-request');
+    expect(alert).toHaveTextContent('The applicant asked to delete this application');
+    expect(alert).toHaveTextContent('Nothing is deleted until you agree');
+    fireEvent.click(within(alert).getByRole('button', { name: 'Delete the application' }));
+    expect(answerDeletion).not.toHaveBeenCalled();
+    const dialog = await screen.findByRole('dialog', { name: 'Delete NFST-60804?' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Yes, delete it' }));
+    await waitFor(() => expect(answerDeletion).toHaveBeenCalledWith(ID, asked().revision, 'DELETE'));
+  });
+
+  it('keeps the case and shows it without the alert when the officer chooses to keep it', async () => {
+    const answerDeletion = vi.fn().mockResolvedValue({ outcome: 'KEPT' });
+    const review = vi.fn().mockResolvedValueOnce(asked()).mockResolvedValue(openCase());
+    show({ answerDeletion, review });
+    fireEvent.click(await screen.findByRole('button', { name: 'Keep it and carry on' }));
+    await waitFor(() => expect(answerDeletion).toHaveBeenCalledWith(ID, asked().revision, 'KEEP'));
+    await waitFor(() => expect(screen.queryByTestId('deletion-request')).not.toBeInTheDocument());
+  });
+});
+
 describe('case page: header, progress and tabs', () => {
   it('names the case, shows who and when, and the four-step progress', async () => {
     show({});

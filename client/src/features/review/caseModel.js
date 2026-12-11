@@ -18,7 +18,9 @@ export const CASE_GROUPS = Object.freeze({
   decided: { label: 'Decided', statuses: DECIDED_STATUSES }
 });
 
-export function groupOf(status) {
+/** An applicant's deletion request needs the officer, so that case is in "Needs my action" whatever its status. */
+export function groupOf(status, deletionRequested = false) {
+  if (deletionRequested && !DECIDED_STATUSES.includes(status)) return 'action';
   return Object.keys(CASE_GROUPS).find((key) => CASE_GROUPS[key].statuses.includes(status)) ?? 'action';
 }
 
@@ -52,6 +54,9 @@ const plural = (count, one, many = `${one}s`) => `${count} ${count === 1 ? one :
  */
 export function nextStep(item) {
   const { status } = item;
+  if (item.deletionRequestedAt && !DECIDED_STATUSES.includes(status)) {
+    return { label: 'Applicant asked to delete this application', cta: 'Open', needsMe: true };
+  }
   if (START_STATUSES.includes(status)) {
     return { label: status === 'RESUBMITTED' ? 'Check the applicant’s corrections' : 'Start the review', cta: 'Start review', needsMe: true };
   }

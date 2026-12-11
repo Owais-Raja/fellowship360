@@ -80,6 +80,19 @@ export function createMemoryApplicationsRepository({ applications = [], document
       return clone(next);
     },
 
+    async deleteApplication(id, { expectedRevision } = {}) {
+      const current = apps.get(id);
+      if (!current || current.revision !== expectedRevision) return false;
+      apps.delete(id);
+      return true;
+    },
+
+    async deleteDocuments(applicationId) {
+      const removed = [...docs.values()].filter((doc) => doc.applicationId === applicationId);
+      for (const doc of removed) docs.delete(doc.id);
+      return removed.map(clone);
+    },
+
     async createDocument(record) {
       const duplicate = docs.has(record.id) || [...docs.values()].some((doc) => doc.applicationId === record.applicationId && doc.type === record.type);
       if (duplicate) throw createConflictError(DUPLICATE_DOCUMENT_MESSAGE);

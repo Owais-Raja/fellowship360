@@ -19,6 +19,7 @@ export function createOfficerReviewApi(request, { fetchContent = fetchDocumentCo
     resolve: (deficiencyId, expectedRevision, resolutionNote) => data(`/officer/deficiencies/${id(deficiencyId)}/resolve`, { method: 'POST', body: { expectedRevision, resolutionNote } }),
     verify: (documentId, body) => data(`/officer/documents/${id(documentId)}/verification`, { method: 'POST', body }),
     confirm: (applicationId, expectedRevision, confirmedInputs) => data(`/officer/applications/${id(applicationId)}/confirmed-inputs`, { method: 'PUT', body: { expectedRevision, confirmedInputs } }),
+    answerDeletion: (applicationId, expectedRevision, decision) => data(`/officer/applications/${id(applicationId)}/deletion-request`, { method: 'POST', body: { expectedRevision, decision } }),
     decide: (applicationId, expectedRevision, decision, reason) => data(`/officer/applications/${id(applicationId)}/decision`, { method: 'POST', body: { expectedRevision, decision, reason } }),
     merit: (cycleId) => data(`/officer/cycles/${id(cycleId)}/merit-preview`, { method: 'POST' })
   };

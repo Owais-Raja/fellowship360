@@ -57,7 +57,10 @@ export function applicationSummaryView(app) {
     openDeficiencies: app.deficiencies.filter((item) => item.status === 'OPEN').length,
     createdAt: app.createdAt,
     updatedAt: app.updatedAt,
-    submittedAt: app.submittedAt ?? null
+    submittedAt: app.submittedAt ?? null,
+    // True once the applicant asked to delete it and an officer has not answered yet.
+    deletionRequested: Boolean(app.withdrawalRequest),
+    deletionRequestedAt: app.withdrawalRequest?.requestedAt ?? null
   };
 }
 

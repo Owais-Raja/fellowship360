@@ -8,10 +8,10 @@ export const auditEventSchema = z.object({
   actorRole: z.enum([...Object.values(ROLES), 'SYSTEM']),
   entityType: z.enum(['USER', 'APPLICATION', 'DOCUMENT', 'DEFICIENCY', 'REVIEW', 'SCHEME']),
   entityId: identifier,
-  action: z.enum(['USER_REGISTERED', 'PROFILE_UPDATED', 'DEMO_USER_SEEDED', 'DRAFT_SAVED', 'APPLICATION_SUBMITTED', 'APPLICATION_RESUBMITTED', 'REVIEW_STARTED', 'DOCUMENT_UPLOADED', 'DOCUMENT_VERIFIED', 'CORRECTION_REQUESTED', 'CORRECTION_RESPONDED', 'CORRECTION_RESOLVED', 'INPUTS_CONFIRMED', 'SCRUTINY_APPROVED', 'SCRUTINY_REJECTED']),
+  action: z.enum(['USER_REGISTERED', 'PROFILE_UPDATED', 'DEMO_USER_SEEDED', 'DRAFT_SAVED', 'APPLICATION_SUBMITTED', 'APPLICATION_RESUBMITTED', 'REVIEW_STARTED', 'DOCUMENT_UPLOADED', 'DOCUMENT_VERIFIED', 'CORRECTION_REQUESTED', 'CORRECTION_RESPONDED', 'CORRECTION_RESOLVED', 'INPUTS_CONFIRMED', 'SCRUTINY_APPROVED', 'SCRUTINY_REJECTED', 'APPLICATION_DELETED', 'DELETION_REQUESTED', 'DELETION_KEPT']),
   requestId: identifier.optional(),
   // Record which fields changed, never their potentially sensitive values.
-  changedFields: z.array(z.enum(['name', 'email', 'role', 'status', 'profile', 'declaredData', 'documentVersion', 'verification', 'confirmedInputs', 'deficiencies'])).max(12).default([]),
+  changedFields: z.array(z.enum(['name', 'email', 'role', 'status', 'profile', 'declaredData', 'documentVersion', 'verification', 'confirmedInputs', 'deficiencies', 'withdrawal'])).max(12).default([]),
   reasonCode: z.enum(['SELF_REGISTRATION', 'DEMO_SETUP', 'APPLICANT_EDIT', 'OFFICER_REVIEW', 'CORRECTION_RESPONSE']).optional(),
   revision: z.number().int().positive().optional(),
   documentVersion: z.number().int().positive().optional()

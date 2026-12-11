@@ -7,6 +7,9 @@ export function createMemoryAnalysisRepository() {
       records.set(record.analysisId, structuredClone(record));
       return copy(record);
     },
+    async deleteByApplication(applicationId) {
+      for (const [key, record] of records) if (record.applicationId === applicationId) records.delete(key);
+    },
     async findById(analysisId) {
       return copy(records.get(analysisId));
     },

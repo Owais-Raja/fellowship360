@@ -48,6 +48,9 @@ export function createMongooseAnalysisRepository({ AiAnalysis }) {
     async create(record) {
       return toRecord((await AiAnalysis.create(record)).toObject());
     },
+    async deleteByApplication(applicationId) {
+      if (typeof applicationId === 'string') await AiAnalysis.deleteMany({ applicationId });
+    },
     async findById(analysisId) {
       return toRecord(await AiAnalysis.findOne({ analysisId }).lean());
     },

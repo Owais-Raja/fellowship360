@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
+import { Alert } from '../../../components/ui/Alert.jsx';
 import { Reveal } from '../../../components/motion/index.js';
 import { JourneyTracker } from '../../../components/ui/JourneyTracker.jsx';
 import { EASE, dur } from '../../../lib/motion.js';
@@ -52,6 +53,7 @@ export function MyApplicationsPage() {
   const schemeName = useSchemeNames();
   const schemes = useOpenSchemes().data;
   const [filter, setFilter] = useState('all');
+  const justDeleted = Boolean(useLocation().state?.deleted);
   const visible = data ? data.filter(FILTERS.find((entry) => entry.id === filter).test) : [];
   return (
     <div className="space-y-6">
@@ -60,6 +62,7 @@ export function MyApplicationsPage() {
         description="Every application you started, and what to do next."
         actions={<Link to="/schemes" className={buttonStyles({ variant: 'primary' })}><ArrowRight aria-hidden="true" />Start a new application</Link>}
       />
+      {justDeleted ? <Alert tone="success" role="status">Your application was deleted.</Alert> : null}
       {isPending ? <LoadingState label="Loading your applications…" /> : null}
       {isError ? <ErrorState title="Your applications could not be loaded" error={error} onRetry={() => refetch()} /> : null}
       {data && data.length === 0 ? (

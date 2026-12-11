@@ -26,11 +26,12 @@ export { createMongooseAnalysisRepository, defineAnalysisModels } from './models
 export function createAiModule({ db, env, ports, schemes, ocr, repository, provider, ...options }) {
   if (typeof ports?.loadCase !== 'function') throw new TypeError('createAiModule needs the M3 loadCase port');
   if (!schemes || !ocr) throw new TypeError('createAiModule needs the M2 schemes service and the M4 OCR service');
+  const analysisRepository = repository ?? createMongooseAnalysisRepository(defineAnalysisModels(db));
   const service = createAnalysisService({
     ports,
     schemes,
     ocr,
-    repository: repository ?? createMongooseAnalysisRepository(defineAnalysisModels(db)),
+    repository: analysisRepository,
     // undefined -> build from env (null when AI is disabled); an explicit null keeps AI disabled.
     provider: provider === undefined ? createProviderFromEnv(env) : provider,
     limits: { timeoutMs: env.aiTimeoutMs, maxModelCalls: env.aiMaxModelCalls },
@@ -38,6 +39,7 @@ export function createAiModule({ db, env, ports, schemes, ocr, repository, provi
   });
   return {
     service,
+    repository: analysisRepository,
     getAnalysis: (analysisId) => service.getAnalysis(analysisId),
     router: ({ Router, authenticate }) => createAiRouter({ Router, authenticate, service })
   };

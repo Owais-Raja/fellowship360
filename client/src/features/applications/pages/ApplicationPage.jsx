@@ -11,6 +11,7 @@ import { BackLink, PageHeader } from '../../../components/ui/PageHeader.jsx';
 import { EmptyState, ErrorState, LoadingState } from '../../../components/ui/StateViews.jsx';
 import { buttonStyles } from '../../../components/ui/styles.js';
 import { canRunAiCheck, deriveAiCheckState } from '../aiCheck.js';
+import { DeleteApplication } from '../components/DeleteApplication.jsx';
 import { CheckMyApplicationPanel } from '../components/CheckMyApplicationPanel.jsx';
 import { DeclaredDataForm } from '../components/DeclaredDataForm.jsx';
 import { DocumentsSection } from '../components/DocumentsSection.jsx';
@@ -23,7 +24,7 @@ import { SubmissionPanel } from '../components/SubmissionPanel.jsx';
 import { Timeline } from '../components/Timeline.jsx';
 import { STEPS, daysLeftText, deadlineOf, nextAction, readTabFromParam, stepFromParam, stepNotes } from '../applicantModel.js';
 import { buildDeclaredPatch, dirtyPaths, fieldErrorsFromServer, formatDateTime } from '../fields.js';
-import { useAiCheck, useApplication, useOpenSchemes, useResubmitApplication, useRunAiCheck, useSaveApplication, useSchemeNames, useSubmitApplication } from '../hooks.js';
+import { useAiCheck, useApplication, useDeleteApplication, useOpenSchemes, useResubmitApplication, useRunAiCheck, useSaveApplication, useSchemeNames, useSubmitApplication } from '../hooks.js';
 import { JOURNEY_STAGES, applicationTitle, stageForStatus } from '../journey.js';
 import { formatDay } from '../../../lib/format.js';
 import { useUnsavedChangesWarning } from '../useUnsavedChangesWarning.js';
@@ -55,6 +56,7 @@ export function ApplicationPage() {
   const respond = useSaveApplication(id);
   const submit = useSubmitApplication(id);
   const resubmit = useResubmitApplication(id);
+  const remove = useDeleteApplication(id);
   const [edits, setEdits] = useState({});
   const [clientErrors, setClientErrors] = useState({});
   const [savedAt, setSavedAt] = useState(null);
@@ -283,6 +285,8 @@ export function ApplicationPage() {
       ) : (
         <SentApplication application={application} tab={readTab} hrefFor={(tab) => withParam(params, 'tab', tab)} justSent={justSent} />
       )}
+
+      <DeleteApplication application={application} mutation={remove} onDeleted={() => navigate('/applications', { state: { deleted: true } })} />
     </div>
   );
 }

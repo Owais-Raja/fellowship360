@@ -50,6 +50,8 @@ export function createApiRouter({
   router.use(schemes.router({ Router, requireAuth: auth.authenticate }));
 
   let review;
+  let ocr;
+  let ai;
   const applications = createApplicationsModule({
     db,
     env: moduleEnv,
@@ -58,11 +60,17 @@ export function createApiRouter({
     storage,
     ...(appendAudit ? { appendAudit } : {}),
     loadReviewNotes: (applicationId) => review?.loadReviewNotes(applicationId) ?? [],
-    loadProfile: (userId) => users.findById(userId)
+    loadProfile: (userId) => users.findById(userId),
+    // A deleted application leaves no review, OCR or AI records behind.
+    purgeRelated: (applicationId) => Promise.all([
+      review?.repository.deleteByApplicationId?.(applicationId),
+      ocr?.repository.deleteByApplication?.(applicationId),
+      ai?.repository?.deleteByApplication?.(applicationId)
+    ])
   });
   router.use(applications.router({ Router, authenticate: auth.authenticate }));
 
-  const ocr = createOcrModule({
+  ocr = createOcrModule({
     db,
     env: moduleEnv,
     ports: applications.aiPorts,
@@ -71,7 +79,7 @@ export function createApiRouter({
   });
   router.use(ocr.router({ Router, authenticate: auth.authenticate }));
 
-  const ai = createAiModule({
+  ai = createAiModule({
     db,
     env: moduleEnv,
     ports: { loadCase: applications.aiPorts.loadCase },

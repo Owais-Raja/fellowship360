@@ -243,6 +243,7 @@ export function officerReviewSnapshot({ application, documents, deficiencies, re
     applicantProfile: structuredClone(application.applicantProfile ?? null),
     bank: structuredClone(application.bank ?? null),
     submittedAt: application.submittedAt ?? null,
+    deletionRequestedAt: application.deletionRequestedAt ?? null,
     timeline: (application.timeline || []).map(({ at, from, to, actorRole }) => ({ at, from, to, actorRole })),
     declared: structuredClone(application.declaredData ?? application.declared ?? null),
     evaluation: structuredClone(application.evaluation || null),

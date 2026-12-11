@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import { ChevronRight } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { openDocumentInNewTab } from '../../api/client.js';
 import { Alert } from '../../components/ui/Alert.jsx';
@@ -14,6 +15,7 @@ import { formatDay } from '../../lib/format.js';
 import { StatusBadge } from '../applications/components/StatusBadge.jsx';
 import { useSchemeNames } from '../applications/hooks.js';
 import { useUnsavedChangesWarning } from '../applications/useUnsavedChangesWarning.js';
+import { caseQueryKey, casesQueryKey } from './queryKeys.js';
 import { CaseProgress } from './components/CaseProgress.jsx';
 import { TabNav } from './components/TabNav.jsx';
 import { ActionError } from './components/ActionError.jsx';
@@ -61,6 +63,8 @@ export function CaseWorkspace({ id, review, reload, api, EvidencePanel, AiAnalys
   const previewUrlsRef = useRef({});
   const mountedRef = useRef(true);
   const guard = useNavigationGuard();
+  const queryClient = useQueryClient();
+  const [answering, setAnswering] = useState(null); // 'DELETE' while the officer confirms deleting the application
 
   const underReview = review.status === 'UNDER_REVIEW';
   const ref = shortRef({ id: review.applicationId, schemeCode: review.schemeCode });
@@ -150,6 +154,28 @@ export function CaseWorkspace({ id, review, reload, api, EvidencePanel, AiAnalys
       setError(failure.status === 409
         ? `${failure.message} The latest version of this case is now shown. Check it, then try again.`
         : failure.message);
+      return false;
+    } finally {
+      if (mountedRef.current) setBusy(false);
+    }
+  }
+
+  /** The officer answers the applicant's request to delete. Deleting leaves nothing to reload, so it returns to the list. */
+  async function answerDeletion(decision) {
+    if (decision === 'KEEP') return act(() => api.answerDeletion(id, review.revision, 'KEEP'), false, 'deletion');
+    setBusy(true);
+    setError('');
+    setErrorAt('deletion');
+    try {
+      await api.answerDeletion(id, review.revision, 'DELETE');
+      queryClient.removeQueries({ queryKey: caseQueryKey(id) });
+      queryClient.invalidateQueries({ queryKey: casesQueryKey });
+      queryClient.invalidateQueries({ queryKey: ['dashboard', 'officer'] });
+      navigate('/officer/cases', { state: { deletedCase: ref } });
+      return true;
+    } catch (failure) {
+      if (failure.status === 409) await reload().catch(() => null);
+      setError(failure.status === 409 ? `${failure.message} The latest version of this case is now shown.` : failure.message);
       return false;
     } finally {
       if (mountedRef.current) setBusy(false);
@@ -409,6 +435,26 @@ export function CaseWorkspace({ id, review, reload, api, EvidencePanel, AiAnalys
       </motion.header>
 
       {error && !errorAt ? <ActionError message={error} /> : null}
+      {review.deletionRequestedAt ? (
+        <Alert
+          tone="warning"
+          role="status"
+          title="The applicant asked to delete this application"
+          data-testid="deletion-request"
+          actions={(
+            <>
+              <Button variant="danger" size="sm" disabled={busy} onClick={() => setAnswering('DELETE')}>Delete the application</Button>
+              <Button variant="secondary" size="sm" disabled={busy} onClick={() => answerDeletion('KEEP')}>Keep it and carry on</Button>
+            </>
+          )}
+        >
+          <p>
+            They asked on {formatDay(review.deletionRequestedAt)} and do not want to take part any more. Nothing is deleted until you agree.
+            Approving or rejecting the application instead leaves it as a record.
+          </p>
+          {errorFor('deletion')}
+        </Alert>
+      ) : null}
       {notice ? (
         <Alert tone={notice.decision === 'APPROVED' ? 'success' : 'info'} role="status">
           <p className="font-semibold">{notice.text}</p>
@@ -436,6 +482,19 @@ export function CaseWorkspace({ id, review, reload, api, EvidencePanel, AiAnalys
         {tab === 'corrections' ? <CorrectionsTab ctx={ctx} /> : null}
         {tab === 'decision' ? <DecisionTab ctx={ctx} /> : null}
       </div>
+
+      <Dialog
+        open={answering === 'DELETE'}
+        onClose={() => setAnswering(null)}
+        title={`Delete ${ref}?`}
+        description="The application, its documents and your review of it are removed for good. This cannot be undone."
+        actions={(
+          <>
+            <Button variant="secondary" onClick={() => setAnswering(null)}>Cancel</Button>
+            <Button variant="danger" disabled={busy} onClick={() => { setAnswering(null); answerDeletion('DELETE'); }}>Yes, delete it</Button>
+          </>
+        )}
+      />
 
       <Dialog
         open={Boolean(resolving)}

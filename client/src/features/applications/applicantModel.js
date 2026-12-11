@@ -173,6 +173,7 @@ export function statusMessage(application) {
 
 /** One line for a list row: what is going on with this application, from the list summary alone. */
 export function listMessage(item) {
+  if (item.deletionRequested) return 'You asked to delete it. Waiting for the officer to answer.';
   switch (item.status) {
     case 'DRAFT': return 'Not sent yet. Only you can see it.';
     case 'NEEDS_CORRECTION': return item.openDeficiencies > 0 ? `${plural(item.openDeficiencies, 'correction')} waiting for you.` : 'Corrections answered. Send them to the officer.';

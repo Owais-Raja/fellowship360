@@ -12,6 +12,8 @@
         "createdAt": "2026-12-06T10:00:01.000Z",
         "updatedAt": "2026-12-06T10:00:01.000Z",
         "submittedAt": null,
+        "deletionRequested": false,
+        "deletionRequestedAt": null,
         "declaredData": {
           "profile": {},
           "academics": {},
@@ -130,7 +132,9 @@
           "openDeficiencies": 0,
           "createdAt": "2026-12-06T10:00:02.000Z",
           "updatedAt": "2026-12-06T10:00:12.000Z",
-          "submittedAt": "2026-12-06T10:00:09.000Z"
+          "submittedAt": "2026-12-06T10:00:09.000Z",
+          "deletionRequested": false,
+          "deletionRequestedAt": null
         },
         {
           "id": "000000000000000000000001",
@@ -142,7 +146,9 @@
           "openDeficiencies": 0,
           "createdAt": "2026-12-06T10:00:01.000Z",
           "updatedAt": "2026-12-06T10:00:01.000Z",
-          "submittedAt": null
+          "submittedAt": null,
+          "deletionRequested": false,
+          "deletionRequestedAt": null
         }
       ],
       "meta": {
@@ -163,6 +169,8 @@
         "createdAt": "2026-12-06T10:00:02.000Z",
         "updatedAt": "2026-12-06T10:00:08.000Z",
         "submittedAt": null,
+        "deletionRequested": false,
+        "deletionRequestedAt": null,
         "declaredData": {
           "profile": {
             "category": "ST",
@@ -364,6 +372,8 @@
         "createdAt": "2026-12-06T10:00:02.000Z",
         "updatedAt": "2026-12-06T10:00:09.000Z",
         "submittedAt": "2026-12-06T10:00:09.000Z",
+        "deletionRequested": false,
+        "deletionRequestedAt": null,
         "declaredData": {
           "profile": {
             "category": "ST",
@@ -567,6 +577,8 @@
         "createdAt": "2026-12-06T10:00:02.000Z",
         "updatedAt": "2026-12-06T10:00:11.000Z",
         "submittedAt": "2026-12-06T10:00:09.000Z",
+        "deletionRequested": false,
+        "deletionRequestedAt": null,
         "declaredData": {
           "profile": {
             "category": "ST",
@@ -801,6 +813,8 @@
         "createdAt": "2026-12-06T10:00:02.000Z",
         "updatedAt": "2026-12-06T10:00:12.000Z",
         "submittedAt": "2026-12-06T10:00:09.000Z",
+        "deletionRequested": false,
+        "deletionRequestedAt": null,
         "declaredData": {
           "profile": {
             "category": "ST",
@@ -1084,6 +1098,8 @@
         "createdAt": "2026-12-06T10:00:02.000Z",
         "updatedAt": "2026-12-06T10:00:09.000Z",
         "submittedAt": "2026-12-06T10:00:09.000Z",
+        "deletionRequested": false,
+        "deletionRequestedAt": null,
         "declaredData": {
           "profile": {
             "category": "ST",

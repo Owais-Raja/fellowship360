@@ -32,13 +32,14 @@ export { detectFileType, ACCEPTED_MEDIA_TYPES } from '../documents/fileType.js';
  * @param {object} [deps.storage] defaults to disk storage in env.uploadDir
  * @param {Function} [deps.appendAudit] defaults to the shared audit writer
  * @param {Function} [deps.loadProfile] async (userId) => account with profile; makes a complete profile a condition for applying
+ * @param {Function} [deps.purgeRelated] async (applicationId) => void; removes the review, OCR and AI records of a deleted application
  * @param {Function} [deps.loadReviewNotes] M5 internal notes, used only by loadCase for the officer AI audience
  */
-export function createApplicationsModule({ db, env, schemes, repository, storage, appendAudit = defaultAppendAudit, now, newId, loadReviewNotes, loadProfile }) {
+export function createApplicationsModule({ db, env, schemes, repository, storage, appendAudit = defaultAppendAudit, now, newId, loadReviewNotes, loadProfile, purgeRelated }) {
   const repo = repository ?? createMongooseApplicationsRepository(defineApplicationModels(db), db.connection ?? db);
   const files = storage ?? createDiskStorage({ rootDir: env.uploadDir });
   const service = createApplicationsService({
-    repository: repo, storage: files, schemes, appendAudit, maxUploadBytes: env.maxUploadBytes, now, newId, loadReviewNotes, loadProfile
+    repository: repo, storage: files, schemes, appendAudit, maxUploadBytes: env.maxUploadBytes, now, newId, loadReviewNotes, loadProfile, purgeRelated
   });
   return {
     repository: repo,

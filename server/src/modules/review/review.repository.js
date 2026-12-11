@@ -34,6 +34,10 @@ export function createMongooseReviewRepository({ ReviewRecord }) {
       return docs.map(fromDoc);
     },
 
+    async deleteByApplicationId(applicationId) {
+      if (typeof applicationId === 'string') await ReviewRecord.deleteOne({ _id: applicationId });
+    },
+
     async save(record, { session } = {}) {
       const { applicationId, ...fields } = record;
       const updated = await ReviewRecord.findOneAndUpdate(
@@ -57,6 +61,10 @@ export function createMemoryReviewRepository({ records = [] } = {}) {
     async findByApplicationIds(applicationIds) {
       const ids = Array.isArray(applicationIds) ? applicationIds : [];
       return ids.map((id) => clone(store.get(id))).filter(Boolean);
+    },
+
+    async deleteByApplicationId(applicationId) {
+      store.delete(applicationId);
     },
 
     async save(record) {

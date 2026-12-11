@@ -23,7 +23,7 @@ export function createApplicationsRouter({ Router, authenticate, service, maxUpl
     next();
   };
 
-  router.use(['/applications', '/documents'], noStore);
+  router.use(['/applications', '/documents', '/officer/applications'], noStore);
 
   router.post('/applications', authenticate, handle(async (req, res) =>
     sendSuccess(res, await service.createApplication(ctx(req), req.body), 201)));
@@ -43,6 +43,14 @@ export function createApplicationsRouter({ Router, authenticate, service, maxUpl
 
   router.post('/applications/:id/resubmit', authenticate, handle(async (req, res) =>
     sendSuccess(res, await service.resubmitApplication(ctx(req), req.params.id, req.body))));
+
+  // Draft or not yet opened: deleted now. Already with an officer: only a request is recorded.
+  router.delete('/applications/:id', authenticate, handle(async (req, res) =>
+    sendSuccess(res, await service.deleteApplication(ctx(req), req.params.id, req.query))));
+
+  // The officer's answer to a deletion request (DELETE or KEEP). The service checks the reviewer role.
+  router.post('/officer/applications/:id/deletion-request', authenticate, handle(async (req, res) =>
+    sendSuccess(res, await service.answerDeletionRequest(ctx(req), req.params.id, req.body))));
 
   // Ownership and status are checked before the file is buffered, then fully again by the service.
   const canUpload = (req, _res, next) => {

@@ -34,7 +34,7 @@ export const NFST_DECLARED = Object.freeze({
 });
 export const NFST_DOCUMENTS = Object.freeze(['PHOTO', 'DOB_PROOF', 'CATEGORY_CERTIFICATE', 'MARKSHEET', 'ADMISSION_LETTER']);
 
-export function createWorld({ repository = createMemoryApplicationsRepository(), maxUploadBytes = 64 * 1024, insertAudit, loadReviewNotes, newId, loadProfile } = {}) {
+export function createWorld({ repository = createMemoryApplicationsRepository(), maxUploadBytes = 64 * 1024, insertAudit, loadReviewNotes, newId, loadProfile, purgeRelated } = {}) {
   const schemeRepository = createFixtureRepository();
   const schemes = createSchemesService({ repository: schemeRepository, now: () => new Date('2026-12-06T10:00:00.000Z') });
   const auditEvents = [];
@@ -43,7 +43,7 @@ export function createWorld({ repository = createMemoryApplicationsRepository(),
   let clock = Date.parse('2026-12-06T10:00:00.000Z');
   const applications = createApplicationsModule({
     env: { uploadDir: 'not-used-with-memory-storage', maxUploadBytes },
-    schemes, repository, storage, appendAudit, loadReviewNotes, newId, loadProfile,
+    schemes, repository, storage, appendAudit, loadReviewNotes, newId, loadProfile, purgeRelated,
     now: () => new Date((clock += 1000))
   });
   const authenticate = (req, _res, next) => {
@@ -69,6 +69,7 @@ export function as(app, user) {
     get: (path) => who(agent.get(`/api/v1${path}`)),
     post: (path, body) => who(agent.post(`/api/v1${path}`)).send(body),
     patch: (path, body) => who(agent.patch(`/api/v1${path}`)).send(body),
+    delete: (path) => who(agent.delete(`/api/v1${path}`)),
     upload: (path, { documentType, targetDeficiencyId, file, filename = 'upload.png', contentType = 'image/png' } = {}) => {
       let req = who(agent.post(`/api/v1${path}`));
       if (documentType !== undefined) req = req.field('documentType', documentType);

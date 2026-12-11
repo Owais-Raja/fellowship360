@@ -29,6 +29,8 @@ export function createApplicationsApi(request = sharedRequest, { fetchContent = 
     }),
     submit: (applicationId, { expectedRevision }) => request(`/applications/${id(applicationId)}/submit`, { method: 'POST', body: { expectedRevision } }),
     resubmit: (applicationId, { expectedRevision }) => request(`/applications/${id(applicationId)}/resubmit`, { method: 'POST', body: { expectedRevision } }),
+    // Deleted now, or only a request for the officer, depending on how far the review has gone: see the outcome.
+    remove: (applicationId, { expectedRevision }) => request(`/applications/${id(applicationId)}?expectedRevision=${encodeURIComponent(expectedRevision)}`, { method: 'DELETE' }),
     upload: (applicationId, { documentType, file, targetDeficiencyId }) => {
       const form = new FormData();
       form.append('documentType', documentType);

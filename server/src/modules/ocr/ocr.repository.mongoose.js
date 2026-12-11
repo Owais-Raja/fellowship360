@@ -50,6 +50,9 @@ export function createMongooseOcrRepository({ OcrExtraction }) {
     async finishIfProcessing(extractionId, patch) {
       return toRecord(await OcrExtraction.findOneAndUpdate({ extractionId, status: 'PROCESSING' }, { $set: patch }, { new: true }).lean());
     },
+    async deleteByApplication(applicationId) {
+      if (typeof applicationId === 'string') await OcrExtraction.deleteMany({ applicationId });
+    },
     async failAllProcessing(patch) {
       const result = await OcrExtraction.updateMany({ status: 'PROCESSING' }, { $set: patch });
       return result.modifiedCount;

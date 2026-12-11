@@ -92,6 +92,20 @@ export function defineRepositoryContract(createEmptyRepository) {
     expect(await repo.listApplications({ schemeCode: 'NOS', statuses: ['DRAFT', 'NEEDS_CORRECTION'] })).toEqual([]);
   });
 
+  it('deletes an application only at the revision it was read, and returns the removed documents', async () => {
+    const repo = await createEmptyRepository();
+    await repo.createApplication(sampleApplication());
+    await repo.createDocument(sampleDocument());
+    expect(await repo.deleteApplication('app0000000000000000000001', { expectedRevision: 2 })).toBe(false);
+    expect(await repo.findApplication('app0000000000000000000001')).not.toBeNull();
+    const removed = await repo.deleteDocuments('app0000000000000000000001');
+    expect(removed.map((doc) => doc.id)).toEqual(['doc0000000000000000000001']);
+    expect(await repo.listDocuments('app0000000000000000000001')).toEqual([]);
+    expect(await repo.deleteApplication('app0000000000000000000001', { expectedRevision: 1 })).toBe(true);
+    expect(await repo.findApplication('app0000000000000000000001')).toBeNull();
+    expect(await repo.deleteApplication('app0000000000000000000001', { expectedRevision: 1 })).toBe(false);
+  });
+
   it('rolls back every write in a failed transaction', async () => {
     const repo = await createEmptyRepository();
     await repo.createApplication(sampleApplication());

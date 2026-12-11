@@ -69,6 +69,8 @@ export function defineApplicationModels(db) {
     deficiencies: { type: [deficiencySchema], default: [] },
     timeline: { type: [timelineSchema], default: [] },
     submittedAt: { type: Date, default: null },
+    // Set when the applicant asks to delete an application an officer has already started on; the officer decides.
+    withdrawalRequest: { type: sub({ requestedAt: { type: Date, required: true }, requestedBy: { type: String, required: true } }) },
     // The applicant's profile as it was at (re)submission; what officers see. Never holds bank details.
     profileSnapshot: { type: Schema.Types.Mixed },
     createdAt: { type: Date, required: true },

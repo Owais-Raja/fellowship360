@@ -99,6 +99,19 @@ export function createMongooseApplicationsRepository({ Application, ApplicationD
       return fromDoc(updated);
     },
 
+    /** Deletes the application only if its revision still matches. Returns true when a record was removed. */
+    async deleteApplication(id, { expectedRevision, session } = {}) {
+      const result = await Application.deleteOne({ _id: id, revision: expectedRevision }, opts(session));
+      return result.deletedCount === 1;
+    },
+
+    /** Removes every document record of an application and returns what was removed (the caller deletes the files). */
+    async deleteDocuments(applicationId, { session } = {}) {
+      const removed = await ApplicationDocument.find({ applicationId }, null, opts(session)).lean();
+      await ApplicationDocument.deleteMany({ applicationId }, opts(session));
+      return removed.map(fromDoc);
+    },
+
     createDocument: (record, { session } = {}) => insert(ApplicationDocument, record, session, DUPLICATE_DOCUMENT_MESSAGE),
 
     async findDocument(id, { session } = {}) {

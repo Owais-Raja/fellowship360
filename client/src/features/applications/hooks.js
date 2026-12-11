@@ -66,6 +66,20 @@ export function useResubmitApplication(id) {
   return useDetailWrite(id, (input) => api.resubmit(id, input));
 }
 
+/** Result is { outcome: 'DELETED' | 'REQUESTED', application }. A request keeps the application and flags it. */
+export function useDeleteApplication(id) {
+  const api = useApplicationsApi();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input) => api.remove(id, input),
+    onSuccess: (result) => {
+      // A deleted application is left alone here: the page navigates away, and a fetch for it would only 404.
+      if (result.outcome !== 'DELETED') client.setQueryData(applicationKeys.detail(id), result.application);
+      client.invalidateQueries({ queryKey: applicationKeys.mine() });
+    }
+  });
+}
+
 /** Upload returns only { document, application }, so the detail is refetched afterwards. */
 export function useUploadDocument(id) {
   const api = useApplicationsApi();

@@ -24,6 +24,9 @@ export function createMemoryOcrRepository() {
       Object.assign(record, structuredClone(patch));
       return copy(record);
     },
+    async deleteByApplication(applicationId) {
+      for (const [key, record] of records) if (record.applicationId === applicationId) records.delete(key);
+    },
     async failAllProcessing(patch) {
       let count = 0;
       for (const record of records.values()) {
