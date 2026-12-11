@@ -9,7 +9,7 @@ import { requireRoles } from '../src/modules/auth/auth.js';
 describe('Authentication API', () => {
   const env = loadEnv({ NODE_ENV: 'test', JWT_SECRET: 'test-only-secret-for-auth', JWT_EXPIRES_IN: '1h' });
   let records, users, app;
-  const input = { name: 'Demo Applicant', email: 'applicant@example.test', password: 'DemoPass#2026' };
+  const input = { name: 'Demo Applicant', email: 'applicant@example.test', phone: '9876543210', password: 'DemoPass#2026' };
   beforeEach(() => {
     records = [];
     users = {
@@ -28,7 +28,7 @@ describe('Authentication API', () => {
   it('registers only applicants, hashes passwords, normalizes emails and returns a usable session', async () => {
     const response = await request(app).post('/api/v1/auth/register').send({ ...input, email: ' Applicant@Example.test ', role: 'ADMIN', status: 'DISABLED' });
     expect(response.status).toBe(201);
-    expect(response.body.data.user).toEqual({ id: '1', name: input.name, email: input.email, role: 'APPLICANT' });
+    expect(response.body.data.user).toEqual({ id: '1', name: input.name, email: input.email, phone: input.phone, role: 'APPLICANT' });
     expect(response.headers['cache-control']).toBe('no-store');
     expect(await bcrypt.compare(input.password, records[0].passwordHash)).toBe(true);
     expect(JSON.stringify(response.body)).not.toContain('password');

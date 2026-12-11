@@ -69,6 +69,8 @@ export function defineApplicationModels(db) {
     deficiencies: { type: [deficiencySchema], default: [] },
     timeline: { type: [timelineSchema], default: [] },
     submittedAt: { type: Date, default: null },
+    // The applicant's profile as it was at (re)submission; what officers see. Never holds bank details.
+    profileSnapshot: { type: Schema.Types.Mixed },
     createdAt: { type: Date, required: true },
     updatedAt: { type: Date, required: true }
   }, { collection: 'applications', strict: 'throw', minimize: false, versionKey: false, bufferCommands: false });

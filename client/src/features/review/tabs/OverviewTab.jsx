@@ -11,6 +11,7 @@ import { deriveAiPanelState } from '../../ai/panelContract.js';
 import { documentLabel, fieldLabel, getPath } from '../../applications/fields.js';
 import { EligibilityResult } from '../../schemes/components/EligibilityResult.jsx';
 import { documentForField, fieldsToConfirm } from '../caseModel.js';
+import { ApplicantProfileCard } from '../components/ApplicantProfileCard.jsx';
 import { ReadinessList } from '../components/ReadinessList.jsx';
 import { HELP } from '../help.jsx';
 
@@ -36,6 +37,7 @@ export function OverviewTab({ ctx }) {
       </div>
       <div className="min-w-0 space-y-6">
         <ReadinessList readiness={check} hrefFor={tabHref} />
+        <ApplicantProfileCard profile={review.applicantProfile} bank={review.bank} />
         <Activity timeline={review.timeline} />
       </div>
     </div>

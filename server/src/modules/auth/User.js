@@ -5,6 +5,7 @@ import { appendAudit } from '../audit/audit.js';
 const userSchema = new mongoose.Schema({
   name: { type: String, required: true, trim: true, maxlength: 120 },
   email: { type: String, required: true, trim: true, lowercase: true, unique: true },
+  phone: { type: String, trim: true, maxlength: 20 },
   passwordHash: { type: String, required: true, select: false },
   role: { type: String, enum: Object.values(ROLES), default: ROLES.APPLICANT },
   status: { type: String, enum: Object.values(USER_STATUS), default: USER_STATUS.ACTIVE },
@@ -18,12 +19,32 @@ export const userRepository = {
     const [user] = await User.create([data], { session });
     await appendAudit({
       actorId: String(user._id), actorRole: user.role, entityType: 'USER', entityId: String(user._id),
-      action: 'USER_REGISTERED', reasonCode: 'SELF_REGISTRATION', changedFields: ['name', 'email', 'role', 'status'], requestId
+      action: 'USER_REGISTERED', reasonCode: 'SELF_REGISTRATION', changedFields: ['name', 'email', 'role', 'status', ...(data.phone ? ['profile'] : [])], requestId
     }, { session });
     return user;
   }),
   findByEmail: (email) => User.findOne({ email }).select('+passwordHash'),
   findById: (id) => mongoose.isValidObjectId(id) ? User.findById(id) : null,
+  /**
+   * Saves what the applicant sent on My profile. `patch` is already validated: optional name and phone, and
+   * whole sections that replace the stored ones. The audit event names the fields, never their values.
+   */
+  updateProfile: (id, patch, { requestId } = {}) => mongoose.connection.transaction(async (session) => {
+    const { name, phone, ...sections } = patch;
+    const set = {
+      ...(name !== undefined ? { name } : {}),
+      ...(phone !== undefined ? { phone } : {}),
+      ...Object.fromEntries(Object.entries(sections).map(([key, value]) => [`profile.${key}`, value]))
+    };
+    const user = await User.findByIdAndUpdate(id, { $set: set }, { new: true, session, runValidators: true });
+    if (!user) return null;
+    await appendAudit({
+      actorId: String(user._id), actorRole: user.role, entityType: 'USER', entityId: String(user._id),
+      action: 'PROFILE_UPDATED', reasonCode: 'APPLICANT_EDIT',
+      changedFields: [...(name !== undefined ? ['name'] : []), ...(Object.keys(sections).length || phone !== undefined ? ['profile'] : [])], requestId
+    }, { session });
+    return user;
+  }),
   /** Display names for officer screens: Map(id -> name). Unknown ids are simply absent. */
   namesByIds: async (ids) => {
     const valid = [...new Set(ids)].filter((id) => mongoose.isValidObjectId(id));

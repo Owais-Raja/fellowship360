@@ -5,7 +5,7 @@ export const DUPLICATE_DOCUMENT_MESSAGE = 'This document was uploaded at the sam
 
 /** Application fields a save may change. Owner, scheme, cycle, version and creation time are fixed at creation. */
 export const MUTABLE_APPLICATION_FIELDS = Object.freeze([
-  'status', 'revision', 'declaredData', 'evaluation', 'deficiencies', 'timeline', 'submittedAt', 'updatedAt'
+  'status', 'revision', 'declaredData', 'evaluation', 'deficiencies', 'timeline', 'submittedAt', 'profileSnapshot', 'updatedAt'
 ]);
 
 /** Document fields a save may change. */

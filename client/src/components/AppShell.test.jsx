@@ -115,10 +115,10 @@ describe('header', () => {
     expect(button).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(button);
     expect(button).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('link', { name: 'My account' })).toHaveAttribute('href', '/account');
+    expect(screen.getByRole('link', { name: 'My profile' })).toHaveAttribute('href', '/account');
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(button).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByRole('link', { name: 'My account' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'My profile' })).toBeNull();
     expect(button).toHaveFocus();
   });
 

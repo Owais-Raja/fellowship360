@@ -5,12 +5,13 @@ import { z } from 'zod';
 import { AppError, createConflictError, createForbiddenError, createUnauthenticatedError } from '../../shared/errors.js';
 import { ROLES, USER_STATUS } from '../../shared/enums.js';
 import { sendSuccess } from '../../shared/response.js';
+import { phoneSchema } from '../profile/profile.js';
 
 const email = z.string().trim().toLowerCase().email().max(254);
 const password = z.string().min(8).refine((value) => Buffer.byteLength(value, 'utf8') <= 72, 'Password must be at most 72 UTF-8 bytes');
-const registerInput = z.object({ name: z.string().trim().min(1).max(120), email, password });
+const registerInput = z.object({ name: z.string().trim().min(1).max(120), email, phone: phoneSchema, password });
 const loginInput = z.object({ email, password: z.string().min(1).max(1024) });
-const publicUser = (user) => ({ id: String(user._id), name: user.name, email: user.email, role: user.role });
+const publicUser = (user) => ({ id: String(user._id), name: user.name, email: user.email, phone: user.phone ?? null, role: user.role });
 const asyncHandler = (handler) => (req, res, next) => Promise.resolve(handler(req, res)).catch(next);
 
 export function createAuth({ env, users, getDbStatus }) {
@@ -53,7 +54,7 @@ export function createAuth({ env, users, getDbStatus }) {
     const passwordHash = await bcrypt.hash(input.password, 12);
     let user;
     try {
-      user = await users.create({ name: input.name, email: input.email, passwordHash, role: ROLES.APPLICANT, status: USER_STATUS.ACTIVE }, { requestId: req.id });
+      user = await users.create({ name: input.name, email: input.email, phone: input.phone, passwordHash, role: ROLES.APPLICANT, status: USER_STATUS.ACTIVE }, { requestId: req.id });
     } catch (error) {
       if (error.code === 11000) throw createConflictError('An account with this email already exists.');
       throw error;

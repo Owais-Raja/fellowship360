@@ -11,8 +11,8 @@ import { Collapse, Stagger, StaggerItem } from '../components/motion/index.js';
 import { cx } from '../components/ui/styles.js';
 import { SignInScene } from './landing/SignInScene.jsx';
 
-const FIELD_LABELS = { name: 'Full name', email: 'Email', password: 'Password' };
-const FIELD_IDS = { name: 'auth-name', email: 'auth-email', password: 'auth-password' };
+const FIELD_LABELS = { name: 'Full name', email: 'Email', phone: 'Phone number', password: 'Password' };
+const FIELD_IDS = { name: 'auth-name', email: 'auth-email', phone: 'auth-phone', password: 'auth-password' };
 
 const COPY = {
   login: {
@@ -25,7 +25,7 @@ const COPY = {
   },
   register: {
     title: 'Create applicant account',
-    intro: 'Applicants create their own account. Officer accounts are set up for officers separately.',
+    intro: 'You only need your name, email and phone number now. You fill in the rest on My profile after you sign in.',
     submit: 'Create account',
     pending: 'Creating account…',
     switchPrompt: 'Already have an account?',
@@ -157,6 +157,11 @@ export function LoginPage() {
             <Field id={FIELD_IDS.email} label="Email" error={fieldErrors.email}>
               <Input name="email" type="email" autoComplete="email" required maxLength={254} spellCheck={false} />
             </Field>
+            <Collapse show={mode === 'register'}>
+              <Field id={FIELD_IDS.phone} label="Phone number" hint="10 to 15 digits. You can add +91." error={fieldErrors.phone} help="Officers may call this number if something in your application needs clearing up.">
+                <Input name="phone" type="tel" autoComplete="tel" inputMode="tel" required={mode === 'register'} maxLength={20} />
+              </Field>
+            </Collapse>
             <Field
               id={FIELD_IDS.password}
               label="Password"

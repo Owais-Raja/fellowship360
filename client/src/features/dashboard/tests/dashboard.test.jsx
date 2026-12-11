@@ -1,12 +1,17 @@
 // M6 D4 — dashboard screens, tested against the PUBLISHED server examples
 // (server/src/modules/reports/fixtures/dashboard-examples.json), not hand-made data.
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import examples from '../../../../../server/src/modules/reports/fixtures/dashboard-examples.json';
 import { ApplicantDashboard, OfficerDashboard, createDashboardApi, queueHref } from '../index.js';
+import { useProfile } from '../../profile/hooks.js';
+
+vi.mock('../../profile/hooks.js', () => ({ useProfile: vi.fn() }));
+const readyProfile = { data: { completeness: { complete: true, requiredDone: 5, requiredTotal: 5 } } };
+beforeEach(() => { useProfile.mockReturnValue(readyProfile); });
 
 afterEach(cleanup);
 
@@ -19,6 +24,26 @@ function show(ui) {
 }
 
 describe('ApplicantDashboard (Home)', () => {
+  it('asks for the profile first when it is unfinished and nothing is waiting on a correction', async () => {
+    useProfile.mockReturnValue({ data: { completeness: { complete: false, requiredDone: 1, requiredTotal: 5 } } });
+    const base = applicantExample.response200.data.applications[0];
+    const data = { ...applicantExample.response200.data, applications: [{ ...base, status: 'DRAFT', openCorrections: 0 }] };
+    show(<ApplicantDashboard api={{ applicant: async () => data }} />);
+    const next = await screen.findByRole('region', { name: 'Do this next' });
+    expect(within(next).getByText('Complete your profile to apply')).toBeInTheDocument();
+    expect(within(next).getByText('1 of 5 required sections done')).toBeInTheDocument();
+    expect(within(next).getByRole('link', { name: /Fill in my profile/ })).toHaveAttribute('href', '/account');
+    expect(screen.queryByText(/Finish your NFST application/)).not.toBeInTheDocument();
+  });
+
+  it('keeps a waiting correction ahead of the profile', async () => {
+    useProfile.mockReturnValue({ data: { completeness: { complete: false, requiredDone: 1, requiredTotal: 5 } } });
+    show(<ApplicantDashboard api={{ applicant: async () => applicantExample.response200.data }} />);
+    const next = await screen.findByRole('region', { name: 'Do this next' });
+    expect(within(next).getByText('Fix 1 thing the officer asked about')).toBeInTheDocument();
+    expect(screen.queryByText('Complete your profile to apply')).not.toBeInTheDocument();
+  });
+
   it('puts the waiting correction first, as one "Do this next" card with its button, then lists the application', async () => {
     const api = { applicant: vi.fn().mockResolvedValue(applicantExample.response200.data) };
     show(<ApplicantDashboard api={api} />);

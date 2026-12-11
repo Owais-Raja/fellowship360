@@ -21,11 +21,14 @@ it('registers an applicant and clears the session on sign out', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Create an applicant account' }));
   fireEvent.change(screen.getByLabelText('Full name'), { target: { value: 'Demo Applicant' } });
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'demo@example.test' } });
+  fireEvent.change(screen.getByLabelText(/^Phone number/), { target: { value: '98765 43210' } });
   fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'DemoPass#2026' } });
   fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
   // A new applicant starts on their dashboard.
   expect(await screen.findByRole('heading', { name: /^Hello, / })).toBeInTheDocument();
   expect(fetch.mock.calls[0][0]).toBe('/api/v1/auth/register');
+  // Sign-up asks for name, email, phone and password only; everything else is on My profile.
+  expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ name: 'Demo Applicant', email: 'demo@example.test', phone: '98765 43210', password: 'DemoPass#2026' });
   expect(getAccessToken()).toBe('test-token');
   // Sign out lives in the account menu.
   fireEvent.click(screen.getByRole('button', { name: /Demo Applicant/ }));

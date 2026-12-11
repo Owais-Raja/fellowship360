@@ -48,5 +48,11 @@ export function AuthProvider({ children }) {
     saveSession({ accessToken: data.accessToken, user: data.user });
     setUser(data.user);
   }
-  return <AuthContext.Provider value={{ user, signIn, signOut }}>{children}</AuthContext.Provider>;
+  /** Keeps the header and saved session in step after the person changes their own name or phone. */
+  function updateUser(next) {
+    const token = getAccessToken();
+    if (token) saveSession({ accessToken: token, user: next });
+    setUser(next);
+  }
+  return <AuthContext.Provider value={{ user, signIn, signOut, updateUser }}>{children}</AuthContext.Provider>;
 }

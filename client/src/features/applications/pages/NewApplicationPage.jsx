@@ -8,6 +8,7 @@ import { EmptyState, ErrorState, LoadingState } from '../../../components/ui/Sta
 import { linkStyles } from '../../../components/ui/styles.js';
 import { useCreateApplication, useMyApplications, useOpenSchemes } from '../hooks.js';
 import { cycleLabel } from '../journey.js';
+import { useProfile } from '../../profile/hooks.js';
 
 /**
  * Target of M2's "Start application" link: /applications/new?cycleId=NFST-2026-27.
@@ -19,7 +20,10 @@ export function NewApplicationPage() {
   const navigate = useNavigate();
   const schemes = useOpenSchemes();
   const create = useCreateApplication();
-  const duplicate = create.error?.status === 409;
+  const profile = useProfile();
+  // The server is the authority (409 PROFILE_INCOMPLETE); the profile query only lets us say so before the click.
+  const profileIncomplete = (profile.data && !profile.data.completeness.complete) || create.error?.code === 'PROFILE_INCOMPLETE';
+  const duplicate = create.error?.status === 409 && create.error?.code !== 'PROFILE_INCOMPLETE';
   const mine = useMyApplications();
   const existing = duplicate ? mine.data?.find((item) => item.cycleId === cycleId) : null;
 
@@ -59,12 +63,17 @@ export function NewApplicationPage() {
                 </Alert>
               ) : null}
             </Collapse>
-            {create.error && !duplicate ? <ErrorState title="The draft could not be created" error={create.error} /> : null}
+            {profileIncomplete ? (
+              <Alert tone="warning" role="alert" title="Complete your profile first" actions={<Link to="/account" className={linkStyles}>Go to My profile</Link>}>
+                <p>Your name, community, address and education are needed before you can apply. You fill them in once, and every application starts from them.</p>
+              </Alert>
+            ) : null}
+            {create.error && !duplicate && create.error.code !== 'PROFILE_INCOMPLETE' ? <ErrorState title="The draft could not be created" error={create.error} /> : null}
           </div>
           <div className="border-t border-line px-5 py-4">
             <Button
               size="lg"
-              disabled={create.isPending || duplicate}
+              disabled={create.isPending || duplicate || profileIncomplete}
               onClick={() => create.mutate({ schemeCode: scheme.code, cycleId }, { onSuccess: (detail) => navigate(`/applications/${detail.id}`) })}
             >
               {create.isPending ? 'Creating…' : 'Create my draft'}

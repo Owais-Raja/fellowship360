@@ -4,6 +4,7 @@ import mongoose from 'mongoose';
 import { sendSuccess } from '../shared/response.js';
 import { createAuth } from '../modules/auth/auth.js';
 import { userRepository } from '../modules/auth/User.js';
+import { createProfileRouter } from '../modules/profile/profile.routes.js';
 import { createSchemesModule } from '../modules/schemes/index.js';
 import { createApplicationsModule } from '../modules/applications/index.js';
 import { createOcrModule } from '../modules/ocr/index.js';
@@ -43,6 +44,7 @@ export function createApiRouter({
 
   const auth = createAuth({ env, users, getDbStatus });
   router.use('/auth', auth.router);
+  router.use('/profile', createProfileRouter({ Router, authenticate: auth.authenticate, users }));
 
   const schemes = createSchemesModule({ db, repository: schemesRepository });
   router.use(schemes.router({ Router, requireAuth: auth.authenticate }));
@@ -55,7 +57,8 @@ export function createApiRouter({
     repository: applicationsRepository,
     storage,
     ...(appendAudit ? { appendAudit } : {}),
-    loadReviewNotes: (applicationId) => review?.loadReviewNotes(applicationId) ?? []
+    loadReviewNotes: (applicationId) => review?.loadReviewNotes(applicationId) ?? [],
+    loadProfile: (userId) => users.findById(userId)
   });
   router.use(applications.router({ Router, authenticate: auth.authenticate }));
 

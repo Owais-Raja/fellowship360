@@ -223,6 +223,11 @@ export function ApplicationPage() {
         <div className="min-w-0 space-y-6">
           {step === 'details' ? (
             <StepMotion>
+              {application.status === 'DRAFT' ? (
+                <Alert tone="info" compact>
+                  Category, date of birth, family income and highest qualification start from <Link to="/account" className="font-medium underline">My profile</Link>. Check them and change anything that is wrong for this application.
+                </Alert>
+              ) : null}
               <DeclaredDataForm
                 application={application} edits={edits} errors={clientErrors} onChange={onChange} onSave={onSave} saving={save.isPending} dirty={dirty}
                 footer={(

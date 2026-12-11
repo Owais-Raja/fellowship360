@@ -58,6 +58,14 @@ export function defineRepositoryContract(createEmptyRepository) {
     expect(await repo.updateApplication({ ...next, revision: 3 }, { expectedRevision: 1 })).toBeNull();
   });
 
+  it('keeps the profile snapshot taken at submission', async () => {
+    const repo = await createEmptyRepository();
+    await repo.createApplication(sampleApplication());
+    const profileSnapshot = { capturedAt: at(5), contact: { name: 'Synthetic', phone: '9876543210' }, address: { pin: '764001' } };
+    await repo.updateApplication(sampleApplication({ revision: 2, status: 'SUBMITTED', updatedAt: at(5), profileSnapshot }), { expectedRevision: 1 });
+    expect(await repo.findApplication('app0000000000000000000001')).toMatchObject({ profileSnapshot });
+  });
+
   it('stores documents with one stable ID per type and version-checked updates', async () => {
     const repo = await createEmptyRepository();
     await repo.createApplication(sampleApplication());

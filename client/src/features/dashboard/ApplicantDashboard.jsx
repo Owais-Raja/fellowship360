@@ -12,6 +12,7 @@ import { daysLeftText, deadlineOf, listMessage } from '../applications/applicant
 import { useOpenSchemes, useSchemeNames } from '../applications/hooks.js';
 import { applicationAction, applicationTitle, cycleLabel } from '../applications/journey.js';
 import { formatDay } from '../../lib/format.js';
+import { useProfile } from '../profile/hooks.js';
 
 const FIRST_STEPS = [
   ['Choose a scheme', 'NFST for research in India, NOS for study abroad.'],
@@ -41,6 +42,12 @@ export function ApplicantDashboard({ api, applicationHref = (id) => `/applicatio
   const user = useAuth()?.user;
   const applications = data?.applications ?? [];
   const priority = topPriority(applications);
+  // A correction waiting for the officer beats everything. Otherwise an unfinished profile comes before a draft,
+  // because nobody can start (or send) an application without it.
+  const completeness = useProfile().data?.completeness;
+  const profileNeeded = Boolean(completeness) && !completeness.complete;
+  const correcting = priority?.status === 'NEEDS_CORRECTION';
+  const shown = profileNeeded && !correcting ? null : priority;
 
   return (
     <section aria-labelledby="applicant-dashboard-title" className="space-y-6">
@@ -53,7 +60,8 @@ export function ApplicantDashboard({ api, applicationHref = (id) => `/applicatio
       {isError ? <ErrorState title="Your home page could not be loaded" error={error} onRetry={() => refetch()} /> : null}
       {data ? (
         <>
-          {priority ? <PriorityCard item={priority} schemes={schemes} schemeName={schemeName} href={applicationHref(priority.applicationId)} /> : null}
+          {shown ? <PriorityCard item={shown} schemes={schemes} schemeName={schemeName} href={applicationHref(shown.applicationId)} /> : null}
+          {profileNeeded && !correcting ? <ProfileCard completeness={completeness} /> : null}
 
           {applications.length === 0 ? (
             <Reveal as="section" aria-labelledby="first-application-title" className="grid gap-5 rounded-xl border border-line bg-surface p-6 shadow-raised">
@@ -87,7 +95,7 @@ export function ApplicantDashboard({ api, applicationHref = (id) => `/applicatio
                   const open = item.openCorrections ?? 0;
                   const deadline = ['DRAFT', 'NEEDS_CORRECTION'].includes(item.status) ? deadlineOf(item, schemes) : null;
                   // The first application is already the "Do this next" card above, so its row is the quieter button.
-                  const quiet = item.applicationId === priority?.applicationId;
+                  const quiet = item.applicationId === shown?.applicationId;
                   return (
                     <StaggerItem as="li" key={item.applicationId}>
                       <article aria-labelledby={`app-${item.applicationId}`} className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-line bg-surface px-5 py-4 shadow-raised">
@@ -123,6 +131,21 @@ export function ApplicantDashboard({ api, applicationHref = (id) => `/applicatio
         </>
       ) : null}
     </section>
+  );
+}
+
+function ProfileCard({ completeness }) {
+  const started = completeness.requiredDone > 1;
+  return (
+    <NextActionCard
+      eyebrow="Do this next"
+      tone="act"
+      title={started ? 'Finish your profile' : 'Complete your profile to apply'}
+      text="Your name, community, address and education. You fill it in once, and every application starts from it. It takes a few minutes."
+      meta={`${completeness.requiredDone} of ${completeness.requiredTotal} required sections done`}
+    >
+      <Link to="/account" className={buttonStyles({ size: 'lg' })}>{started ? 'Continue my profile' : 'Fill in my profile'}<ArrowRight aria-hidden="true" /></Link>
+    </NextActionCard>
   );
 }
 

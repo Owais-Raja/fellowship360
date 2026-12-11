@@ -4,6 +4,11 @@ import userEvent from '@testing-library/user-event';
 import { ApiError } from '../../../api/client.js';
 import schemeFixtures from '../../schemes/mocks/schemeFixtures.json';
 import { apiErrorFrom, fakeRequest, fixtures, renderApp } from './renderWithProviders.jsx';
+import { useProfile } from '../../profile/hooks.js';
+
+// The profile has its own tests; here it is either ready to apply or not.
+vi.mock('../../profile/hooks.js', () => ({ useProfile: vi.fn() }));
+beforeEach(() => { useProfile.mockReturnValue({ data: { completeness: { complete: true, requiredDone: 5, requiredTotal: 5 } } }); });
 
 afterEach(cleanup);
 
@@ -46,6 +51,29 @@ describe('MyApplicationsPage', () => {
 });
 
 describe('NewApplicationPage', () => {
+  it('sends an applicant with an unfinished profile to My profile instead of creating a draft', async () => {
+    useProfile.mockReturnValue({ data: { completeness: { complete: false, requiredDone: 1, requiredTotal: 5 } } });
+    const request = fakeRequest({ 'GET /schemes': schemeFixtures.list, 'GET /applications/my': [] });
+    renderApp('/applications/new?cycleId=NOS-2026-27', { request });
+    const alert = await screen.findByRole('alert');
+    expect(within(alert).getByText('Complete your profile first')).toBeTruthy();
+    expect(within(alert).getByRole('link', { name: 'Go to My profile' }).getAttribute('href')).toBe('/account');
+    expect(screen.getByRole('button', { name: 'Create my draft' }).disabled).toBe(true);
+  });
+
+  it('explains a server refusal for an incomplete profile, and does not call it a duplicate', async () => {
+    const request = fakeRequest({
+      'GET /schemes': schemeFixtures.list,
+      'GET /applications/my': myList,
+      'POST /applications': new ApiError({ status: 409, code: 'PROFILE_INCOMPLETE', message: 'Complete your profile before you apply.' })
+    });
+    renderApp('/applications/new?cycleId=NOS-2026-27', { request });
+    await userEvent.click(await screen.findByRole('button', { name: 'Create my draft' }));
+    const alert = await screen.findByRole('alert');
+    expect(within(alert).getByText('Complete your profile first')).toBeTruthy();
+    expect(screen.queryByText(/already have an application/)).toBeNull();
+  });
+
   it('creates a draft only on click and opens it', async () => {
     const request = fakeRequest({
       'GET /schemes': schemeFixtures.list,

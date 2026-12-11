@@ -64,6 +64,9 @@ function GuardedNavLink({ to, onNavigate, ...props }) {
   );
 }
 
+/** Applicants keep their details here, so it is their profile; officers and admins only have an account. */
+const accountLabel = (user) => (isReviewer(user) ? 'My account' : 'My profile');
+
 function AccountMenu({ user }) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef(null);
@@ -105,7 +108,7 @@ function AccountMenu({ user }) {
           <ul className="pt-2">
             <li>
               <GuardedNavLink to="/account" className={menuItem} onNavigate={close}>
-                <UserRound aria-hidden="true" /> My account
+                <UserRound aria-hidden="true" /> {accountLabel(user)}
               </GuardedNavLink>
             </li>
             <li>
@@ -142,7 +145,7 @@ function MobileMenu({ user, items, open, onClose, panelId }) {
         <div className="mt-3 border-t border-line pt-3">
           <p className="px-3 text-sm text-ink-muted">Signed in as <span className="font-medium text-ink">{user.name}</span> · {roleLabel(user.role)}</p>
           <ul className="mt-2 space-y-1">
-            <li><GuardedNavLink to="/account" className={mobileLink} onNavigate={onClose}>My account</GuardedNavLink></li>
+            <li><GuardedNavLink to="/account" className={mobileLink} onNavigate={onClose}>{accountLabel(user)}</GuardedNavLink></li>
             <li>
               <button type="button" onClick={signOut} className="block w-full rounded-lg px-3 py-2.5 text-left text-base font-medium text-ink hover:bg-surface-muted">
                 Sign out

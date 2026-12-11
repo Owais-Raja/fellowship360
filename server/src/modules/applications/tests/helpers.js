@@ -34,7 +34,7 @@ export const NFST_DECLARED = Object.freeze({
 });
 export const NFST_DOCUMENTS = Object.freeze(['PHOTO', 'DOB_PROOF', 'CATEGORY_CERTIFICATE', 'MARKSHEET', 'ADMISSION_LETTER']);
 
-export function createWorld({ repository = createMemoryApplicationsRepository(), maxUploadBytes = 64 * 1024, insertAudit, loadReviewNotes, newId } = {}) {
+export function createWorld({ repository = createMemoryApplicationsRepository(), maxUploadBytes = 64 * 1024, insertAudit, loadReviewNotes, newId, loadProfile } = {}) {
   const schemeRepository = createFixtureRepository();
   const schemes = createSchemesService({ repository: schemeRepository, now: () => new Date('2026-12-06T10:00:00.000Z') });
   const auditEvents = [];
@@ -43,7 +43,7 @@ export function createWorld({ repository = createMemoryApplicationsRepository(),
   let clock = Date.parse('2026-12-06T10:00:00.000Z');
   const applications = createApplicationsModule({
     env: { uploadDir: 'not-used-with-memory-storage', maxUploadBytes },
-    schemes, repository, storage, appendAudit, loadReviewNotes, newId,
+    schemes, repository, storage, appendAudit, loadReviewNotes, newId, loadProfile,
     now: () => new Date((clock += 1000))
   });
   const authenticate = (req, _res, next) => {

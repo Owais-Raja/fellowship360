@@ -239,6 +239,9 @@ export function officerReviewSnapshot({ application, documents, deficiencies, re
     schemeCode: application.schemeCode,
     schemeVersion: application.schemeVersion,
     applicantName: application.applicantName ?? null,
+    // The applicant's profile as submitted, and (approved cases only) their bank details. Both are read-only for officers.
+    applicantProfile: structuredClone(application.applicantProfile ?? null),
+    bank: structuredClone(application.bank ?? null),
     submittedAt: application.submittedAt ?? null,
     timeline: (application.timeline || []).map(({ at, from, to, actorRole }) => ({ at, from, to, actorRole })),
     declared: structuredClone(application.declaredData ?? application.declared ?? null),

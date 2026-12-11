@@ -81,6 +81,42 @@ describe('case page: header, progress and tabs', () => {
   });
 });
 
+describe('overview: applicant profile', () => {
+  const profile = {
+    capturedAt: '2026-12-06T10:00:00.000Z',
+    contact: { name: 'Synthetic Applicant', email: 'a@example.test', phone: '+919876543210' },
+    personal: { dateOfBirth: '1998-01-20', gender: 'FEMALE', guardianName: 'Synthetic Guardian' },
+    community: { category: 'ST', tribe: 'Gond', familyIncome: 120000 },
+    address: { state: 'Odisha', district: 'Koraput', village: 'Synthetic Village', pin: '764001', line: 'Ward 3' },
+    education: { qualification: 'PG', institution: 'Synthetic University', percentage: 78 }
+  };
+
+  it('shows what the applicant entered on My profile, read-only, and says bank details wait for approval', async () => {
+    show({ review: vi.fn().mockResolvedValue({ ...openCase(), applicantProfile: profile, bank: null }) });
+    const card = await screen.findByRole('region', { name: 'Applicant profile' });
+    expect(within(card).getByText('+919876543210')).toBeInTheDocument();
+    expect(within(card).getByText('Scheduled Tribe (ST)')).toBeInTheDocument();
+    expect(within(card).getByText('₹1,20,000')).toBeInTheDocument();
+    expect(within(card).getByText('764001')).toBeInTheDocument();
+    expect(within(card).getByText('Bank details are shown only after approval.')).toBeInTheDocument();
+    expect(within(card).queryByRole('textbox')).toBeNull();
+  });
+
+  it('shows bank details on an approved case', async () => {
+    const bank = { accountHolder: 'Synthetic Applicant', accountNumber: '123456789012', ifsc: 'SBIN0001234' };
+    show({ review: vi.fn().mockResolvedValue({ ...openCase(), applicantProfile: profile, bank }) });
+    const card = await screen.findByRole('region', { name: 'Applicant profile' });
+    expect(within(card).getByText('123456789012')).toBeInTheDocument();
+    expect(within(card).getByText('SBIN0001234')).toBeInTheDocument();
+  });
+
+  it('says so when an older case has no profile', async () => {
+    show({ review: vi.fn().mockResolvedValue({ ...openCase(), applicantProfile: null, bank: null }) });
+    const card = await screen.findByRole('region', { name: 'Applicant profile' });
+    expect(within(card).getByText(/submitted before applicants had a profile/)).toBeInTheDocument();
+  });
+});
+
 describe('overview: eligibility, values and readiness', () => {
   it('tells the officer what blocks a decision and links to the tab that fixes it', async () => {
     show({});

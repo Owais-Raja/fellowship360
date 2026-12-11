@@ -112,3 +112,15 @@ test('a confirmed input records the declared value it was confirmed against', ()
   const [undeclared] = prepareConfirmedInputs({ application: { ...application, declaredData: {} }, documents: [document], confirmedInputs: [{ ...input, ocrOverrideReason: null }], expectedRevision: 4, actor, now });
   assert.equal(undeclared.declaredAtConfirmation, null);
 });
+
+test('the officer snapshot carries the submitted profile and bank details as read-only copies', () => {
+  const applicantProfile = { contact: { name: 'Synthetic Person', phone: '9876543210' }, address: { pin: '764001' } };
+  const bank = { accountHolder: 'Synthetic Person', accountNumber: '123456789012', ifsc: 'SBIN0001234' };
+  const snapshot = officerReviewSnapshot({ application: { ...application, applicantProfile, bank }, documents: [], deficiencies: [], review: null });
+  assert.deepEqual(snapshot.applicantProfile, applicantProfile);
+  assert.deepEqual(snapshot.bank, bank);
+  assert.notEqual(snapshot.applicantProfile, applicantProfile, 'a copy, not the stored object');
+  const bare = officerReviewSnapshot({ application, documents: [], deficiencies: [], review: null });
+  assert.equal(bare.applicantProfile, null);
+  assert.equal(bare.bank, null);
+});

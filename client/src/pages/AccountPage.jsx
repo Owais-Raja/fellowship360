@@ -8,6 +8,7 @@ import { SummaryList } from '../components/ui/SummaryList.jsx';
 import { Tag } from '../components/ui/Tag.jsx';
 import { buttonStyles } from '../components/ui/styles.js';
 import { useSignOut } from '../components/useSignOut.js';
+import { ProfilePage } from '../features/profile/ProfilePage.jsx';
 
 function initialsOf(name) {
   return name.trim().split(/\s+/).map((part, index, parts) => (index === 0 || index === parts.length - 1 ? part[0] : '')).join('').toUpperCase() || '?';
@@ -18,6 +19,8 @@ export function AccountPage() {
   const signOut = useSignOut();
   if (!user) return <Navigate to="/login" replace />;
   const reviewer = isReviewer(user);
+  // Applicants fill in their details here; officers and admins have no profile, only account facts.
+  if (!reviewer) return <ProfilePage />;
 
   return (
     <div className="max-w-page space-y-6">

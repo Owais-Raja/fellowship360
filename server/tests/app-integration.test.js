@@ -23,7 +23,15 @@ const env = {
 };
 
 const usersById = {
-  'applicant-1': { _id: 'applicant-1', role: 'APPLICANT', status: 'ACTIVE' },
+  'applicant-1': {
+    _id: 'applicant-1', name: 'Synthetic Applicant', email: 'applicant.one@example.test', phone: '9876543210', role: 'APPLICANT', status: 'ACTIVE',
+    profile: {
+      personal: { dateOfBirth: '1998-01-20', gender: 'FEMALE', guardianName: 'Synthetic Guardian' },
+      community: { category: 'ST', tribe: 'Synthetic Tribe', familyIncome: 120000 },
+      address: { state: 'Odisha', district: 'Koraput', village: 'Synthetic Village', pin: '764001', line: 'Ward 3' },
+      education: { qualification: 'PG', institution: 'Synthetic University', percentage: 78 }
+    }
+  },
   'officer-1': { _id: 'officer-1', role: 'OFFICER', status: 'ACTIVE' }
 };
 

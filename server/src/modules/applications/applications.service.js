@@ -26,6 +26,7 @@ import {
   createValidationError
 } from '../../shared/errors.js';
 import { assertEntityAccess } from '../auth/access.js';
+import { bankOf, completeness, declaredDefaults, profileSnapshot } from '../profile/profile.js';
 import { SchemeError } from '../schemes/index.js';
 import { detectFileType, extensionFor } from '../documents/fileType.js';
 import {
@@ -107,11 +108,13 @@ async function fromSchemes(work) {
  * @param {number} deps.maxUploadBytes env.maxUploadBytes
  * @param {() => Date} [deps.now]
  * @param {() => string} [deps.newId]
+ * @param {(userId: string) => Promise<object|null>} [deps.loadProfile] the applicant's account with profile; when given, a complete profile is required to apply
  * @param {(applicationId: string) => Promise<object[]>} [deps.loadReviewNotes] M5 internal notes for loadCase (officer AI only)
  */
 export function createApplicationsService({
   repository, storage, schemes, appendAudit, maxUploadBytes,
-  now = () => new Date(), newId = defaultNewId, loadReviewNotes = async () => []
+  now = () => new Date(), newId = defaultNewId, loadReviewNotes = async () => [],
+  loadProfile = null
 }) {
   for (const [name, value] of Object.entries({ repository, storage, schemes, appendAudit })) {
     if (!value) throw new TypeError(`createApplicationsService needs ${name}`);
@@ -212,6 +215,7 @@ export function createApplicationsService({
     const next = structuredClone(app);
     Object.assign(next, { status: to, revision: app.revision + 1, updatedAt: at, evaluation });
     if (to === S.SUBMITTED) next.submittedAt = at;
+    if (loadProfile) next.profileSnapshot = profileSnapshot(await loadProfile(app.ownerId), at);
     next.timeline.push(timelineEntry(at, app.status, to, user.role, next.revision));
     const saved = await repository.withTransaction(async (session) => {
       const result = await save(app, next, session);
@@ -232,6 +236,10 @@ export function createApplicationsService({
       throw createValidationError('Check the highlighted fields', { cycleId: 'This cycle does not belong to the selected scheme' });
     }
     if (config.cycleStatus !== 'OPEN') throw createConflictError('This application cycle is not open');
+    const account = loadProfile ? await loadProfile(user.id) : null;
+    if (loadProfile && !completeness(account).complete) {
+      throw createConflictError('Complete your profile before you apply. It is on the My profile page.', 'PROFILE_INCOMPLETE');
+    }
     if (await repository.findApplicationForOwner({ ownerId: user.id, schemeCode: input.schemeCode, cycleId: input.cycleId })) {
       throw createConflictError(DUPLICATE_APPLICATION_MESSAGE);
     }
@@ -239,7 +247,7 @@ export function createApplicationsService({
     const app = {
       id: newId(), ownerId: user.id, schemeCode: config.schemeCode, cycleId: config.cycleId,
       schemeVersion: config.schemeVersion, configHash: config.configHash, status: S.DRAFT, revision: 1,
-      declaredData: emptyDeclared(), evaluation: null, deficiencies: [],
+      declaredData: account ? declaredDefaults(account) : emptyDeclared(), evaluation: null, deficiencies: [],
       timeline: [timelineEntry(at, null, S.DRAFT, user.role, 1)], submittedAt: null, createdAt: at, updatedAt: at
     };
     await repository.withTransaction(async (session) => {
@@ -616,7 +624,10 @@ export function createApplicationsService({
         id: app.id, ownerId: app.ownerId, status: app.status, revision: app.revision, cycleId: app.cycleId,
         schemeCode: app.schemeCode, schemeVersion: app.schemeVersion, configHash: app.configHash,
         declaredData: structuredClone(app.declaredData), evaluation: app.evaluation ?? null,
-        timeline: structuredClone(app.timeline), submittedAt: app.submittedAt ?? null, updatedAt: app.updatedAt
+        timeline: structuredClone(app.timeline), submittedAt: app.submittedAt ?? null, updatedAt: app.updatedAt,
+        applicantProfile: structuredClone(app.profileSnapshot ?? null),
+        // Bank details are the applicant's current ones, and only an approved case needs them.
+        bank: app.status === S.APPROVED && loadProfile ? bankOf(await loadProfile(app.ownerId)) : null
       },
       documents: documents.flatMap((doc) => doc.versions.map((entry) => ({
         id: doc.id, type: doc.type, version: entry.version, isCurrent: entry.version === doc.currentVersion,
